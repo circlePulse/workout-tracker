@@ -31,8 +31,11 @@ export default function FppCard({
 
   if (fpp.mode === 'singles') {
     const today = fppCountForDate(state)
+    // Hitting the goal finishes the day's pull-ups, the same as ticking every
+    // set of an exercise. Going past it still counts as done.
+    const goalMet = fpp.goal > 0 && today >= fpp.goal
     return (
-      <div className="card fppcard">
+      <div className={`card fppcard${goalMet ? ' done' : ''}`}>
         <div className="count">
           {today}
           <small> / {fpp.goal}</small>
@@ -53,9 +56,11 @@ export default function FppCard({
 
   const ladder = todaysLadder(fpp)
   const runDone = isRunComplete(fpp)
+  const rungsDone =
+    Array.isArray(ladder) && ladder.length > 0 && ladder.every((_, i) => rungs[i])
 
   return (
-    <div className="card">
+    <div className={`card${rungsDone && !runDone ? ' done' : ''}`}>
       <div className="titlerow">
         <h3>Pull-ups (FPP)</h3>
         <span className="badge s1">

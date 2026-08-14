@@ -11,6 +11,7 @@ import {
   ladder5RM,
   ladderFor,
   programFor,
+  setFppMode,
   startLadder,
 } from './fpp'
 
@@ -109,6 +110,23 @@ describe('starting day from a tested max', () => {
   it('clamps out-of-range maxes when starting', () => {
     expect(startLadder(defaultState('A'), 2).fpp.max).toBe(3)
     expect(startLadder(defaultState('A'), 20).fpp.max).toBe(12)
+  })
+})
+
+describe('switching modes', () => {
+  it('programs a ladder when one is turned on with nothing set up', () => {
+    const s = setFppMode(defaultState('A'), 'ladder')
+    expect(s.fpp.table).toBe('3RM')
+    expect(ladderFor(s.fpp.table!, s.fpp.day)).toEqual([3, 2, 1, 1])
+  })
+
+  it('keeps the existing run when toggling back and forth', () => {
+    let s = startLadder(defaultState('A'), 8) // 5RM, day 19
+    s = completeFppDay(s, [8, 7, 6, 5, 4])
+    const dayBefore = s.fpp.day
+    s = setFppMode(s, 'singles')
+    s = setFppMode(s, 'ladder')
+    expect(s.fpp).toMatchObject({ table: '5RM', day: dayBefore, max: 8 })
   })
 })
 

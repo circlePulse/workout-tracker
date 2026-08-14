@@ -71,6 +71,12 @@ export function startLadder(state: ProgramState, max: number): ProgramState {
 export function setFppMode(state: ProgramState, mode: 'singles' | 'ladder'): ProgramState {
   const next = structuredClone(state)
   next.fpp.mode = mode
+  // Switching to the ladder with nothing programmed yet would render a card
+  // with no rungs on it. Start at the floor so there is always a day to do; the
+  // max is editable right below the toggle.
+  if (mode === 'ladder' && !next.fpp.table) {
+    return startLadder(next, next.fpp.max ?? FPP_MIN_MAX)
+  }
   return next
 }
 

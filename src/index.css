@@ -197,7 +197,11 @@ input[type='checkbox']:checked::before {
 .card.done .suggested,
 /* The ticks recede with everything else once the card is finished. They stay at
    full strength in a part-done card, where each one is still marking a moment. */
-.card.done .setrow input[type='checkbox']:checked {
+.card.done .setrow input[type='checkbox']:checked,
+/* Same for the pull-up card: the day's tally once the goal is met, and the
+   rungs once the whole ladder is ticked. */
+.card.done .count,
+.card.done .rung.on {
   opacity: 0.45;
 }
 
