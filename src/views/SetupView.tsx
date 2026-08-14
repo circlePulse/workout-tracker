@@ -207,17 +207,13 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           <div className="card">
             <h3>Pull-ups (FPP)</h3>
             <div className="note">
-              Two modes. <b>Greased singles</b> spread through the day, never to failure — low
-              fatigue, easy to run alongside anything. The <b>Fighter Pull-up ladder</b> is a real
-              training block whose first rung is an all-out set, and it needs {FPP_MIN_MAX}+ strict
-              reps in a row to start.
+              Greased singles spread through the day, never to failure. The ladder is harder — its
+              first rung is an all-out set — and needs {FPP_MIN_MAX}+ strict reps in a row.
             </div>
-            <div className="flag">
-              {draft.block === 'A'
-                ? 'Suggested for Block A: greased singles — this block already drives OHP, rows and deadlifts, so keep pulling volume cheap.'
-                : 'Suggested for Block B: the ladder — pull-ups carry more of the focus in this block, so they can take the harder work.'}
+            <div className="note">
+              Recommended for Block {draft.block}:{' '}
+              {draft.block === 'A' ? 'greased singles' : 'the ladder'}. Switch any time in Settings.
             </div>
-            <div className="note">Only a suggestion — either mode runs in either block, and you can switch any time in Settings.</div>
             <div className="settingsrow">
               <span>Mode</span>
               <div className="fields">
