@@ -3,6 +3,7 @@ import { allWeightFields, readWeight, s1LiftsOf, writeWeight } from '../engine/e
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import ConfirmDialog from '../components/ConfirmDialog'
+import { useFormFields } from '../components/useFormFields'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
@@ -23,7 +24,43 @@ export default function SettingsView({
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const fields = useFormFields()
   const s1Lifts = new Set(s1LiftsOf(state.block))
+
+  // Number-heavy cards stage their edits and commit on their own button, so a
+  // half-typed weight is never saved and a cleared box can stay cleared.
+  const [draft, setDraft] = useState<ProgramState>(() => structuredClone(state))
+  const [syncedFrom, setSyncedFrom] = useState(state)
+  if (syncedFrom !== state) {
+    // Adopt changes arriving from elsewhere (a sync, an import) rather than
+    // editing against a stale copy.
+    setSyncedFrom(state)
+    setDraft(structuredClone(state))
+    fields.clearAll()
+  }
+
+  const edit = (fn: (s: ProgramState) => void) => {
+    const next = structuredClone(draft)
+    fn(next)
+    setDraft(next)
+  }
+
+  const num = (id: string, stored: number | undefined) => (fields.isBlank(id) ? undefined : stored)
+  const onNum =
+    (id: string, apply: (s: ProgramState, v: number) => void) => (v: number | undefined) => {
+      fields.markBlank(id, v === undefined)
+      if (v !== undefined) edit((s) => apply(s, v))
+    }
+
+  /** Commits the staged edits, refusing when a required box was left empty. */
+  const commit = (required: string[], label: string) => {
+    const offenders = required.filter(fields.isBlank)
+    if (!fields.validate(offenders)) {
+      setNotice(`${label} not saved — ${offenders.length === 1 ? 'a field is' : `${offenders.length} fields are`} empty.`)
+      return
+    }
+    onChange(draft)
+  }
 
   const patch = (fn: (s: ProgramState) => void) => {
     const next = structuredClone(state)
@@ -87,24 +124,27 @@ export default function SettingsView({
           S2 and maintenance are fixed weights. Stall protocol (§3.1): raise S2 by 5–10 and restart
           the wave from a lighter S1 base — edit both here.
         </div>
-        {allWeightFields().map(({ exercise, fields }) => (
+        {allWeightFields().map(({ exercise, fields: weightFields }) => (
           <div className="settingsrow" key={exercise}>
             <span>
               {exercise}
               {s1Lifts.has(exercise) ? ' ★' : ''}
             </span>
             <div className="fields">
-              {fields.map((field) => (
+              {weightFields.map((field) => (
                 <NumField
                   key={field.label}
                   label={field.label}
-                  value={readWeight(state, exercise, field)}
-                  onChange={(v) => patch((s) => writeWeight(s, exercise, field, v))}
+                  value={readWeight(draft, exercise, field)}
+                  onChange={(v) => edit((s) => writeWeight(s, exercise, field, v))}
                 />
               ))}
             </div>
           </div>
         ))}
+        <button className="updatebtn" onClick={() => commit([], 'Barbell weights')}>
+          Update barbell weights
+        </button>
         <div className="note">
           ★ = S1 lift in the active block. A ×N field is a weight for that rep scheme specifically —
           the program runs some lifts at two schemes in the same role, and a heavy triple isn't the
@@ -124,22 +164,31 @@ export default function SettingsView({
             <div className="fields">
               <NumField
                 label="Weight"
-                value={state.accessories[a.id]?.weight}
-                onChange={(v) => patch((s) => (s.accessories[a.id].weight = v ?? 0))}
+                value={num(`acc-w-${a.id}`, draft.accessories[a.id]?.weight)}
+                invalid={fields.isInvalid(`acc-w-${a.id}`)}
+                onChange={onNum(`acc-w-${a.id}`, (s, v) => (s.accessories[a.id].weight = v))}
               />
               <NumField
                 label={`Top reps (→${a.threshold})`}
-                value={state.accessories[a.id]?.topReps}
-                onChange={(v) => patch((s) => (s.accessories[a.id].topReps = v ?? a.resetTopReps))}
+                value={num(`acc-r-${a.id}`, draft.accessories[a.id]?.topReps)}
+                invalid={fields.isInvalid(`acc-r-${a.id}`)}
+                onChange={onNum(`acc-r-${a.id}`, (s, v) => (s.accessories[a.id].topReps = v))}
               />
               <NumField
                 label="Incr"
-                value={state.accessories[a.id]?.increment}
-                onChange={(v) => patch((s) => (s.accessories[a.id].increment = v ?? 5))}
+                value={num(`acc-i-${a.id}`, draft.accessories[a.id]?.increment)}
+                invalid={fields.isInvalid(`acc-i-${a.id}`)}
+                onChange={onNum(`acc-i-${a.id}`, (s, v) => (s.accessories[a.id].increment = v))}
               />
             </div>
           </div>
         ))}
+        <button
+          className="updatebtn"
+          onClick={() => commit(ACCESSORIES.map((a) => `acc-r-${a.id}`), 'Accessories')}
+        >
+          Update accessories
+        </button>
       </div>
 
       <div className="card">
@@ -151,17 +200,25 @@ export default function SettingsView({
             <div className="fields">
               <NumField
                 label="Top set (s)"
-                value={state.holds[h.id]?.topSeconds}
-                onChange={(v) => patch((s) => (s.holds[h.id].topSeconds = v ?? 30))}
+                value={num(`hold-t-${h.id}`, draft.holds[h.id]?.topSeconds)}
+                invalid={fields.isInvalid(`hold-t-${h.id}`)}
+                onChange={onNum(`hold-t-${h.id}`, (s, v) => (s.holds[h.id].topSeconds = v))}
               />
               <NumField
                 label="Streak"
-                value={state.holds[h.id]?.cleanStreak}
-                onChange={(v) => patch((s) => (s.holds[h.id].cleanStreak = v ?? 0))}
+                value={num(`hold-s-${h.id}`, draft.holds[h.id]?.cleanStreak)}
+                invalid={fields.isInvalid(`hold-s-${h.id}`)}
+                onChange={onNum(`hold-s-${h.id}`, (s, v) => (s.holds[h.id].cleanStreak = v))}
               />
             </div>
           </div>
         ))}
+        <button
+          className="updatebtn"
+          onClick={() => commit(HOLDS.map((h) => `hold-t-${h.id}`), 'Timed holds')}
+        >
+          Update timed holds
+        </button>
       </div>
 
       <div className="card">

@@ -21,11 +21,14 @@ export default function NumField({
   value,
   onChange,
   placeholder,
+  invalid = false,
 }: {
   label?: string
   value: number | undefined
   onChange: (v: number | undefined) => void
   placeholder?: string
+  /** Flagged by a submit check — the box turns red until it's edited. */
+  invalid?: boolean
 }) {
   const [text, setText] = useState(value?.toString() ?? '')
   const [lastValue, setLastValue] = useState(value)
@@ -49,6 +52,7 @@ export default function NumField({
     <input
       type="number"
       inputMode="decimal"
+      className={invalid ? 'invalid' : undefined}
       value={text}
       placeholder={placeholder}
       onChange={(e) => {
@@ -56,10 +60,8 @@ export default function NumField({
         commit(e.target.value)
       }}
       onFocus={(e) => e.currentTarget.select()}
-      onBlur={(e) => {
-        // An empty box on the way out means "unchanged" — show what is stored.
-        if (e.target.value.trim() === '') setText(value?.toString() ?? '')
-      }}
+      // Note: no onBlur restore. An empty box is allowed to stay empty so a
+      // submit check can complain about it, rather than silently refilling.
     />
   )
 

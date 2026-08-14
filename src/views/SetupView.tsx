@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { defaultState, readWeight, weightFieldsFor, writeWeight } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, ladderFor, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
+import { useFormFields } from '../components/useFormFields'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 
@@ -11,6 +12,17 @@ const STEP_TITLES = ['Choose block', 'Program position', 'Barbell weights', 'Acc
 export default function SetupView({ onDone }: { onDone: (state: ProgramState) => void }) {
   const [step, setStep] = useState(1)
   const [draft, setDraft] = useState<ProgramState | null>(null)
+  const fields = useFormFields()
+  const [message, setMessage] = useState<string | null>(null)
+
+  // A field the user emptied reads as empty; the stored value is only touched
+  // when a real number is typed.
+  const num = (id: string, stored: number | undefined) => (fields.isBlank(id) ? undefined : stored)
+  const onNum =
+    (id: string, apply: (s: ProgramState, v: number) => void) => (v: number | undefined) => {
+      fields.markBlank(id, v === undefined)
+      if (v !== undefined) patch((s) => apply(s, v))
+    }
 
   const patch = (fn: (s: ProgramState) => void) => {
     if (!draft) return
@@ -48,12 +60,37 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
     )
   }
 
+  // Blanks are fine while typing; this is where they're judged. Barbell weights
+  // are deliberately absent — leaving those empty is a supported choice, since
+  // the app learns them from what you log.
+  const problems = (): string[] => {
+    if (step === 4) return ACCESSORIES.map((a) => `acc-r-${a.id}`).filter(fields.isBlank)
+    if (step === 5) {
+      const blanks = HOLDS.map((h) => `hold-${h.id}`).filter(fields.isBlank)
+      if (draft.fpp.mode === 'singles' && fields.isBlank('fpp-goal')) blanks.push('fpp-goal')
+      return blanks
+    }
+    return []
+  }
+
   const next = () => {
+    const offenders = problems()
+    if (!fields.validate(offenders)) {
+      setMessage(
+        offenders.length === 1
+          ? 'One field needs a number before you can continue.'
+          : `${offenders.length} fields need a number before you can continue.`,
+      )
+      return
+    }
+    setMessage(null)
     if (step === 5) onDone(draft)
     else setStep(step + 1)
     window.scrollTo(0, 0)
   }
   const back = () => {
+    setMessage(null)
+    fields.validate([])
     if (step === 2) {
       setDraft(null)
       setStep(1)
@@ -121,11 +158,11 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
             adding ~20 lbs per set until a set of 6 sits around RPE 6. The app suggests whatever you
             log, so a blank here costs nothing.
           </div>
-          {weightFieldsFor(draft.block).map(({ exercise, fields }) => (
+          {weightFieldsFor(draft.block).map(({ exercise, fields: weightFields }) => (
             <div className="settingsrow" key={exercise}>
               <span>{exercise}</span>
               <div className="fields">
-                {fields.map((field) => (
+                {weightFields.map((field) => (
                   <NumField
                     key={field.label}
                     label={field.label}
@@ -153,13 +190,15 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
               <div className="fields">
                 <NumField
                   label="Weight"
-                  value={draft.accessories[a.id].weight > 0 ? draft.accessories[a.id].weight : undefined}
-                  onChange={(v) => patch((s) => (s.accessories[a.id].weight = v ?? 0))}
+                  value={num(`acc-w-${a.id}`, draft.accessories[a.id].weight > 0 ? draft.accessories[a.id].weight : undefined)}
+                  invalid={fields.isInvalid(`acc-w-${a.id}`)}
+                  onChange={onNum(`acc-w-${a.id}`, (s, v) => (s.accessories[a.id].weight = v))}
                 />
                 <NumField
                   label={`Top reps (→${a.threshold})`}
-                  value={draft.accessories[a.id].topReps}
-                  onChange={(v) => patch((s) => (s.accessories[a.id].topReps = v ?? a.resetTopReps))}
+                  value={num(`acc-r-${a.id}`, draft.accessories[a.id].topReps)}
+                  invalid={fields.isInvalid(`acc-r-${a.id}`)}
+                  onChange={onNum(`acc-r-${a.id}`, (s, v) => (s.accessories[a.id].topReps = v))}
                 />
               </div>
             </div>
@@ -181,8 +220,9 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
                 <div className="fields">
                   <NumField
                     label="Top set (s)"
-                    value={draft.holds[h.id].topSeconds}
-                    onChange={(v) => patch((s) => (s.holds[h.id].topSeconds = v ?? 30))}
+                    value={num(`hold-${h.id}`, draft.holds[h.id].topSeconds)}
+                    invalid={fields.isInvalid(`hold-${h.id}`)}
+                    onChange={onNum(`hold-${h.id}`, (s, v) => (s.holds[h.id].topSeconds = v))}
                   />
                 </div>
               </div>
@@ -220,7 +260,12 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
               <div className="settingsrow">
                 <span>Daily singles goal</span>
                 <div className="fields">
-                  <NumField label="Goal" value={draft.fpp.goal} onChange={(v) => patch((s) => (s.fpp.goal = v ?? 5))} />
+                  <NumField
+                    label="Goal"
+                    value={num('fpp-goal', draft.fpp.goal)}
+                    invalid={fields.isInvalid('fpp-goal')}
+                    onChange={onNum('fpp-goal', (s, v) => (s.fpp.goal = v))}
+                  />
                 </div>
               </div>
             ) : (
@@ -249,6 +294,8 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           </div>
         </>
       )}
+
+      {message && <div className="formerror">{message}</div>}
 
       <div className="wiznav">
         <button className="subtle" onClick={back}>

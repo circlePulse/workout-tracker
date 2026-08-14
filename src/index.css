@@ -27,7 +27,10 @@ body {
 #root {
   max-width: 560px;
   margin: 0 auto;
-  padding: 12px 12px 100px;
+  /* Clears the tab bar plus the floating complete-day button above it, which
+     together stand about 110px tall — the old 100px left the last card tucked
+     under them. */
+  padding: 12px 12px 165px;
 }
 
 h1, h2, h3 {
@@ -582,6 +585,34 @@ input[type='checkbox']:checked::before {
   padding: 28px 0;
   text-align: center;
   border-top: 1px solid var(--line-dim);
+  margin-top: 12px;
+}
+
+/* Card-level save. Red because it is the one control in the card that changes
+   anything — every field above it is staged until this is pressed. */
+.updatebtn {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 11px;
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+  font-family: var(--head);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+input.invalid {
+  border-color: var(--red);
+}
+
+.formerror {
+  color: var(--red);
+  font-size: 12px;
+  letter-spacing: 0.5px;
   margin-top: 12px;
 }
 
