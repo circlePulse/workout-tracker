@@ -243,7 +243,7 @@ export default function TodayView({
             <span className="sugglabel">Suggested</span> {suggestionText(ex)}
           </div>
           {draft[exIx]?.sets.map((set, setIx) => (
-            <div className="setrow" key={setIx}>
+            <div className={`setrow${set.done ? ' done' : ''}`} key={setIx}>
               <span className="setlabel">S{setIx + 1}</span>
               {set.seconds === undefined ? (
                 <>

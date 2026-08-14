@@ -255,6 +255,7 @@ input[type='checkbox']:checked::before {
 }
 
 .setrow {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -262,6 +263,54 @@ input[type='checkbox']:checked::before {
   border-top: 1px solid var(--line-dim);
   margin-top: 7px;
   font-size: 14px;
+  transition: color 140ms ease;
+}
+
+/* The line is drawn rather than using text-decoration so it crosses the whole
+   row — inputs included — instead of stopping at the text. It sweeps in from
+   the left, which is the part that actually feels like ticking something off. */
+.setrow::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--muted);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+}
+
+.setrow.done::after {
+  transform: scaleX(1);
+}
+
+/* Finished work recedes so the eye lands on what's still to do. The checkbox
+   keeps its red fill as the acknowledgement. */
+.setrow.done {
+  color: var(--muted);
+}
+
+.setrow.done .setlabel {
+  color: var(--muted);
+}
+
+.setrow.done input[type='number'] {
+  color: var(--muted);
+  border-color: var(--line-dim);
+}
+
+.setrow.done .unit {
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setrow,
+  .setrow::after {
+    transition: none;
+  }
 }
 
 .resetset {
