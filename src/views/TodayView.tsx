@@ -1,9 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { getPrescription, peekNext, proposeChanges } from '../engine/engine'
 import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
-import type { LoggedExercise, PrescribedExercise, PrescribedSet, ProgramState } from '../engine/types'
-import { loadDraft, saveDraft } from '../state/storage'
+import type {
+  LoggedExercise,
+  PrescribedExercise,
+  PrescribedSet,
+  ProgramState,
+  SessionDraft,
+} from '../engine/types'
+
 
 const DAY_NAMES: Record<string, string> = {
   TUE: 'Tuesday',
@@ -93,12 +99,14 @@ export default function TodayView({
   onComplete,
   onFppLog,
   onFppUndo,
+  onDraftChange,
   fpp,
 }: {
   state: ProgramState
   onComplete: (logged: LoggedExercise[], acceptedIds: string[]) => void
   onFppLog: () => void
   onFppUndo: () => void
+  onDraftChange: (draft: SessionDraft) => void
   fpp: {
     onGraduate: () => void
     onRetest: (max: number) => void
@@ -107,31 +115,20 @@ export default function TodayView({
   const rx = useMemo(() => getPrescription(state), [state])
   const dayKey = `${rx.block}-${rx.month}-${rx.week}-${rx.dayLabel}`
 
-  const initDraft = (key: string, exercises: PrescribedExercise[]) => {
-    const saved = loadDraft<LoggedExercise[]>(key)
-    return saved ? mergeDraft(saved, exercises) : draftFrom(exercises)
-  }
+  // The in-progress session lives in the synced state, so a workout started on
+  // one device shows up on another. A draft left over from a previous day is
+  // ignored rather than pasted onto today's prescription.
+  const stored = state.draft?.dayKey === dayKey ? state.draft : null
+  const draft = stored ? mergeDraft(stored.exercises, rx.exercises) : draftFrom(rx.exercises)
+  const rungs = stored?.rungs ?? {}
 
-  // The draft is keyed to the day and re-derived *during* render when the day
-  // changes. Doing this in an effect would leave one render where the previous
-  // day's draft is paired with the new day's prescription.
-  const [tracked, setTracked] = useState(() => ({ key: dayKey, sets: initDraft(dayKey, rx.exercises) }))
-  let draft = tracked.sets
-  if (tracked.key !== dayKey) {
-    draft = initDraft(dayKey, rx.exercises)
-    setTracked({ key: dayKey, sets: draft })
-  }
-  const setDraft = (fn: (d: LoggedExercise[]) => LoggedExercise[]) =>
-    setTracked((t) => ({ key: t.key, sets: fn(t.sets) }))
+  const commit = (exercises: LoggedExercise[], nextRungs: Record<number, boolean> = rungs) =>
+    onDraftChange({ dayKey, exercises, rungs: nextRungs })
 
-  // The pull-up ladder is part of the session now, so its rungs live alongside
-  // the draft and clear when the day does.
-  const [rungs, setRungs] = useState<Record<number, boolean>>({})
-  const [rungDay, setRungDay] = useState(state.fpp.day)
-  if (rungDay !== state.fpp.day) {
-    setRungDay(state.fpp.day)
-    setRungs({})
-  }
+  const setDraft = (fn: (d: LoggedExercise[]) => LoggedExercise[]) => commit(fn(draft))
+  const setRungs = (fn: (r: Record<number, boolean>) => Record<number, boolean>) =>
+    commit(draft, fn(rungs))
+
   const ladder = todaysLadder(state.fpp)
   const ladderRungs = Array.isArray(ladder) ? ladder : []
 
@@ -146,10 +143,6 @@ export default function TodayView({
       },
     ]
   }
-
-  useEffect(() => {
-    saveDraft(dayKey, draft)
-  }, [dayKey, draft])
 
   const updateSet = (exIx: number, setIx: number, patch: Partial<LoggedExercise['sets'][number]>) => {
     setDraft((d) =>

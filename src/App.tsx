@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { logFppSingle, undoFppSingle, completeDay } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { LoggedExercise } from './engine/types'
-import { clearDraft } from './state/storage'
 import { useSyncedState } from './state/sync'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
@@ -48,8 +47,8 @@ export default function App() {
   if (!state) return <SetupView onDone={setState} />
 
   const handleComplete = (logged: LoggedExercise[], acceptedIds: string[]) => {
+    // completeDay clears the draft as part of logging the session.
     setState(completeDay(state, logged, acceptedIds))
-    clearDraft()
     window.scrollTo(0, 0)
   }
 
@@ -91,6 +90,7 @@ export default function App() {
           onComplete={handleComplete}
           onFppLog={() => setState(logFppSingle(state))}
           onFppUndo={() => setState(undoFppSingle(state))}
+          onDraftChange={(draft) => setState({ ...state, draft })}
           fpp={{
             onGraduate: () => setState(graduateTo5RM(state)),
             onRetest: (max) => setState(startLadder(state, max)),

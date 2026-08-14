@@ -81,6 +81,19 @@ export interface FppLadderEntry {
   reps: number[] // empty on a rest day
 }
 
+/**
+ * The session in progress. Part of the synced state so a workout started on one
+ * device is visible on another — ticking sets mid-workout used to live only in
+ * the browser it was typed into.
+ */
+export interface SessionDraft {
+  /** Block/month/week/day this belongs to; a draft from a past day is discarded. */
+  dayKey: string
+  exercises: LoggedExercise[]
+  /** Pull-up ladder rungs ticked so far. */
+  rungs: Record<number, boolean>
+}
+
 export interface ProgramState {
   block: BlockId
   month: number // 1-4
@@ -92,6 +105,7 @@ export interface ProgramState {
   fpp: FppState
   fppLog: { ts: number }[] // singles mode
   fppLadderLog: FppLadderEntry[] // ladder mode
+  draft?: SessionDraft | null
   history: SessionLog[]
 }
 

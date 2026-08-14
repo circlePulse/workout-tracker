@@ -49,6 +49,7 @@ export function defaultState(block: BlockId): ProgramState {
     fpp: { mode: 'singles', goal: 5, day: 1, startDay: 1 },
     fppLog: [],
     fppLadderLog: [],
+    draft: null,
     history: [],
   }
 }
@@ -61,6 +62,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
     fpp: { ...base.fpp, ...(raw.fpp ?? {}) },
     fppLog: raw.fppLog ?? [],
     fppLadderLog: raw.fppLadderLog ?? [],
+    draft: raw.draft ?? null,
     history: raw.history ?? [],
   }
 }
@@ -621,6 +623,9 @@ export function completeDay(
   const label = currentDayLabel(state)
   const accepted = new Set(acceptedIds ?? proposeChanges(state, logged).map((p) => p.id))
   const next: ProgramState = structuredClone(state)
+
+  // The session is logged, so the in-progress draft has served its purpose.
+  next.draft = null
 
   const log: SessionLog = {
     ts,

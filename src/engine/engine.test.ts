@@ -7,6 +7,7 @@ import {
   earnedTopReps,
   getPrescription,
   holdSetSeconds,
+  normalizeState,
   peekNext,
   proposeChanges,
   hasMultipleSchemes,
@@ -480,6 +481,27 @@ describe('weight suggestions (log anything, save if you want)', () => {
     )
     s = completeDay(s, logged, ['push:lateral-raises'])
     expect(s.accessories['lateral-raises'].topReps).toBe(15)
+  })
+})
+
+describe('in-progress session', () => {
+  it('is part of the synced state so another device can see it', () => {
+    const s = defaultState('A')
+    const draft = { dayKey: 'A-1-1-TUE', exercises: [], rungs: { 0: true } }
+    // Whatever holds the state syncs it; the engine just has to carry it.
+    expect(normalizeState({ ...s, draft }).draft).toEqual(draft)
+  })
+
+  it('defaults to nothing in progress, and survives an older export', () => {
+    expect(defaultState('A').draft).toBeNull()
+    const legacy = { ...defaultState('A') } as Record<string, unknown>
+    delete legacy.draft
+    expect(normalizeState(legacy as never).draft).toBeNull()
+  })
+
+  it('is cleared once the session is logged', () => {
+    const s = { ...defaultState('A'), draft: { dayKey: 'A-1-1-TUE', exercises: [], rungs: {} } }
+    expect(completeDay(s, [], []).draft).toBeNull()
   })
 })
 
