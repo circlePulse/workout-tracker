@@ -1,33 +1,13 @@
 import { useState } from 'react'
 import { defaultState, rolesFor } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, ladderFor, setFppMode, startLadder } from '../engine/fpp'
+import NumField from '../components/NumField'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState, SetType } from '../engine/types'
 
 const ROLE_LABEL: Record<SetType, string> = { S1: 'S1 base', S2: 'S2', MAINT: 'Maint' }
 const STEP_TITLES = ['Choose block', 'Program position', 'Barbell weights', 'Accessories', 'Holds & pull-ups']
 
-function NumField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: number | undefined
-  onChange: (v: number | undefined) => void
-}) {
-  return (
-    <label>
-      {label}
-      <input
-        type="number"
-        inputMode="decimal"
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-      />
-    </label>
-  )
-}
 
 export default function SetupView({ onDone }: { onDone: (state: ProgramState) => void }) {
   const [step, setStep] = useState(1)
@@ -134,8 +114,13 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           <h3>Block {draft.block} weights</h3>
           <div className="note">
             Only the fields this block uses. S1 base = the <b>Week-1</b> top-set weight of your{' '}
-            <b>current month's</b> wave — the app adds +5/week and +5/month from there. Leave
-            anything blank to fill in later.
+            <b>current month's</b> wave — the app adds +5/week and +5/month from there.
+          </div>
+          <div className="note">
+            <b>Leave any lift blank if you don't know its weight yet.</b> For a lift you're new to,
+            don't estimate it from related lifts — find it in your first session: empty bar × 6,
+            adding ~20 lbs per set until a set of 6 sits around RPE 6. The app suggests whatever you
+            log, so a blank here costs nothing.
           </div>
           {rolesFor(draft.block).map(({ exercise, roles }) => (
             <div key={exercise}>
@@ -165,12 +150,6 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
                   )}
                 </div>
               </div>
-              {exercise === 'Zercher Squat' && (
-                <div className="note">
-                  New lift — don't estimate from other lifts. Find the weight empirically (§3.5):
-                  empty bar × 6, add ~20 lbs per set until a 6 is ~RPE 6. Leave blank until found.
-                </div>
-              )}
             </div>
           ))}
         </div>
@@ -181,8 +160,8 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           <h3>Accessory weights &amp; reps</h3>
           <div className="note">
             Top reps = your current top-set target (mid-cycle values welcome). A fresh cycle at
-            reset reps should feel like ~RPE 7 — err light, especially on new exercises like the
-            tricep extension.
+            reset reps should feel like ~RPE 7 — err light on anything you're new to, since starting
+            too heavy leaves the progression no runway.
           </div>
           {ACCESSORIES.map((a) => (
             <div className="settingsrow" key={a.id}>
@@ -228,10 +207,17 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           <div className="card">
             <h3>Pull-ups (FPP)</h3>
             <div className="note">
-              Greased singles are the default: spread through the day, never to failure. If you can
-              already do {FPP_MIN_MAX}+ strict reps in a row, you can start the Fighter Pull-up
-              ladder instead — its first rung is an all-out set. Switchable any time in Settings.
+              Two modes. <b>Greased singles</b> spread through the day, never to failure — low
+              fatigue, easy to run alongside anything. The <b>Fighter Pull-up ladder</b> is a real
+              training block whose first rung is an all-out set, and it needs {FPP_MIN_MAX}+ strict
+              reps in a row to start.
             </div>
+            <div className="flag">
+              {draft.block === 'A'
+                ? 'Suggested for Block A: greased singles — this block already drives OHP, rows and deadlifts, so keep pulling volume cheap.'
+                : 'Suggested for Block B: the ladder — pull-ups carry more of the focus in this block, so they can take the harder work.'}
+            </div>
+            <div className="note">Only a suggestion — either mode runs in either block, and you can switch any time in Settings.</div>
             <div className="settingsrow">
               <span>Mode</span>
               <div className="fields">

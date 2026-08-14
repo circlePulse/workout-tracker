@@ -1,31 +1,11 @@
 import { useRef } from 'react'
 import { s1LiftsOf } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
+import NumField from '../components/NumField'
 import { ACCESSORIES, BARBELL_EXERCISES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { clearCache, exportJson, importJson } from '../state/storage'
 
-function NumField({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: number | undefined
-  onChange: (v: number | undefined) => void
-}) {
-  return (
-    <label>
-      {label}
-      <input
-        type="number"
-        inputMode="decimal"
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
-      />
-    </label>
-  )
-}
 
 export default function SettingsView({
   state,
