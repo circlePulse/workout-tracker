@@ -508,15 +508,13 @@ input[type='checkbox']:checked::before {
   gap: 12px;
 }
 
-.fppcard,
-.fppladder {
+.fppcard {
   position: relative;
 }
 
 /* Struck through the same way a finished set is, once the day's singles are in.
    Absolutely positioned, so it doesn't become a flex item of the card. */
-.fppcard::after,
-.fppladder::after {
+.fppcard::after {
   content: '';
   position: absolute;
   left: 0;
@@ -530,8 +528,7 @@ input[type='checkbox']:checked::before {
   pointer-events: none;
 }
 
-.fppcard.done::after,
-.fppladder.done::after {
+.fppcard.done::after {
   transform: scaleX(1);
 }
 
@@ -543,8 +540,7 @@ input[type='checkbox']:checked::before {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fppcard::after,
-.fppladder::after {
+  .fppcard::after {
     transition: none;
   }
 }
