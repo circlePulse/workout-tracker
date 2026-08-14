@@ -504,9 +504,42 @@ input[type='checkbox']:checked::before {
 }
 
 .fppcard {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+/* Struck through the same way a finished set is, once the day's singles are in.
+   Absolutely positioned, so it doesn't become a flex item of the card. */
+.fppcard::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--muted);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+}
+
+.fppcard.done::after {
+  transform: scaleX(1);
+}
+
+/* The tally card's controls recede too. Still tappable — the count can be
+   corrected or pushed past the goal — just no longer asking for attention. */
+.fppcard.done button {
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fppcard::after {
+    transition: none;
+  }
 }
 
 .fppcard .count {
