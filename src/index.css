@@ -173,9 +173,32 @@ input[type='checkbox']:checked::before {
   border: 1px solid var(--line);
   padding: 12px;
   margin-bottom: 12px;
+  transition: border-color 180ms ease;
   /* Lets rows inside lay themselves out against the card's width rather than
      the viewport's — the card is what actually constrains them. */
   container-type: inline-size;
+}
+
+/* Every set ticked: the whole card steps back so the remaining work is what
+   stands out. The action stays at full strength — it's the way out of this
+   state, and dimming it would hide the undo. */
+.card.done {
+  border-color: var(--line-dim);
+}
+
+.card.done h3 {
+  color: var(--muted);
+}
+
+.card.done .badge,
+.card.done .rpe,
+.card.done .flag,
+.card.done .suggested {
+  opacity: 0.45;
+}
+
+.card.done .note {
+  opacity: 0.6;
 }
 
 .card .titlerow {

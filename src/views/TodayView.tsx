@@ -147,13 +147,23 @@ export default function TodayView({
     updateSet(exIx, setIx, { ...fillBlanks(draft[exIx].sets[setIx], sug), done: true })
   }
 
-  const markAll = (exIx: number) => {
+  /**
+   * Marks every set in an exercise done — or clears them all, but only once
+   * they are all done. Offering "unmark" mid-way would make it too easy to wipe
+   * work you'd just logged; offering "mark all" when everything is already
+   * marked leaves a button that does nothing.
+   */
+  const toggleAll = (exIx: number, allDone: boolean) => {
     setDraft((d) =>
       d.map((ex, i) =>
         i === exIx
           ? {
               ...ex,
-              sets: ex.sets.map((s, j) => ({ ...fillBlanks(s, rx.exercises[exIx]?.sets[j]), done: true })),
+              sets: ex.sets.map((s, j) =>
+                allDone
+                  ? { ...s, done: false } // keeps the numbers, just unticks
+                  : { ...fillBlanks(s, rx.exercises[exIx]?.sets[j]), done: true },
+              ),
             }
           : ex,
       ),
@@ -214,8 +224,11 @@ export default function TodayView({
       />
 
       <div className="cardgrid">
-      {rx.exercises.map((ex, exIx) => (
-        <div className="card" key={`${ex.id}-${exIx}`}>
+      {rx.exercises.map((ex, exIx) => {
+        const sets = draft[exIx]?.sets ?? []
+        const allDone = sets.length > 0 && sets.every((s) => s.done)
+        return (
+        <div className={`card${allDone ? ' done' : ''}`} key={`${ex.id}-${exIx}`}>
           <div className="titlerow">
             <h3>{ex.name}</h3>
             {ex.type && (
@@ -307,11 +320,14 @@ export default function TodayView({
             </div>
           ))}
           <div className="cardactions">
-            <button onClick={() => markAll(exIx)}>Mark all done ✓</button>
+            <button onClick={() => toggleAll(exIx, allDone)}>
+              {allDone ? 'Unmark all' : 'Mark all done ✓'}
+            </button>
           </div>
           {ex.note && <div className="note">{ex.note}</div>}
         </div>
-      ))}
+        )
+      })}
       </div>
 
       <div className="completebar">
