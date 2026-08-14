@@ -517,8 +517,11 @@ input[type='checkbox']:checked::before {
 .fppcard::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  /* Inset by the card's padding so this lines up with the strike on a set row,
+     which is a block child and so already sits inside it. Absolute positioning
+     measures from the padding box, which would otherwise run to the border. */
+  left: 12px;
+  right: 12px;
   top: 50%;
   height: 1px;
   background: var(--muted);
