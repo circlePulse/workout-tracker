@@ -15,6 +15,7 @@ import {
   barbellDayFor,
   holdDef,
 } from './program'
+import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay } from './fpp'
 import type {
   BlockId,
   DayLabel,
@@ -378,6 +379,8 @@ export function getPrescription(state: ProgramState): DayPrescription {
 // time they are earned (nothing is lost by declining).
 
 export type ProposalKind =
+  | 'fpp-advance'
+  | 'fpp-backoff'
   | 'accessory-push'
   | 'accessory-threshold'
   | 'hold-progress'
@@ -555,6 +558,31 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
     }
   }
 
+  // The pull-up ladder rides along with the session rather than advancing on a
+  // button of its own — finishing the day's rungs moves it on, and coming up
+  // short is the document's "snag", which backs off a week (§ Fighter Pullup).
+  for (const entry of logged) {
+    if (entry.kind !== 'fpp') continue
+    if (state.fpp.mode !== 'ladder' || !state.fpp.table) continue
+    const everyRung = entry.sets.every((s) => s.done)
+    if (everyRung) {
+      proposals.push({
+        id: 'fpp:advance',
+        kind: 'fpp-advance',
+        label: entry.sets.length
+          ? `Pull-ups: ladder Day ${state.fpp.day} done → Day ${state.fpp.day + 1}`
+          : `Pull-ups: rest day → Day ${state.fpp.day + 1}`,
+      })
+    } else {
+      const target = Math.max(1, state.fpp.day - FPP_CYCLE_DAYS)
+      proposals.push({
+        id: 'fpp:backoff',
+        kind: 'fpp-backoff',
+        label: `Pull-ups: Day ${state.fpp.day} unfinished → back off a week to Day ${target}`,
+      })
+    }
+  }
+
   const next = advancePosition(state)
   if (next.monthRolled) {
     for (const lift of s1LiftsOf(state.block)) {
@@ -664,6 +692,20 @@ export function completeDay(
       } else {
         st.cleanStreak = 0
       }
+    }
+  }
+
+  // The pull-up ladder moves with the session, if its proposal was accepted.
+  for (const entry of logged) {
+    if (entry.kind !== 'fpp') continue
+    if (next.fpp.mode !== 'ladder' || !next.fpp.table) continue
+    if (accepted.has('fpp:advance')) {
+      const reps = entry.sets.filter((s) => s.done).map((s) => s.reps ?? 0)
+      const advanced = completeFppDay(next, reps, ts)
+      next.fpp = advanced.fpp
+      next.fppLadderLog = advanced.fppLadderLog
+    } else if (accepted.has('fpp:backoff')) {
+      next.fpp = backOffWeek(next).fpp
     }
   }
 

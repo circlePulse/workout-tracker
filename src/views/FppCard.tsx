@@ -5,29 +5,24 @@ import type { ProgramState } from '../engine/types'
 
 export default function FppCard({
   state,
+  rungs,
+  onToggleRung,
   onLogSingle,
   onUndoSingle,
-  onLogLadder,
-  onBackOff,
   onGraduate,
   onRetest,
 }: {
   state: ProgramState
+  /** Owned by the day's draft — the ladder is submitted with the session. */
+  rungs: Record<number, boolean>
+  onToggleRung: (index: number) => void
   onLogSingle: () => void
   onUndoSingle: () => void
-  onLogLadder: (reps: number[]) => void
-  onBackOff: () => void
   onGraduate: () => void
   onRetest: (max: number) => void
 }) {
   const fpp = state.fpp
-  const [rungs, setRungs] = useState<Record<number, boolean>>({})
-  const [shownDay, setShownDay] = useState(fpp.day)
   const [retestValue, setRetestValue] = useState('')
-  if (shownDay !== fpp.day) {
-    setShownDay(fpp.day)
-    setRungs({})
-  }
 
   if (fpp.mode === 'singles') {
     const today = fppCountForDate(state)
@@ -106,14 +101,9 @@ export default function FppCard({
           </div>
         </>
       ) : ladder === 'off' ? (
-        <>
-          <div className="flag">Rest day — no pull-ups today.</div>
-          <div className="cardactions">
-            <button className="primary" onClick={() => onLogLadder([])}>
-              Mark rest day done
-            </button>
-          </div>
-        </>
+        <div className="note">
+          Rest day — no pull-ups. Completing the session moves the ladder on.
+        </div>
       ) : (
         <>
           <div className="suggested">
@@ -122,22 +112,14 @@ export default function FppCard({
           </div>
           <div className="fpprungs">
             {ladder?.map((r, i) => (
-              <button
-                key={i}
-                className={`rung${rungs[i] ? ' on' : ''}`}
-                onClick={() => setRungs((x) => ({ ...x, [i]: !x[i] }))}
-              >
+              <button key={i} className={`rung${rungs[i] ? ' on' : ''}`} onClick={() => onToggleRung(i)}>
                 {r}
               </button>
             ))}
           </div>
-          <div className="cardactions">
-            <button className="primary" onClick={() => onLogLadder(ladder ?? [])}>
-              Log day &amp; advance
-            </button>
-            <button className="subtle" onClick={onBackOff}>
-              Snag — back off a week
-            </button>
+          <div className="note">
+            Tick each rung as you do it. The ladder moves on when you complete the session — and
+            backs off a week if the day was left unfinished.
           </div>
         </>
       )}

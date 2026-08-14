@@ -137,7 +137,8 @@ export interface LoggedSet {
 }
 
 export interface LoggedExercise {
-  kind: 'barbell' | 'accessory' | 'hold'
+  /** 'fpp' carries the day's pull-up ladder, submitted with the rest of the session. */
+  kind: 'barbell' | 'accessory' | 'hold' | 'fpp'
   id: string
   type?: SetType
   sets: LoggedSet[]

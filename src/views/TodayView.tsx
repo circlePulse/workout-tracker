@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getPrescription, peekNext, proposeChanges } from '../engine/engine'
+import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
 import type { LoggedExercise, PrescribedExercise, PrescribedSet, ProgramState } from '../engine/types'
 import { loadDraft, saveDraft } from '../state/storage'
@@ -99,8 +100,6 @@ export default function TodayView({
   onFppLog: () => void
   onFppUndo: () => void
   fpp: {
-    onLogLadder: (reps: number[]) => void
-    onBackOff: () => void
     onGraduate: () => void
     onRetest: (max: number) => void
   }
@@ -124,6 +123,29 @@ export default function TodayView({
   }
   const setDraft = (fn: (d: LoggedExercise[]) => LoggedExercise[]) =>
     setTracked((t) => ({ key: t.key, sets: fn(t.sets) }))
+
+  // The pull-up ladder is part of the session now, so its rungs live alongside
+  // the draft and clear when the day does.
+  const [rungs, setRungs] = useState<Record<number, boolean>>({})
+  const [rungDay, setRungDay] = useState(state.fpp.day)
+  if (rungDay !== state.fpp.day) {
+    setRungDay(state.fpp.day)
+    setRungs({})
+  }
+  const ladder = todaysLadder(state.fpp)
+  const ladderRungs = Array.isArray(ladder) ? ladder : []
+
+  /** The ladder as a logged entry, so it rides along with everything else. */
+  const fppEntry = (): LoggedExercise[] => {
+    if (state.fpp.mode !== 'ladder' || !state.fpp.table) return []
+    return [
+      {
+        kind: 'fpp',
+        id: 'pull-ups',
+        sets: ladderRungs.map((reps, i) => ({ reps, done: !!rungs[i] })),
+      },
+    ]
+  }
 
   useEffect(() => {
     saveDraft(dayKey, draft)
@@ -186,7 +208,7 @@ export default function TodayView({
 
   const [confirming, setConfirming] = useState(false)
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
-  const proposals = useMemo(() => proposeChanges(state, draft), [state, draft])
+  const proposals = useMemo(() => proposeChanges(state, [...draft, ...fppEntry()]), [state, draft, rungs])
   const nxt = useMemo(() => peekNext(state), [state])
 
   // Proposals default to accepted; `accepted` only records explicit unchecks,
@@ -199,7 +221,7 @@ export default function TodayView({
   const confirm = () => {
     setConfirming(false)
     onComplete(
-      draft,
+      [...draft, ...fppEntry()],
       proposals.filter((p) => accepted[p.id] ?? true).map((p) => p.id),
     )
   }
@@ -215,10 +237,10 @@ export default function TodayView({
 
       <FppCard
         state={state}
+        rungs={rungs}
+        onToggleRung={(i) => setRungs((x) => ({ ...x, [i]: !x[i] }))}
         onLogSingle={onFppLog}
         onUndoSingle={onFppUndo}
-        onLogLadder={fpp.onLogLadder}
-        onBackOff={fpp.onBackOff}
         onGraduate={fpp.onGraduate}
         onRetest={fpp.onRetest}
       />

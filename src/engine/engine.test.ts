@@ -17,6 +17,7 @@ import {
   s1Weight,
 } from './engine'
 import { DAY_SEQUENCE, accessoryDef } from './program'
+import { startLadder } from './fpp'
 import type { LoggedExercise, ProgramState } from './types'
 
 // Log "as prescribed" for the current day
@@ -479,6 +480,51 @@ describe('weight suggestions (log anything, save if you want)', () => {
     )
     s = completeDay(s, logged, ['push:lateral-raises'])
     expect(s.accessories['lateral-raises'].topReps).toBe(15)
+  })
+})
+
+describe('pull-up ladder rides with the session', () => {
+  function ladderState() {
+    let s = startLadder(defaultState('A'), 6) // 5RM, day 7 → 6·5·4·3·2
+    return s
+  }
+  const entry = (done: boolean[]) => ({
+    kind: 'fpp' as const,
+    id: 'pull-ups',
+    sets: done.map((d, i) => ({ reps: 6 - i, done: d })),
+  })
+
+  it('advances the ladder when every rung was done', () => {
+    const s = ladderState()
+    const logged = [entry([true, true, true, true, true])]
+    expect(proposeChanges(s, logged).some((p) => p.id === 'fpp:advance')).toBe(true)
+    expect(completeDay(s, logged, ['fpp:advance']).fpp.day).toBe(8)
+  })
+
+  it("backs off a week when the day wasn't finished", () => {
+    const s = ladderState() // day 7
+    const logged = [entry([true, true, true, false, false])]
+    const proposal = proposeChanges(s, logged).find((p) => p.id === 'fpp:backoff')
+    expect(proposal?.label).toContain('back off a week')
+    expect(completeDay(s, logged, ['fpp:backoff']).fpp.day).toBe(1) // 7 - 6
+  })
+
+  it('leaves the ladder alone when the proposal is declined', () => {
+    const s = ladderState()
+    expect(completeDay(s, [entry([true, true, true, true, true])], []).fpp.day).toBe(7)
+    expect(completeDay(s, [entry([false, false, false, false, false])], []).fpp.day).toBe(7)
+  })
+
+  it('records what was actually done', () => {
+    const s = ladderState()
+    const next = completeDay(s, [entry([true, true, true, true, true])], ['fpp:advance'])
+    expect(next.fppLadderLog.at(-1)).toMatchObject({ table: '5RM', day: 7, reps: [6, 5, 4, 3, 2] })
+  })
+
+  it('ignores the ladder entirely in singles mode', () => {
+    const s = defaultState('A') // singles by default
+    const logged = [entry([false, false, false, false, false])]
+    expect(proposeChanges(s, logged).some((p) => p.id.startsWith('fpp:'))).toBe(false)
   })
 })
 

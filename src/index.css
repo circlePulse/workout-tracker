@@ -415,8 +415,13 @@ input[type='checkbox']:checked::before {
   font-size: 10px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: var(--muted);
   padding: 7px 10px;
+}
+
+/* Only the secondary ones are muted — this rule used to grey out .primary too,
+   since it matches with the same specificity and lands later in the file. */
+.cardactions button:not(.primary) {
+  color: var(--muted);
 }
 
 .completebar {

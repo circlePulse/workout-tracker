@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { logFppSingle, undoFppSingle, completeDay } from './engine/engine'
-import { backOffWeek, completeFppDay, graduateTo5RM, startLadder } from './engine/fpp'
+import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { LoggedExercise } from './engine/types'
 import { clearDraft } from './state/storage'
 import { useSyncedState } from './state/sync'
@@ -92,8 +92,6 @@ export default function App() {
           onFppLog={() => setState(logFppSingle(state))}
           onFppUndo={() => setState(undoFppSingle(state))}
           fpp={{
-            onLogLadder: (reps) => setState(completeFppDay(state, reps)),
-            onBackOff: () => setState(backOffWeek(state)),
             onGraduate: () => setState(graduateTo5RM(state)),
             onRetest: (max) => setState(startLadder(state, max)),
           }}
