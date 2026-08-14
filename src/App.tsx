@@ -8,10 +8,11 @@ import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
 import HistoryView from './views/HistoryView'
+import TrendsView from './views/TrendsView'
 import LoginView from './views/LoginView'
 import SyncBar from './components/SyncBar'
 
-type Tab = 'today' | 'history' | 'settings'
+type Tab = 'today' | 'trends' | 'history' | 'settings'
 
 export default function App() {
   const { state, status, authed, conflict, lastSyncedAt, setState, login, logout, resolveConflict, syncNow } =
@@ -44,6 +45,9 @@ export default function App() {
         <button className={tab === 'today' ? 'active' : ''} onClick={() => setTab('today')}>
           Today
         </button>
+        <button className={tab === 'trends' ? 'active' : ''} onClick={() => setTab('trends')}>
+          Trends
+        </button>
         <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>
           History
         </button>
@@ -68,6 +72,7 @@ export default function App() {
           }}
         />
       )}
+      {tab === 'trends' && <TrendsView state={state} />}
       {tab === 'history' && <HistoryView state={state} />}
       {tab === 'settings' && (
         <SettingsView state={state} onChange={setState} onReset={() => setState(null)} onLogout={logout} />
