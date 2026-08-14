@@ -33,7 +33,7 @@ export default function SettingsView({
         <h2>Settings</h2>
       </div>
 
-      <div className="cardgrid">
+      <div className="cardgrid wide">
       <div className="card">
         <h3>Program position</h3>
         <div className="note">

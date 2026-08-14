@@ -158,6 +158,9 @@ input[type='checkbox']:checked::before {
   border: 1px solid var(--line);
   padding: 12px;
   margin-bottom: 12px;
+  /* Lets rows inside lay themselves out against the card's width rather than
+     the viewport's — the card is what actually constrains them. */
+  container-type: inline-size;
 }
 
 .card .titlerow {
@@ -495,13 +498,16 @@ input[type='checkbox']:checked::before {
   color: #fff;
 }
 
+/* Stacked is the default. Every row in a card switches to a single line at the
+   same moment, driven by the card's width — previously each row wrapped on its
+   own content, so a short label like "Wrist Curls" sat inline beside a wrapped
+   "DB Overhead Tricep Extension" and the card read as ragged. */
 .settingsrow {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
-  padding: 8px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line-dim);
   font-size: 14px;
 }
@@ -512,6 +518,17 @@ input[type='checkbox']:checked::before {
   display: flex;
   gap: 6px;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Wide enough for the longest label in any card to sit beside its controls. */
+@container (min-width: 430px) {
+  .settingsrow {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
 }
 
 .settingsrow .fields label {
@@ -726,6 +743,13 @@ input[type='checkbox']:checked::before {
 
   .cardgrid {
     grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  }
+
+  /* Settings rows pair a long label with several controls, so its cards get
+     fewer, wider columns — enough to clear the container query above and put
+     every row on one line. */
+  .cardgrid.wide {
+    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
   }
 
   .completebar {
