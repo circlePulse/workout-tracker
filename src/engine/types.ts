@@ -43,6 +43,13 @@ export interface BarbellWeights {
   s1Base?: number // Week-1 weight of the current month's wave
   s2?: number
   maint?: number
+  /**
+   * Per-rep-scheme weights, keyed `${type}:${reps}`, for lifts the program runs
+   * at more than one scheme in the same role — a heavy RDL triple and its
+   * back-off eights are not the same load. Falls back to the role weight above
+   * when absent, so a lift with a single scheme needs nothing here.
+   */
+  slots?: Record<string, number>
 }
 
 export interface AccessoryState {

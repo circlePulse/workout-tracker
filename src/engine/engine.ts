@@ -75,25 +75,146 @@ export function s1TargetRpe(week: number): number {
   return 5 + week // Week 1 = 6 ... Week 4 = 9
 }
 
-// Which weight roles (S1/S2/MAINT) each exercise actually has in a block,
-// in first-appearance order — drives onboarding and settings field display.
-export function rolesFor(block: BlockId): { exercise: string; roles: SetType[] }[] {
+// Weights are keyed by rep scheme rather than set count on purpose: Block A
+// rows run 3×6 and 2×6, which is the same load done twice or three times, while
+// RDLs run 1×3 and 2×8, which plainly is not. Reps distinguish the second case
+// without splitting the first.
+export function slotKeyFor(type: SetType, reps: number): string {
+  return `${type}:${reps}`
+}
+
+// exercise -> role -> the distinct rep schemes the block runs it at
+function schemesFor(block: BlockId): { order: string[]; map: Map<string, Map<SetType, Set<number>>> } {
   const order: string[] = []
-  const map = new Map<string, Set<SetType>>()
+  const map = new Map<string, Map<SetType, Set<number>>>()
   for (const day of BLOCKS[block]) {
     for (const slot of day.slots) {
       if (!map.has(slot.exercise)) {
-        map.set(slot.exercise, new Set())
+        map.set(slot.exercise, new Map())
         order.push(slot.exercise)
       }
-      map.get(slot.exercise)!.add(slot.type)
+      const byType = map.get(slot.exercise)!
+      if (!byType.has(slot.type)) byType.set(slot.type, new Set())
+      byType.get(slot.type)!.add(slot.reps)
     }
   }
+  return { order, map }
+}
+
+/** True when a block runs this lift and role at more than one rep scheme, so one weight can't cover it. */
+export function hasMultipleSchemes(block: BlockId, exercise: string, type: SetType): boolean {
+  return (schemesFor(block).map.get(exercise)?.get(type)?.size ?? 0) > 1
+}
+
+export interface WeightField {
+  exercise: string
+  type: SetType
+  /** Set only when the role needs splitting; absent means the field is the role's single weight. */
+  slotKey?: string
+  reps?: number
+  label: string
+}
+
+/**
+ * The weight inputs a block actually needs, in first-appearance order. A role
+ * run at one rep scheme gets a single field; a role run at several gets one per
+ * scheme, so Block A's bench offers a weight for its doubles and another for
+ * its fours instead of pretending they're the same lift.
+ */
+export function weightFieldsFor(block: BlockId): { exercise: string; fields: WeightField[] }[] {
+  const { order, map } = schemesFor(block)
   const typeOrder: SetType[] = ['S1', 'S2', 'MAINT']
-  return order.map((exercise) => ({
-    exercise,
-    roles: typeOrder.filter((t) => map.get(exercise)!.has(t)),
-  }))
+  return order.map((exercise) => {
+    const byType = map.get(exercise)!
+    const fields: WeightField[] = []
+    for (const type of typeOrder) {
+      const schemes = byType.get(type)
+      if (!schemes) continue
+      // S1 is computed from its wave base, so it never splits by scheme.
+      if (type === 'S1') {
+        fields.push({ exercise, type, label: 'S1 base' })
+        continue
+      }
+      const base = type === 'S2' ? 'S2' : 'Maint'
+      const repsList = [...schemes].sort((a, b) => a - b)
+      if (repsList.length === 1) {
+        fields.push({ exercise, type, label: base })
+        continue
+      }
+      for (const reps of repsList) {
+        fields.push({ exercise, type, slotKey: slotKeyFor(type, reps), reps, label: `${base} ×${reps}` })
+      }
+    }
+    return { exercise, fields }
+  })
+}
+
+/**
+ * Reads the weight behind a field. A scheme-specific field falls back to the
+ * role's weight, so an existing single number pre-fills both halves after a
+ * role splits rather than leaving blanks.
+ */
+export function readWeight(state: ProgramState, exercise: string, field: WeightField): number | undefined {
+  const w = state.barbell[exercise] ?? {}
+  if (field.type === 'S1') return w.s1Base
+  const roleWeight = field.type === 'S2' ? w.s2 : w.maint
+  if (field.slotKey) return w.slots?.[field.slotKey] ?? roleWeight
+  return roleWeight
+}
+
+/** Mutates — callers clone first. */
+export function writeWeight(
+  state: ProgramState,
+  exercise: string,
+  field: WeightField,
+  value: number | undefined,
+): void {
+  const w = (state.barbell[exercise] ??= {})
+  if (field.type === 'S1') {
+    w.s1Base = value
+    return
+  }
+  if (field.slotKey) {
+    const slots = { ...(w.slots ?? {}) }
+    if (value === undefined) delete slots[field.slotKey]
+    else slots[field.slotKey] = value
+    w.slots = slots
+    return
+  }
+  if (field.type === 'S2') w.s2 = value
+  else w.maint = value
+}
+
+/** Every weight field across both blocks, so settings can edit anything regardless of the active block. */
+export function allWeightFields(): { exercise: string; fields: WeightField[] }[] {
+  const merged = new Map<string, WeightField[]>()
+  const order: string[] = []
+  for (const block of ['A', 'B'] as BlockId[]) {
+    for (const { exercise, fields } of weightFieldsFor(block)) {
+      if (!merged.has(exercise)) {
+        merged.set(exercise, [])
+        order.push(exercise)
+      }
+      const existing = merged.get(exercise)!
+      for (const field of fields) {
+        const duplicate = existing.some((f) => f.type === field.type && f.slotKey === field.slotKey)
+        if (!duplicate) existing.push(field)
+      }
+    }
+  }
+  const typeRank: Record<SetType, number> = { S1: 0, S2: 1, MAINT: 2 }
+  for (const [, fields] of merged) {
+    // A role can be single-scheme in one block and split in the other; drop the
+    // unsplit field so the same weight isn't editable in two contradictory ways.
+    const split = new Set(fields.filter((f) => f.slotKey).map((f) => f.type))
+    const kept = fields.filter((f) => f.slotKey || !split.has(f.type))
+    // Merging block by block leaves the order dependent on which block saw the
+    // lift first; sort so every row reads S1, S2, then maintenance.
+    kept.sort((a, b) => typeRank[a.type] - typeRank[b.type] || (a.reps ?? 0) - (b.reps ?? 0))
+    fields.length = 0
+    fields.push(...kept)
+  }
+  return order.map((exercise) => ({ exercise, fields: merged.get(exercise)! }))
 }
 
 // S1 lifts of a block (used for the monthly base bump)
@@ -121,24 +242,20 @@ export function holdSetSeconds(topSeconds: number, sets: number): number[] {
   return Array.from({ length: sets }, (_, i) => Math.max(5, topSeconds - HOLD_SET_DROP * i))
 }
 
-// A slot's shape, used to tell same-exercise slots apart (e.g. Block A Saturday
-// runs RDL as both a 1×3 and a 2×8 — different work, likely different weights).
-function signature(sets: number, reps: number | undefined): string {
-  return `${sets}x${reps ?? '?'}`
-}
-
-// Most recent weight actually logged for this exact slot. Lets the app suggest
-// something useful before anything is entered in Settings.
+// Most recent weight logged at this rep scheme, so the app can suggest
+// something useful before anything is entered in Settings. Matching on reps
+// rather than sets×reps keeps a 3×6 and a 2×6 row sharing one memory while
+// keeping an RDL triple apart from its eights.
 export function lastLoggedWeight(
   state: ProgramState,
   id: string,
   type: SetType | undefined,
-  sig: string,
+  reps: number | undefined,
 ): number | undefined {
   for (let i = state.history.length - 1; i >= 0; i--) {
     for (const ex of state.history[i].exercises) {
       if (ex.id !== id || ex.type !== type) continue
-      if (signature(ex.sets.length, ex.sets[0]?.reps) !== sig) continue
+      if (ex.sets[0]?.reps !== reps) continue
       for (const s of ex.sets) {
         if (s.done && s.weight && s.weight > 0) return s.weight
       }
@@ -165,17 +282,20 @@ export function getPrescription(state: ProgramState): DayPrescription {
         const target = s1TargetRpe(state.week)
         rpe = String(target)
         flags.push(`S1: Week ${state.week} → RPE ${target}${weight !== null ? ` @ ${weight}` : ''}`)
-      } else if (slot.type === 'S2') {
-        weight = w.s2 && w.s2 > 0 ? w.s2 : null
-        rpe = '6–8'
       } else {
-        weight = w.maint && w.maint > 0 ? w.maint : null
-        flags.push('Maintenance')
+        // A weight set for this exact rep scheme wins; otherwise the role's
+        // single weight covers it.
+        const specific = w.slots?.[slotKeyFor(slot.type, slot.reps)]
+        const roleWeight = slot.type === 'S2' ? w.s2 : w.maint
+        const chosen = specific ?? roleWeight
+        weight = chosen && chosen > 0 ? chosen : null
+        if (slot.type === 'S2') rpe = '6–8'
+        else flags.push('Maintenance')
       }
       if (weight !== null) {
         weightSource = 'program'
       } else {
-        const fallback = lastLoggedWeight(state, slot.exercise, slot.type, signature(slot.sets, slot.reps))
+        const fallback = lastLoggedWeight(state, slot.exercise, slot.type, slot.reps)
         if (fallback !== undefined) {
           weight = fallback
           weightSource = 'history'
@@ -212,7 +332,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
       let weight: number | null = st.weight > 0 ? st.weight : null
       let weightSource: 'program' | 'history' | undefined = weight !== null ? 'program' : undefined
       if (weight === null) {
-        const fallback = lastLoggedWeight(state, id, undefined, signature(aDef.sets, reps[0]))
+        const fallback = lastLoggedWeight(state, id, undefined, reps[0])
         if (fallback !== undefined) {
           weight = fallback
           weightSource = 'history'
@@ -325,19 +445,21 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
   const label = currentDayLabel(state)
   const proposals: Proposal[] = []
 
-  // If the same lift+role was logged at two different weights today (e.g. a
-  // heavy RDL triple and lighter 8s), there is no single number to store — skip
-  // proposing a stored-weight change for it rather than guessing.
+  // If the very same slot was logged at two different weights today there is no
+  // single number to store, so no change is proposed rather than guessing.
+  // Keyed by rep scheme, so a heavy RDL triple and its back-off eights are two
+  // slots that each get their own suggestion instead of cancelling out.
   const byRole = new Map<string, Set<number>>()
   for (const entry of logged) {
     if (entry.kind === 'hold') continue
     const w = loggedWeightOf(entry)
     if (w === undefined) continue
-    const key = `${entry.id}:${entry.type ?? ''}`
+    const key = `${entry.id}:${entry.type ?? ''}:${entry.sets[0]?.reps ?? ''}`
     if (!byRole.has(key)) byRole.set(key, new Set())
     byRole.get(key)!.add(w)
   }
-  const ambiguous = (entry: LoggedExercise) => (byRole.get(`${entry.id}:${entry.type ?? ''}`)?.size ?? 0) > 1
+  const ambiguous = (entry: LoggedExercise) =>
+    (byRole.get(`${entry.id}:${entry.type ?? ''}:${entry.sets[0]?.reps ?? ''}`)?.size ?? 0) > 1
 
   for (const entry of logged) {
     if (entry.kind === 'accessory') {
@@ -390,6 +512,20 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
             id: `w:S1:${entry.id}`,
             kind: 'weight-update',
             label: `${entry.id}: S1 base ${stored.s1Base ?? '—'} → ${impliedBase} (matches the ${w} you logged in Week ${state.week})`,
+          })
+        }
+      } else if (entry.type && hasMultipleSchemes(state.block, entry.id, entry.type)) {
+        // This lift runs at several rep schemes in this role, so the weight is
+        // saved against the scheme. Without this, a bench double and a bench
+        // four would take turns overwriting each other every week.
+        const reps = entry.sets[0]?.reps
+        if (reps === undefined) continue
+        const key = slotKeyFor(entry.type, reps)
+        if (stored.slots?.[key] !== w) {
+          proposals.push({
+            id: `w:slot:${entry.id}:${key}`,
+            kind: 'weight-update',
+            label: `${entry.id}: save the ×${reps} weight ${stored.slots?.[key] ?? '—'} → ${w}`,
           })
         }
       } else if (entry.type === 'S2' && stored.s2 !== w) {
@@ -501,6 +637,13 @@ export function completeDay(
       const stored = next.barbell[entry.id] ?? (next.barbell[entry.id] = {})
       if (entry.type === 'S1' && accepted.has(`w:S1:${entry.id}`)) {
         stored.s1Base = w - S1_WEEKLY_JUMP * (state.week - 1)
+      } else if (entry.type && hasMultipleSchemes(state.block, entry.id, entry.type)) {
+        const reps = entry.sets[0]?.reps
+        if (reps === undefined) continue
+        const key = slotKeyFor(entry.type, reps)
+        if (accepted.has(`w:slot:${entry.id}:${key}`)) {
+          stored.slots = { ...(stored.slots ?? {}), [key]: w }
+        }
       } else if (entry.type === 'S2' && accepted.has(`w:S2:${entry.id}`)) {
         stored.s2 = w
       } else if (entry.type === 'MAINT' && accepted.has(`w:MAINT:${entry.id}`)) {

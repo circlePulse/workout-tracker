@@ -9,7 +9,9 @@ import {
   holdSetSeconds,
   peekNext,
   proposeChanges,
-  rolesFor,
+  hasMultipleSchemes,
+  readWeight,
+  weightFieldsFor,
   s1LiftsOf,
   s1TargetRpe,
   s1Weight,
@@ -56,16 +58,15 @@ describe('S1 wave (§3.1)', () => {
     expect(s1LiftsOf('B').sort()).toEqual(['Bench Press', 'Squat'])
   })
 
-  it('computes weight roles per exercise per block (onboarding fields)', () => {
-    const a = Object.fromEntries(rolesFor('A').map((r) => [r.exercise, r.roles]))
-    expect(a['OHP']).toEqual(['S1', 'S2'])
-    expect(a['Bench Press']).toEqual(['MAINT'])
-    expect(a['Squat']).toEqual(['MAINT'])
+  it('computes the weight fields each block needs', () => {
+    const labels = (block: 'A' | 'B') =>
+      Object.fromEntries(weightFieldsFor(block).map((r) => [r.exercise, r.fields.map((f) => f.label)]))
+    const a = labels('A')
+    expect(a['OHP']).toEqual(['S1 base', 'S2'])
     expect(a['Zercher Squat']).toEqual(['S2'])
-    const b = Object.fromEntries(rolesFor('B').map((r) => [r.exercise, r.roles]))
-    expect(b['Bench Press']).toEqual(['S1', 'S2'])
-    expect(b['Deadlift']).toEqual(['S2', 'MAINT']) // B Sunday has both a maint double and S2 work
-    expect(b['OHP']).toEqual(['MAINT'])
+    const b = labels('B')
+    expect(b['Bench Press']).toEqual(['S1 base', 'S2'])
+    expect(b['Squat']).toEqual(['S1 base', 'S2'])
   })
 
   it('bumps s1Base by 5 on month rollover', () => {
@@ -308,6 +309,97 @@ describe('suggested changes (nothing is forced)', () => {
     expect(n.dayLabel).toBe('THU')
     expect(n.week).toBe(1)
     expect(n.blockSwitched).toBe(false)
+  })
+})
+
+describe('lifts run at more than one rep scheme', () => {
+  it('splits exactly the roles the program runs at two schemes', () => {
+    const fieldsFor = (block: 'A' | 'B', exercise: string) =>
+      weightFieldsFor(block).find((r) => r.exercise === exercise)!.fields.map((f) => f.label)
+
+    // Block A: bench maintenance is 2×4 on Tuesday but 2×2 on Sat/Sun.
+    expect(fieldsFor('A', 'Bench Press')).toEqual(['Maint ×2', 'Maint ×4'])
+    // Block A: RDL is a heavy triple and back-off eights on the same Saturday.
+    expect(fieldsFor('A', 'RDL')).toEqual(['S2 ×3', 'S2 ×8'])
+    // Block B: OHP maintenance runs at three different schemes.
+    expect(fieldsFor('B', 'OHP')).toEqual(['Maint ×2', 'Maint ×3', 'Maint ×4'])
+    expect(fieldsFor('B', 'Barbell Row')).toEqual(['Maint ×3', 'Maint ×6'])
+    expect(fieldsFor('B', 'RDL')).toEqual(['Maint ×3', 'Maint ×8'])
+  })
+
+  it('does not split rows that differ only in set count', () => {
+    // Block A rows are 3×6 and 2×6 — the same load, done twice or three times.
+    expect(hasMultipleSchemes('A', 'Barbell Row', 'S2')).toBe(false)
+    expect(weightFieldsFor('A').find((r) => r.exercise === 'Barbell Row')!.fields.map((f) => f.label)).toEqual([
+      'S1 base',
+      'S2',
+    ])
+  })
+
+  it('prescribes each scheme its own weight', () => {
+    const s = defaultState('A')
+    s.barbell['Bench Press'] = { maint: 175, slots: { 'MAINT:2': 195 } }
+    const tuesday = getPrescription(s).exercises.find((e) => e.id === 'Bench Press')!
+    expect(tuesday.sets[0].reps).toBe(4)
+    expect(tuesday.sets[0].weight).toBe(175) // no ×4 override, so the role weight
+
+    let sat = s
+    for (let i = 0; i < 3; i++) sat = completeDay(sat, [], [])
+    expect(currentDayLabel(sat)).toBe('SAT')
+    const saturday = getPrescription(sat).exercises.find((e) => e.id === 'Bench Press')!
+    expect(saturday.sets[0].reps).toBe(2)
+    expect(saturday.sets[0].weight).toBe(195) // the ×2 override wins
+  })
+
+  it('pre-fills a newly split scheme from the existing single weight', () => {
+    const s = defaultState('A')
+    s.barbell['Bench Press'] = { maint: 185 }
+    const fields = weightFieldsFor('A').find((r) => r.exercise === 'Bench Press')!.fields
+    // Nothing stored per scheme yet, so both read the old single number.
+    expect(fields.map((f) => readWeight(s, 'Bench Press', f))).toEqual([185, 185])
+  })
+
+  it('saves each scheme separately instead of overwriting the other', () => {
+    let s = defaultState('A')
+    s.barbell['Bench Press'] = { maint: 185 }
+
+    // Tuesday's 2×4 logged at 175
+    const tueLog = [
+      { kind: 'barbell' as const, id: 'Bench Press', type: 'MAINT' as const, sets: [{ weight: 175, reps: 4, done: true }] },
+    ]
+    const tueProposal = proposeChanges(s, tueLog).find((p) => p.id === 'w:slot:Bench Press:MAINT:4')
+    expect(tueProposal).toBeDefined()
+    s = completeDay(s, tueLog, ['w:slot:Bench Press:MAINT:4'])
+    expect(s.barbell['Bench Press'].slots).toEqual({ 'MAINT:4': 175 })
+
+    // Saturday's 2×2 logged at 195 — must not disturb the ×4 weight
+    for (let i = 0; i < 2; i++) s = completeDay(s, [], [])
+    const satLog = [
+      { kind: 'barbell' as const, id: 'Bench Press', type: 'MAINT' as const, sets: [{ weight: 195, reps: 2, done: true }] },
+    ]
+    s = completeDay(s, satLog, ['w:slot:Bench Press:MAINT:2'])
+    expect(s.barbell['Bench Press'].slots).toEqual({ 'MAINT:4': 175, 'MAINT:2': 195 })
+  })
+
+  it('stops proposing once each scheme matches what is logged', () => {
+    const s = defaultState('A')
+    s.barbell['Bench Press'] = { maint: 185, slots: { 'MAINT:4': 175 } }
+    const log = [
+      { kind: 'barbell' as const, id: 'Bench Press', type: 'MAINT' as const, sets: [{ weight: 175, reps: 4, done: true }] },
+    ]
+    expect(proposeChanges(s, log).some((p) => p.id.startsWith('w:slot:Bench Press'))).toBe(false)
+  })
+
+  it('proposes both RDL schemes from one Saturday rather than cancelling out', () => {
+    let s = defaultState('A')
+    for (let i = 0; i < 3; i++) s = completeDay(s, [], [])
+    const log = [
+      { kind: 'barbell' as const, id: 'RDL', type: 'S2' as const, sets: [{ weight: 245, reps: 3, done: true }] },
+      { kind: 'barbell' as const, id: 'RDL', type: 'S2' as const, sets: [{ weight: 185, reps: 8, done: true }] },
+    ]
+    const ids = proposeChanges(s, log).map((p) => p.id)
+    expect(ids).toContain('w:slot:RDL:S2:3')
+    expect(ids).toContain('w:slot:RDL:S2:8')
   })
 })
 

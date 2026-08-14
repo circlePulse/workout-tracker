@@ -1,8 +1,8 @@
 import { useRef } from 'react'
-import { s1LiftsOf } from '../engine/engine'
+import { allWeightFields, readWeight, s1LiftsOf, writeWeight } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
-import { ACCESSORIES, BARBELL_EXERCISES, DAY_SEQUENCE, HOLDS } from '../engine/program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { clearCache, exportJson, importJson } from '../state/storage'
 
@@ -83,32 +83,29 @@ export default function SettingsView({
           S2 and maintenance are fixed weights. Stall protocol (§3.1): raise S2 by 5–10 and restart
           the wave from a lighter S1 base — edit both here.
         </div>
-        {BARBELL_EXERCISES.map((ex) => (
-          <div className="settingsrow" key={ex}>
+        {allWeightFields().map(({ exercise, fields }) => (
+          <div className="settingsrow" key={exercise}>
             <span>
-              {ex}
-              {s1Lifts.has(ex) ? ' ★' : ''}
+              {exercise}
+              {s1Lifts.has(exercise) ? ' ★' : ''}
             </span>
             <div className="fields">
-              <NumField
-                label="S1 base"
-                value={state.barbell[ex]?.s1Base}
-                onChange={(v) => patch((s) => (s.barbell[ex] = { ...s.barbell[ex], s1Base: v }))}
-              />
-              <NumField
-                label="S2"
-                value={state.barbell[ex]?.s2}
-                onChange={(v) => patch((s) => (s.barbell[ex] = { ...s.barbell[ex], s2: v }))}
-              />
-              <NumField
-                label="Maint"
-                value={state.barbell[ex]?.maint}
-                onChange={(v) => patch((s) => (s.barbell[ex] = { ...s.barbell[ex], maint: v }))}
-              />
+              {fields.map((field) => (
+                <NumField
+                  key={field.label}
+                  label={field.label}
+                  value={readWeight(state, exercise, field)}
+                  onChange={(v) => patch((s) => writeWeight(s, exercise, field, v))}
+                />
+              ))}
             </div>
           </div>
         ))}
-        <div className="note">★ = S1 lift in the active block.</div>
+        <div className="note">
+          ★ = S1 lift in the active block. A ×N field is a weight for that rep scheme specifically —
+          the program runs some lifts at two schemes in the same role, and a heavy triple isn't the
+          same load as a set of eights.
+        </div>
       </div>
 
       <div className="card">

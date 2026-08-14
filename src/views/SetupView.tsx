@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { defaultState, rolesFor } from '../engine/engine'
+import { defaultState, readWeight, weightFieldsFor, writeWeight } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, ladderFor, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
-import type { DayLabel, ProgramState, SetType } from '../engine/types'
+import type { DayLabel, ProgramState } from '../engine/types'
 
-const ROLE_LABEL: Record<SetType, string> = { S1: 'S1 base', S2: 'S2', MAINT: 'Maint' }
 const STEP_TITLES = ['Choose block', 'Program position', 'Barbell weights', 'Accessories', 'Holds & pull-ups']
 
 
@@ -122,33 +121,18 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
             adding ~20 lbs per set until a set of 6 sits around RPE 6. The app suggests whatever you
             log, so a blank here costs nothing.
           </div>
-          {rolesFor(draft.block).map(({ exercise, roles }) => (
-            <div key={exercise}>
-              <div className="settingsrow">
-                <span>{exercise}</span>
-                <div className="fields">
-                  {roles.includes('S1') && (
-                    <NumField
-                      label={ROLE_LABEL.S1}
-                      value={draft.barbell[exercise]?.s1Base}
-                      onChange={(v) => patch((s) => (s.barbell[exercise] = { ...s.barbell[exercise], s1Base: v }))}
-                    />
-                  )}
-                  {roles.includes('S2') && (
-                    <NumField
-                      label={ROLE_LABEL.S2}
-                      value={draft.barbell[exercise]?.s2}
-                      onChange={(v) => patch((s) => (s.barbell[exercise] = { ...s.barbell[exercise], s2: v }))}
-                    />
-                  )}
-                  {roles.includes('MAINT') && (
-                    <NumField
-                      label={ROLE_LABEL.MAINT}
-                      value={draft.barbell[exercise]?.maint}
-                      onChange={(v) => patch((s) => (s.barbell[exercise] = { ...s.barbell[exercise], maint: v }))}
-                    />
-                  )}
-                </div>
+          {weightFieldsFor(draft.block).map(({ exercise, fields }) => (
+            <div className="settingsrow" key={exercise}>
+              <span>{exercise}</span>
+              <div className="fields">
+                {fields.map((field) => (
+                  <NumField
+                    key={field.label}
+                    label={field.label}
+                    value={readWeight(draft, exercise, field)}
+                    onChange={(v) => patch((s) => writeWeight(s, exercise, field, v))}
+                  />
+                ))}
               </div>
             </div>
           ))}
