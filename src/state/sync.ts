@@ -25,6 +25,7 @@ export function useSyncedState() {
   const [state, setLocalState] = useState<ProgramState | null>(null)
   const [status, setStatus] = useState<SyncStatus>('loading')
   const [conflict, setConflict] = useState<Conflict | null>(null)
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
 
   // Kept in refs because the push path reads them outside React's render cycle.
   const versionRef = useRef(0)
@@ -44,6 +45,7 @@ export function useSyncedState() {
         writeCache(pending, result.version)
         // Only clear the dirty marker if nothing newer arrived mid-flight.
         if (dirtyRef.current === pending) dirtyRef.current = null
+        setLastSyncedAt(Date.now())
         setStatus(dirtyRef.current ? 'saving' : 'synced')
       } else {
         setConflict({
@@ -96,6 +98,7 @@ export function useSyncedState() {
           versionRef.current = remote.version
           setLocalState(incoming)
           writeCache(incoming, remote.version)
+          setLastSyncedAt(Date.now())
           setStatus('synced')
         } else if (cached) {
           // Server is empty but this device has data — the migration path from
@@ -145,6 +148,33 @@ export function useSyncedState() {
     [scheduleFlush],
   )
 
+  // Manual "sync now". Automatic syncing already covers the normal path, but
+  // this does something automation can't: it pulls. A device only fetches on
+  // load, so a laptop left open won't see a session logged on the phone until
+  // it reloads — or until this runs.
+  const syncNow = useCallback(async () => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    setStatus('saving')
+    if (dirtyRef.current) await push()
+    // A conflict raised by that push is the user's to resolve; don't paper over it.
+    if (dirtyRef.current) return
+    try {
+      const remote = await api.fetchState()
+      if (remote.state && remote.version !== versionRef.current) {
+        const incoming = normalizeState(remote.state)
+        versionRef.current = remote.version
+        setLocalState(incoming)
+        writeCache(incoming, remote.version)
+      }
+      setLastSyncedAt(Date.now())
+      setStatus('synced')
+    } catch (error) {
+      if (error instanceof api.AuthError) setAuthed(false)
+      else if (error instanceof api.OfflineError) setStatus('offline')
+      else setStatus('error')
+    }
+  }, [push])
+
   const login = useCallback(async (passphrase: string) => {
     await api.login(passphrase)
     setAuthed(true)
@@ -180,5 +210,5 @@ export function useSyncedState() {
     [conflict, push],
   )
 
-  return { state, status, authed, conflict, setState, login, logout, resolveConflict }
+  return { state, status, authed, conflict, lastSyncedAt, setState, login, logout, resolveConflict, syncNow }
 }

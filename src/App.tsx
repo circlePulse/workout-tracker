@@ -9,20 +9,13 @@ import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
 import HistoryView from './views/HistoryView'
 import LoginView from './views/LoginView'
+import SyncBar from './components/SyncBar'
 
 type Tab = 'today' | 'history' | 'settings'
 
-const STATUS_LABEL: Record<string, string> = {
-  loading: 'Loading…',
-  synced: 'Synced',
-  saving: 'Saving…',
-  offline: 'Offline — saved on this device',
-  conflict: 'Conflict',
-  error: 'Sync error',
-}
-
 export default function App() {
-  const { state, status, authed, conflict, setState, login, logout, resolveConflict } = useSyncedState()
+  const { state, status, authed, conflict, lastSyncedAt, setState, login, logout, resolveConflict, syncNow } =
+    useSyncedState()
   const [tab, setTab] = useState<Tab>('today')
 
   if (!authed) return <LoginView onLogin={login} />
@@ -59,7 +52,7 @@ export default function App() {
         </button>
       </nav>
 
-      <div className={`syncbar ${status}`}>{STATUS_LABEL[status] ?? status}</div>
+      <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />
 
       {tab === 'today' && (
         <TodayView
