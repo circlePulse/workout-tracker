@@ -64,7 +64,7 @@ button.subtle {
   color: var(--muted);
 }
 
-input[type='number'], input[type='text'], select {
+input[type='number'], input[type='text'] {
   font: inherit;
   background: transparent;
   color: var(--text);
@@ -74,8 +74,37 @@ input[type='number'], input[type='text'], select {
   text-align: center;
 }
 
+/* Selects hold words, not 3-digit numbers, so they size to their content
+   rather than inheriting the fixed width above. The native control is replaced
+   with a drawn chevron: the platform one is rounded and sits where the text
+   wants to be, which both clipped the label and fought the flat theme. */
 select {
+  font: inherit;
+  color: var(--text);
+  border: 1px solid var(--line);
+  appearance: none;
+  -webkit-appearance: none;
+  width: auto;
+  max-width: 100%;
+  padding: 6px 30px 6px 10px;
   text-align: left;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23bdbdbd' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 10px 6px;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--red);
+}
+
+/* Dropdown lists are drawn by the OS, so give them a readable palette rather
+   than white-on-white in dark mode. */
+select option {
+  background: #16191c;
+  color: var(--text);
 }
 
 input[type='checkbox'] {
@@ -470,6 +499,7 @@ input[type='checkbox']:checked::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding: 8px 0;
   border-top: 1px solid var(--line-dim);
