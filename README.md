@@ -17,9 +17,16 @@ npm run dev
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Vite dev server on :5173 |
+| `npm run dev` | Vite dev server on :5173 (UI only — no API) |
+| `npm run dev:full` | Build, then serve UI + API + local D1 on :8788 |
 | `npm test` | Vitest — the engine's rule coverage |
+| `npm run typecheck` | Type-check the client and the Functions |
 | `npm run build` | Type-check and production build |
+| `npm run db:local` / `db:remote` | Apply `schema.sql` to the local / deployed database |
+
+`npm run dev` is enough for UI work. Anything touching login or sync needs
+`dev:full`, which runs the real Functions against a local SQLite database — no
+Cloudflare account required.
 
 ## Layout
 
@@ -30,7 +37,12 @@ src/engine/    Pure rules. No React, no storage, no clock.
   fpp.ts         Fighter Pull-up ladder (Pavel's 3RM/5RM tables)
   types.ts       Shared types
 src/views/     React UI
-src/state/     localStorage persistence, draft, JSON export/import
+src/state/     api.ts (HTTP) · storage.ts (local cache, draft, export) · sync.ts (orchestration)
+functions/     Cloudflare Pages Functions — the API, same origin as the app
+  api/login.ts   Passphrase → long-lived token
+  api/state.ts   GET/PUT the program state, with optimistic concurrency
+  _lib/auth.ts   HMAC token issue/verify, constant-time comparison
+schema.sql     D1 schema (one row holds the whole program state)
 ```
 
 The engine is deliberately UI-free and deterministic: `getPrescription(state)` returns today's
@@ -52,6 +64,36 @@ Type anything over it; a reset chip restores the suggestion. Where Settings has 
 suggestion falls back to the last weight logged for that exact slot shape (so a heavy RDL triple and
 its lighter 8s keep separate memories). Logging something different offers to save it — which means
 the program can be run entirely from the gym floor without opening Settings.
+
+**Your data lives on the server, not in the browser.** D1 is the system of
+record; `localStorage` is a cache so the app opens instantly and keeps working
+with no signal in a gym. Clearing it costs nothing — the next load re-fetches.
+Writes update the cache immediately and push in the background, holding changes
+when offline and draining them on reconnect. A version number on every write
+means a device with stale data gets a conflict prompt instead of silently
+overwriting a newer session.
+
+The mid-session draft (the half-filled sets you're typing) is deliberately
+local-only and never synced.
+
+**Login** is one passphrase, held in Cloudflare's encrypted env — never in the
+database, never in the bundle. It mints a token that lasts a year and renews
+itself past the halfway mark, so you log in once per device. Rotating
+`TOKEN_SIGNING_KEY` invalidates every token, which is the revocation path.
+
+## Deploying
+
+One-time setup:
+
+1. `npx wrangler login`
+2. `npx wrangler d1 create workout-tracker` — put the returned id into `wrangler.toml`
+3. `npm run db:remote` to create the table
+4. Create a Pages project pointed at this repo. Build command `npm run build`, output directory `dist`
+5. In the Pages project, bind the D1 database as `DB`, and add two encrypted variables:
+   `APP_PASSPHRASE` (your passphrase) and `TOKEN_SIGNING_KEY` (`openssl rand -hex 32`)
+
+After that, pushing to `main` deploys. For local work, `.dev.vars` holds the same
+two variables and is gitignored.
 
 ## Not implemented
 

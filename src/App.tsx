@@ -1,26 +1,42 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { logFppSingle, undoFppSingle, completeDay } from './engine/engine'
 import { backOffWeek, completeFppDay, graduateTo5RM, startLadder } from './engine/fpp'
-import type { LoggedExercise, ProgramState } from './engine/types'
-import { clearDraft, loadState, saveState } from './state/storage'
+import type { LoggedExercise } from './engine/types'
+import { clearDraft } from './state/storage'
+import { useSyncedState } from './state/sync'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
 import HistoryView from './views/HistoryView'
+import LoginView from './views/LoginView'
 
 type Tab = 'today' | 'history' | 'settings'
 
+const STATUS_LABEL: Record<string, string> = {
+  loading: 'Loading…',
+  synced: 'Synced',
+  saving: 'Saving…',
+  offline: 'Offline — saved on this device',
+  conflict: 'Conflict',
+  error: 'Sync error',
+}
+
 export default function App() {
-  const [state, setState] = useState<ProgramState | null>(() => loadState())
+  const { state, status, authed, conflict, setState, login, logout, resolveConflict } = useSyncedState()
   const [tab, setTab] = useState<Tab>('today')
 
-  useEffect(() => {
-    if (state) saveState(state)
-  }, [state])
+  if (!authed) return <LoginView onLogin={login} />
 
-  if (!state) {
-    return <SetupView onDone={setState} />
+  if (status === 'loading' && !state) {
+    return (
+      <div className="setupwrap">
+        <h1>Workout Tracker</h1>
+        <p className="note">Loading your program…</p>
+      </div>
+    )
   }
+
+  if (!state) return <SetupView onDone={setState} />
 
   const handleComplete = (logged: LoggedExercise[], acceptedIds: string[]) => {
     setState(completeDay(state, logged, acceptedIds))
@@ -42,6 +58,9 @@ export default function App() {
           Settings
         </button>
       </nav>
+
+      <div className={`syncbar ${status}`}>{STATUS_LABEL[status] ?? status}</div>
+
       {tab === 'today' && (
         <TodayView
           state={state}
@@ -57,7 +76,27 @@ export default function App() {
         />
       )}
       {tab === 'history' && <HistoryView state={state} />}
-      {tab === 'settings' && <SettingsView state={state} onChange={setState} onReset={() => setState(null)} />}
+      {tab === 'settings' && (
+        <SettingsView state={state} onChange={setState} onReset={() => setState(null)} onLogout={logout} />
+      )}
+
+      {conflict && (
+        <div className="overlay">
+          <div className="sheet">
+            <h3>Changed on another device</h3>
+            <div className="note">
+              This program was updated somewhere else since this device loaded it. Keeping one copy
+              discards the other — pick whichever is further along.
+            </div>
+            <div className="sheetnav">
+              <button onClick={() => resolveConflict('server')}>Use the other device's</button>
+              <button className="primary" onClick={() => resolveConflict('mine')}>
+                Keep this device's
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   )
 }
