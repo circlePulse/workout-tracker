@@ -138,6 +138,7 @@ input[type='checkbox'] {
 input[type='checkbox']:checked {
   background: var(--red);
   border-color: var(--red);
+  transition: opacity 180ms ease;
 }
 
 input[type='checkbox']:checked::before {
@@ -193,7 +194,10 @@ input[type='checkbox']:checked::before {
 .card.done .badge,
 .card.done .rpe,
 .card.done .flag,
-.card.done .suggested {
+.card.done .suggested,
+/* The ticks recede with everything else once the card is finished. They stay at
+   full strength in a part-done card, where each one is still marking a moment. */
+.card.done .setrow input[type='checkbox']:checked {
   opacity: 0.45;
 }
 
