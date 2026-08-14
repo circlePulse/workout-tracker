@@ -411,17 +411,16 @@ input[type='checkbox']:checked::before {
   gap: 8px;
 }
 
-.cardactions button {
+/* :where() contributes no specificity, so this styles the plain buttons in a
+   card while any variant class on the button — .primary, .updatebtn — still
+   wins cleanly. Written as a plain descendant selector it outranked those and
+   greyed them out, which is what made them look broken. */
+:where(.cardactions) button {
   font-size: 10px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  padding: 7px 10px;
-}
-
-/* Only the secondary ones are muted — this rule used to grey out .primary too,
-   since it matches with the same specificity and lands later in the file. */
-.cardactions button:not(.primary) {
   color: var(--muted);
+  padding: 7px 10px;
 }
 
 .completebar {
@@ -504,15 +503,20 @@ input[type='checkbox']:checked::before {
 }
 
 .fppcard {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
+.fppcard,
+.fppladder {
+  position: relative;
+}
+
 /* Struck through the same way a finished set is, once the day's singles are in.
    Absolutely positioned, so it doesn't become a flex item of the card. */
-.fppcard::after {
+.fppcard::after,
+.fppladder::after {
   content: '';
   position: absolute;
   left: 0;
@@ -526,18 +530,21 @@ input[type='checkbox']:checked::before {
   pointer-events: none;
 }
 
-.fppcard.done::after {
+.fppcard.done::after,
+.fppladder.done::after {
   transform: scaleX(1);
 }
 
 /* The tally card's controls recede too. Still tappable — the count can be
    corrected or pushed past the goal — just no longer asking for attention. */
-.fppcard.done button {
+.fppcard.done button,
+.fppladder.done button {
   opacity: 0.45;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fppcard::after {
+  .fppcard::after,
+.fppladder::after {
     transition: none;
   }
 }

@@ -55,7 +55,7 @@ export default function FppCard({
     Array.isArray(ladder) && ladder.length > 0 && ladder.every((_, i) => rungs[i])
 
   return (
-    <div className={`card${rungsDone && !runDone ? ' done' : ''}`}>
+    <div className={`card fppladder${rungsDone && !runDone ? ' done' : ''}`}>
       <div className="titlerow">
         <h3>Pull-ups (FPP)</h3>
         <span className="badge s1">
