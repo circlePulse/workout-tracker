@@ -180,6 +180,34 @@ export function useSyncedState() {
     setAuthed(true)
   }, [])
 
+  /**
+   * Erases the program everywhere. The server row goes first: clearing only the
+   * cache would leave the old program on the server, and the next sync — or the
+   * next device — would pull it back over whatever you set up afterwards. Also
+   * drops the version to 0 so the fresh program writes cleanly rather than
+   * conflicting with the row it replaced.
+   */
+  const resetAll = useCallback(async () => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    dirtyRef.current = null
+    setStatus('saving')
+    try {
+      await api.resetState()
+      clearCache()
+      versionRef.current = 0
+      setLocalState(null)
+      setConflict(null)
+      setLastSyncedAt(Date.now())
+      setStatus('synced')
+      return true
+    } catch (error) {
+      if (error instanceof api.AuthError) setAuthed(false)
+      else if (error instanceof api.OfflineError) setStatus('offline')
+      else setStatus('error')
+      return false
+    }
+  }, [])
+
   const logout = useCallback(() => {
     api.setToken(null)
     clearCache()
@@ -210,5 +238,17 @@ export function useSyncedState() {
     [conflict, push],
   )
 
-  return { state, status, authed, conflict, lastSyncedAt, setState, login, logout, resolveConflict, syncNow }
+  return {
+    state,
+    status,
+    authed,
+    conflict,
+    lastSyncedAt,
+    setState,
+    login,
+    logout,
+    resolveConflict,
+    syncNow,
+    resetAll,
+  }
 }

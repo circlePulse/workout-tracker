@@ -15,8 +15,19 @@ import SyncBar from './components/SyncBar'
 type Tab = 'today' | 'trends' | 'history' | 'settings'
 
 export default function App() {
-  const { state, status, authed, conflict, lastSyncedAt, setState, login, logout, resolveConflict, syncNow } =
-    useSyncedState()
+  const {
+    state,
+    status,
+    authed,
+    conflict,
+    lastSyncedAt,
+    setState,
+    login,
+    logout,
+    resolveConflict,
+    syncNow,
+    resetAll,
+  } = useSyncedState()
   const [tab, setTab] = useState<Tab>('today')
 
   if (!authed) return <LoginView onLogin={login} />
@@ -75,7 +86,7 @@ export default function App() {
       {tab === 'trends' && <TrendsView state={state} />}
       {tab === 'history' && <HistoryView state={state} />}
       {tab === 'settings' && (
-        <SettingsView state={state} onChange={setState} onReset={() => setState(null)} onLogout={logout} />
+        <SettingsView state={state} onChange={setState} onReset={resetAll} onLogout={logout} />
       )}
 
       {conflict && (

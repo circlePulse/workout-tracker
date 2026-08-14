@@ -76,6 +76,12 @@ export async function fetchState(): Promise<RemoteState> {
   return (await response.json()) as RemoteState
 }
 
+/** Deletes the stored program server-side. The caller is responsible for the local copy. */
+export async function resetState(): Promise<void> {
+  const response = await request('/api/state', { method: 'DELETE' })
+  if (!response.ok) throw new Error(`Could not reset (${response.status}).`)
+}
+
 export type PushResult =
   | { ok: true; version: number }
   | { ok: false; conflict: RemoteState }

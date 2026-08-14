@@ -13,12 +13,16 @@ export default function LineChart({
   emptyMessage = 'No data yet — log a few sessions.',
 }: {
   plot: ChartPlot
-  /** 'dots' is for series of discrete events, where connecting them would imply a trend that isn't there. */
-  mode?: 'line' | 'dots'
+  /**
+   * 'dots' is for discrete events where connecting them would imply a trend
+   * that isn't there. 'both' suits a line whose individual points matter — and
+   * makes a series with a single point visible, which a path alone would not.
+   */
+  mode?: 'line' | 'dots' | 'both'
   showLegend?: boolean
   emptyMessage?: string
 }) {
-  const showDots = mode === 'dots'
+  const showDots = mode === 'dots' || mode === 'both'
   if (plot.empty) return <div className="chartempty">{emptyMessage}</div>
 
   return (
@@ -59,7 +63,7 @@ export default function LineChart({
 
         {plot.series.map((series, i) => (
           <g key={series.id}>
-            {mode === 'line' && (
+            {mode !== 'dots' && (
               <path
                 d={series.path}
                 fill="none"

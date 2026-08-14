@@ -64,6 +64,18 @@ button.subtle {
   color: var(--muted);
 }
 
+/* Irreversible actions get the accent as a warning rather than an invitation. */
+button.primary.danger {
+  background: transparent;
+  border-color: var(--red);
+  color: var(--red);
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 input[type='number'], input[type='text'] {
   font: inherit;
   background: transparent;
@@ -571,6 +583,31 @@ input[type='checkbox']:checked::before {
   text-align: center;
   border-top: 1px solid var(--line-dim);
   margin-top: 12px;
+}
+
+.blocktoggle {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.blocktoggle button {
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  color: var(--muted);
+  border-color: var(--line-dim);
+  border-left-width: 0;
+}
+
+.blocktoggle button:first-child {
+  border-left-width: 1px;
+}
+
+.blocktoggle button.on {
+  color: var(--red);
+  border-color: var(--red);
+  border-left-width: 1px;
 }
 
 .chartlegend {

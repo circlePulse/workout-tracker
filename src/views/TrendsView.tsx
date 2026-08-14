@@ -1,5 +1,6 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import LineChart from '../components/LineChart'
+import { s1LiftsOf } from '../engine/engine'
 import {
   durationAxisFormatter,
   formatDuration,
@@ -10,16 +11,23 @@ import {
   tonnageComparison,
   tonnageSeries,
 } from '../engine/trends'
-import type { ProgramState } from '../engine/types'
+import type { BlockId, ProgramState } from '../engine/types'
 
 function last<T>(items: T[]): T | undefined {
   return items.length ? items[items.length - 1] : undefined
 }
 
 export default function TrendsView({ state }: { state: ProgramState }) {
+  // Both block-scoped charts follow one selector — showing Block A's gap beside
+  // Block B's records would invite reading across two different programs.
+  const [block, setBlock] = useState<BlockId>(state.block)
+
   const charts = useMemo(() => {
-    const gaps = s1GapSeries(state)
-    const prs = prSeries(state)
+    const focusLifts = new Set(s1LiftsOf(block))
+    const gaps = s1GapSeries(state, block)
+    // A lift's own records only ever climb, so a line is honest here — as long
+    // as each lift keeps its own.
+    const prs = prSeries(state).filter((s) => focusLifts.has(s.label))
     const tonnage = tonnageSeries(state)
     const tut = timeUnderTensionSeries(state)
     const allPrs = prs.flatMap((s) => s.points).sort((a, b) => a.t - b.t)
@@ -38,11 +46,20 @@ export default function TrendsView({ state }: { state: ProgramState }) {
         formatValue: durationAxisFormatter(last(tut.points)?.v ?? 0),
       }),
       tutTotal: last(tut.points)?.v ?? 0,
-      liftCount: gaps.length,
     }
-  }, [state])
+  }, [state, block])
 
   const comparison = tonnageComparison(charts.tonnageTotal)
+
+  const blockToggle = (
+    <div className="blocktoggle">
+      {(['A', 'B'] as BlockId[]).map((b) => (
+        <button key={b} className={block === b ? 'on' : ''} onClick={() => setBlock(b)}>
+          Block {b}
+        </button>
+      ))}
+    </div>
+  )
 
   return (
     <>
@@ -57,7 +74,7 @@ export default function TrendsView({ state }: { state: ProgramState }) {
         <div className="card">
           <div className="titlerow">
             <h3>S1 → S2 gap</h3>
-            <span className="badge s1">Block {state.block}</span>
+            {blockToggle}
           </div>
           <div className="note">
             How far the top set has climbed above its working weight. The gap widens by design as the
@@ -66,24 +83,24 @@ export default function TrendsView({ state }: { state: ProgramState }) {
           <LineChart
             plot={charts.gaps}
             showLegend
-            emptyMessage="No S1 sessions logged in this block yet."
+            emptyMessage={`No Block ${block} sessions logged yet.`}
           />
         </div>
 
         <div className="card">
           <div className="titlerow">
             <h3>Personal records</h3>
-            <span className="badge">{charts.prCount} total</span>
+            {blockToggle}
           </div>
           <div className="note">
-            Every time a barbell lift beat its own previous best. Expect these dense early and
-            sparser later — that thinning is the shape of progress slowing, not stopping.
+            Best weight over time for each of Block {block}'s focus lifts. A lift's own line only
+            climbs — the interesting part is how steeply, and when it flattens.
           </div>
           <LineChart
             plot={charts.prs}
-            mode="dots"
+            mode="both"
             showLegend
-            emptyMessage="No records yet — the first session of each lift sets a baseline."
+            emptyMessage={`No records yet for Block ${block}'s lifts — the first session of each sets a baseline.`}
           />
           {charts.latestPr && (
             <div className="note">

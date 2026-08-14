@@ -34,6 +34,18 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   return withRenewal(json({ state: JSON.parse(row.state), version: row.version }), auth.renewed)
 }
 
+/**
+ * Wipes the stored program. Resetting has to reach the server: clearing only
+ * the local cache leaves the row behind, and the next device to sync would pull
+ * the "deleted" program straight back.
+ */
+export const onRequestDelete: PagesFunction<Env> = async ({ request, env }) => {
+  const auth = await requireAuth(request, env)
+  if (!auth.ok) return auth.response
+  await env.DB.prepare('DELETE FROM app_state WHERE id = ?').bind(STATE_ID).run()
+  return withRenewal(json({ ok: true, version: 0 }), auth.renewed)
+}
+
 export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   const auth = await requireAuth(request, env)
   if (!auth.ok) return auth.response

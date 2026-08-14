@@ -1,10 +1,11 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { allWeightFields, readWeight, s1LiftsOf, writeWeight } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
-import { clearCache, exportJson, importJson } from '../state/storage'
+import { exportJson, importJson } from '../state/storage'
 
 
 export default function SettingsView({
@@ -15,10 +16,13 @@ export default function SettingsView({
 }: {
   state: ProgramState
   onChange: (s: ProgramState) => void
-  onReset: () => void
+  onReset: () => Promise<boolean>
   onLogout: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
+  const [confirmingReset, setConfirmingReset] = useState(false)
+  const [resetting, setResetting] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
   const s1Lifts = new Set(s1LiftsOf(state.block))
 
   const patch = (fn: (s: ProgramState) => void) => {
@@ -232,15 +236,7 @@ export default function SettingsView({
         <div className="cardactions">
           <button onClick={() => exportJson(state)}>Export JSON</button>
           <button onClick={() => fileRef.current?.click()}>Import JSON</button>
-          <button
-            className="subtle"
-            onClick={() => {
-              if (window.confirm('Erase all program state and history? Export first if unsure.')) {
-                clearCache()
-                onReset()
-              }
-            }}
-          >
+          <button className="subtle" onClick={() => setConfirmingReset(true)}>
             Reset app
           </button>
           <button className="subtle" onClick={onLogout}>
@@ -262,9 +258,9 @@ export default function SettingsView({
             try {
               const imported = await importJson(file)
               onChange(imported)
-              window.alert('Import complete.')
+              setNotice('Import complete — your program has been replaced.')
             } catch (err) {
-              window.alert(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+              setNotice(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
             } finally {
               e.target.value = ''
             }
@@ -272,6 +268,41 @@ export default function SettingsView({
         />
       </div>
       </div>
+
+      {confirmingReset && (
+        <ConfirmDialog
+          title="Erase everything?"
+          destructive
+          busy={resetting}
+          confirmLabel="Erase everything"
+          body={
+            <>
+              This deletes your program and all logged history <b>from the server as well as this
+              device</b>, so it goes on every device you use. It cannot be undone. Export your data
+              first if there's any doubt.
+            </>
+          }
+          onCancel={() => setConfirmingReset(false)}
+          onConfirm={async () => {
+            setResetting(true)
+            const ok = await onReset()
+            setResetting(false)
+            setConfirmingReset(false)
+            if (!ok) setNotice("Couldn't reach the server, so nothing was erased. Try again when you're back online.")
+          }}
+        />
+      )}
+
+      {notice && (
+        <ConfirmDialog
+          title="Data"
+          body={notice}
+          confirmLabel="OK"
+          cancelLabel="Dismiss"
+          onConfirm={() => setNotice(null)}
+          onCancel={() => setNotice(null)}
+        />
+      )}
     </>
   )
 }
