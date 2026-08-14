@@ -8,7 +8,7 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "workout-tracker"
-database_id = "REPLACE_WITH_DATABASE_ID"
+database_id = "431b9ba2-c5b2-422c-b9b7-5255827e98ff"
 
 # APP_PASSPHRASE and TOKEN_SIGNING_KEY are secrets and deliberately absent here.
 # Local dev reads them from .dev.vars (gitignored); production reads them from
