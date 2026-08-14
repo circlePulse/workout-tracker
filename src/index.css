@@ -447,6 +447,31 @@ input[type='checkbox']:checked::before {
   display: none;
 }
 
+/* The mark shares the top line with the sync status rather than claiming a bar
+   of its own. The bottom tab row is for navigation, so the logo doesn't belong
+   in it. */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.topbar .syncbar {
+  flex: 1;
+}
+
+.brandmobile {
+  display: flex;
+  align-items: center;
+  padding: 6px 0 0;
+}
+
+.brandmobile img {
+  width: 26px;
+  height: 26px;
+  display: block;
+}
+
 .tabs button {
   flex: 1;
   border: none;
@@ -960,16 +985,30 @@ input.invalid {
     align-items: stretch;
   }
 
+  /* Desktop has room for the full lockup: the supplied mark, with the wordmark
+     set in the app's own display face rather than the logo's. */
   .tabs .brand {
     display: flex;
     align-items: center;
+    gap: 10px;
     margin-right: auto;
     font-family: var(--head);
     font-weight: 700;
     font-size: 16px;
     letter-spacing: 2px;
     text-transform: uppercase;
-    padding: 14px 0;
+    padding: 10px 0;
+  }
+
+  .tabs .brand img {
+    width: 28px;
+    height: 28px;
+    display: block;
+  }
+
+  /* The nav carries the brand up here, so the phone-only mark stands down. */
+  .brandmobile {
+    display: none;
   }
 
   .tabs button {

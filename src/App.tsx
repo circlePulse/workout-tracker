@@ -56,8 +56,12 @@ export default function App() {
   return (
     <>
       {testing && <TestDataBanner onRevert={revertTestData} />}
+
       <nav className="tabs">
-        <span className="brand">Workout Tracker</span>
+        <span className="brand">
+          <img src="/icon-512.png" alt="" />
+          Workout Tracker
+        </span>
         <button className={tab === 'today' ? 'active' : ''} onClick={() => setTab('today')}>
           Today
         </button>
@@ -72,7 +76,14 @@ export default function App() {
         </button>
       </nav>
 
-      {!testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />}
+      {/* Phones get the mark alone, sharing this line with the sync status so it
+          costs no height. Desktop carries the full lockup in the nav instead. */}
+      <div className="topbar">
+        <div className="brandmobile">
+          <img src="/icon-512.png" alt="Workout Tracker" />
+        </div>
+        {!testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />}
+      </div>
 
       {tab === 'today' && (
         <TodayView
