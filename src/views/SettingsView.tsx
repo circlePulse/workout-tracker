@@ -14,11 +14,17 @@ export default function SettingsView({
   onChange,
   onReset,
   onLogout,
+  testing,
+  onEnableTestData,
+  onRevertTestData,
 }: {
   state: ProgramState
   onChange: (s: ProgramState) => void
   onReset: () => Promise<boolean>
   onLogout: () => void
+  testing: boolean
+  onEnableTestData: () => void
+  onRevertTestData: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
@@ -293,7 +299,14 @@ export default function SettingsView({
         <div className="cardactions">
           <button onClick={() => exportJson(state)}>Export JSON</button>
           <button onClick={() => fileRef.current?.click()}>Import JSON</button>
-          <button className="subtle" onClick={() => setConfirmingReset(true)}>
+          <button
+            className="subtle"
+            onClick={() =>
+              testing
+                ? setNotice('Revert to your own data before resetting — a sandbox should not be able to erase your program.')
+                : setConfirmingReset(true)
+            }
+          >
             Reset app
           </button>
           <button className="subtle" onClick={onLogout}>
@@ -323,6 +336,29 @@ export default function SettingsView({
             }
           }}
         />
+      </div>
+
+      <div className="card">
+        <h3>Test data</h3>
+        <div className="note">
+          Swaps the whole app over to a generated sample program — six weeks of logged sessions, so
+          the charts and progressions have something to show. Your real program stays on the server
+          untouched, and nothing you do while testing is saved or synced.
+        </div>
+        <div className="cardactions">
+          {testing ? (
+            <button className="updatebtn" onClick={onRevertTestData}>
+              Revert to my data
+            </button>
+          ) : (
+            <button onClick={onEnableTestData}>Temporarily override with test data</button>
+          )}
+        </div>
+        {testing && (
+          <div className="note">
+            Currently showing test data. Reverting discards it and brings your own program back.
+          </div>
+        )}
       </div>
       </div>
 

@@ -2,7 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { normalizeState } from '../engine/engine'
 import type { ProgramState } from '../engine/types'
 import * as api from './api'
-import { clearCache, readCache, requestPersistentStorage, writeCache } from './storage'
+import {
+  clearCache,
+  clearTestState,
+  loadTestState,
+  readCache,
+  requestPersistentStorage,
+  saveTestState,
+  writeCache,
+} from './storage'
+import { generateTestState } from '../engine/testData'
 
 export type SyncStatus =
   | 'loading' // first fetch in flight
@@ -26,6 +35,10 @@ export function useSyncedState() {
   const [status, setStatus] = useState<SyncStatus>('loading')
   const [conflict, setConflict] = useState<Conflict | null>(null)
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
+  // While this holds a program, the app shows it instead of the real one and
+  // nothing syncs. The real state stays in `state` untouched, so reverting is
+  // just dropping this.
+  const [testState, setTestState] = useState<ProgramState | null>(() => loadTestState())
 
   // Kept in refs because the push path reads them outside React's render cycle.
   const versionRef = useRef(0)
@@ -139,14 +152,34 @@ export function useSyncedState() {
 
   const setState = useCallback(
     (next: ProgramState | null) => {
+      if (testState) {
+        // Edits while testing stay in the sandbox — never cached as real data,
+        // never pushed.
+        if (next) {
+          setTestState(next)
+          saveTestState(next)
+        }
+        return
+      }
       setLocalState(next)
       if (!next) return
       writeCache(next, versionRef.current)
       dirtyRef.current = next
       scheduleFlush()
     },
-    [scheduleFlush],
+    [scheduleFlush, testState],
   )
+
+  const enableTestData = useCallback(() => {
+    const generated = generateTestState()
+    setTestState(generated)
+    saveTestState(generated)
+  }, [])
+
+  const revertTestData = useCallback(() => {
+    setTestState(null)
+    clearTestState()
+  }, [])
 
   // Manual "sync now". Automatic syncing already covers the normal path, but
   // this does something automation can't: it pulls. A device only fetches on
@@ -188,6 +221,8 @@ export function useSyncedState() {
    * conflicting with the row it replaced.
    */
   const resetAll = useCallback(async () => {
+    // Refuses in test mode: erasing the server from a sandbox is never intended.
+    if (testState) return false
     if (timerRef.current) clearTimeout(timerRef.current)
     dirtyRef.current = null
     setStatus('saving')
@@ -206,7 +241,7 @@ export function useSyncedState() {
       else setStatus('error')
       return false
     }
-  }, [])
+  }, [testState])
 
   const logout = useCallback(() => {
     api.setToken(null)
@@ -239,7 +274,10 @@ export function useSyncedState() {
   )
 
   return {
-    state,
+    state: testState ?? state,
+    testing: testState !== null,
+    enableTestData,
+    revertTestData,
     status,
     authed,
     conflict,

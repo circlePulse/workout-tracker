@@ -11,6 +11,7 @@ import HistoryView from './views/HistoryView'
 import TrendsView from './views/TrendsView'
 import LoginView from './views/LoginView'
 import SyncBar from './components/SyncBar'
+import TestDataBanner from './components/TestDataBanner'
 
 type Tab = 'today' | 'trends' | 'history' | 'settings'
 
@@ -27,6 +28,9 @@ export default function App() {
     resolveConflict,
     syncNow,
     resetAll,
+    testing,
+    enableTestData,
+    revertTestData,
   } = useSyncedState()
   const [tab, setTab] = useState<Tab>('today')
 
@@ -51,6 +55,7 @@ export default function App() {
 
   return (
     <>
+      {testing && <TestDataBanner onRevert={revertTestData} />}
       <nav className="tabs">
         <span className="brand">Workout Tracker</span>
         <button className={tab === 'today' ? 'active' : ''} onClick={() => setTab('today')}>
@@ -67,7 +72,7 @@ export default function App() {
         </button>
       </nav>
 
-      <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />
+      {!testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />}
 
       {tab === 'today' && (
         <TodayView
@@ -86,7 +91,15 @@ export default function App() {
       {tab === 'trends' && <TrendsView state={state} />}
       {tab === 'history' && <HistoryView state={state} />}
       {tab === 'settings' && (
-        <SettingsView state={state} onChange={setState} onReset={resetAll} onLogout={logout} />
+        <SettingsView
+          state={state}
+          onChange={setState}
+          onReset={resetAll}
+          onLogout={logout}
+          testing={testing}
+          onEnableTestData={enableTestData}
+          onRevertTestData={revertTestData}
+        />
       )}
 
       {conflict && (

@@ -56,6 +56,34 @@ export async function requestPersistentStorage() {
   }
 }
 
+// ---------- test data ----------
+// Kept under its own key and never pushed. Your real program stays untouched on
+// the server the whole time test mode is on, which is the point of it being
+// "temporary" rather than a state you have to undo.
+
+const TEST_KEY = 'workout-tracker-testdata-v1'
+
+export function loadTestState(): ProgramState | null {
+  try {
+    const raw = localStorage.getItem(TEST_KEY)
+    return raw ? normalizeState(JSON.parse(raw) as ProgramState) : null
+  } catch {
+    return null
+  }
+}
+
+export function saveTestState(state: ProgramState) {
+  try {
+    localStorage.setItem(TEST_KEY, JSON.stringify(state))
+  } catch {
+    // Non-fatal — test data is disposable by definition.
+  }
+}
+
+export function clearTestState() {
+  localStorage.removeItem(TEST_KEY)
+}
+
 // ---------- mid-session draft ----------
 // Deliberately local-only and never synced: this is the half-filled set you are
 // typing mid-workout, and round-tripping it to the network per keystroke would
