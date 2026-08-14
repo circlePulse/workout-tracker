@@ -1,0 +1,15 @@
+name = "workout-tracker"
+compatibility_date = "2026-01-15"
+pages_build_output_dir = "dist"
+
+# The D1 binding. `database_id` is filled in once the database exists:
+#   npx wrangler d1 create workout-tracker
+# Local development uses a local SQLite file and ignores database_id entirely.
+[[d1_databases]]
+binding = "DB"
+database_name = "workout-tracker"
+database_id = "REPLACE_WITH_DATABASE_ID"
+
+# APP_PASSPHRASE and TOKEN_SIGNING_KEY are secrets and deliberately absent here.
+# Local dev reads them from .dev.vars (gitignored); production reads them from
+# the Pages project's encrypted environment variables.

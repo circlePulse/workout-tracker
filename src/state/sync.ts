@@ -1,0 +1,184 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { normalizeState } from '../engine/engine'
+import type { ProgramState } from '../engine/types'
+import * as api from './api'
+import { clearCache, readCache, requestPersistentStorage, writeCache } from './storage'
+
+export type SyncStatus =
+  | 'loading' // first fetch in flight
+  | 'synced' // local matches server
+  | 'saving' // push in flight or queued
+  | 'offline' // unreachable; changes are held locally
+  | 'conflict' // server moved on under us
+  | 'error'
+
+const PUSH_DEBOUNCE_MS = 1200
+const RETRY_INTERVAL_MS = 30_000
+
+export interface Conflict {
+  serverState: ProgramState
+  serverVersion: number
+}
+
+export function useSyncedState() {
+  const [authed, setAuthed] = useState(() => api.getToken() !== null)
+  const [state, setLocalState] = useState<ProgramState | null>(null)
+  const [status, setStatus] = useState<SyncStatus>('loading')
+  const [conflict, setConflict] = useState<Conflict | null>(null)
+
+  // Kept in refs because the push path reads them outside React's render cycle.
+  const versionRef = useRef(0)
+  const dirtyRef = useRef<ProgramState | null>(null)
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const inFlightRef = useRef(false)
+
+  const push = useCallback(async () => {
+    const pending = dirtyRef.current
+    if (!pending || inFlightRef.current) return
+    inFlightRef.current = true
+    setStatus('saving')
+    try {
+      const result = await api.pushState(pending, versionRef.current)
+      if (result.ok) {
+        versionRef.current = result.version
+        writeCache(pending, result.version)
+        // Only clear the dirty marker if nothing newer arrived mid-flight.
+        if (dirtyRef.current === pending) dirtyRef.current = null
+        setStatus(dirtyRef.current ? 'saving' : 'synced')
+      } else {
+        setConflict({
+          serverState: normalizeState(result.conflict.state as ProgramState),
+          serverVersion: result.conflict.version,
+        })
+        setStatus('conflict')
+      }
+    } catch (error) {
+      if (error instanceof api.AuthError) {
+        setAuthed(false)
+        setStatus('error')
+      } else if (error instanceof api.OfflineError) {
+        setStatus('offline') // stays dirty; retried on reconnect
+      } else {
+        setStatus('error')
+      }
+    } finally {
+      inFlightRef.current = false
+      if (dirtyRef.current && status !== 'conflict') scheduleFlush()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status])
+
+  const scheduleFlush = useCallback(() => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    timerRef.current = setTimeout(() => void push(), PUSH_DEBOUNCE_MS)
+  }, [push])
+
+  // Initial load: show the cache immediately, then reconcile with the server.
+  useEffect(() => {
+    if (!authed) {
+      setStatus('synced')
+      return
+    }
+    let cancelled = false
+    void requestPersistentStorage()
+    ;(async () => {
+      setStatus('loading')
+      const cached = readCache()
+      if (cached) {
+        setLocalState(cached.state)
+        versionRef.current = cached.version
+      }
+      try {
+        const remote = await api.fetchState()
+        if (cancelled) return
+        if (remote.state) {
+          const incoming = normalizeState(remote.state)
+          versionRef.current = remote.version
+          setLocalState(incoming)
+          writeCache(incoming, remote.version)
+          setStatus('synced')
+        } else if (cached) {
+          // Server is empty but this device has data — the migration path from
+          // the localStorage-only build. Send it up rather than discarding it.
+          versionRef.current = 0
+          dirtyRef.current = cached.state
+          void push()
+        } else {
+          versionRef.current = remote.version
+          setStatus('synced')
+        }
+      } catch (error) {
+        if (cancelled) return
+        if (error instanceof api.AuthError) setAuthed(false)
+        else if (error instanceof api.OfflineError) setStatus(cached ? 'offline' : 'error')
+        else setStatus('error')
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authed])
+
+  // Drain held changes when connectivity returns, and poll as a backstop for
+  // the cases where the browser never fires an 'online' event.
+  useEffect(() => {
+    const retry = () => {
+      if (dirtyRef.current && !inFlightRef.current) void push()
+    }
+    window.addEventListener('online', retry)
+    const interval = setInterval(retry, RETRY_INTERVAL_MS)
+    return () => {
+      window.removeEventListener('online', retry)
+      clearInterval(interval)
+    }
+  }, [push])
+
+  const setState = useCallback(
+    (next: ProgramState | null) => {
+      setLocalState(next)
+      if (!next) return
+      writeCache(next, versionRef.current)
+      dirtyRef.current = next
+      scheduleFlush()
+    },
+    [scheduleFlush],
+  )
+
+  const login = useCallback(async (passphrase: string) => {
+    await api.login(passphrase)
+    setAuthed(true)
+  }, [])
+
+  const logout = useCallback(() => {
+    api.setToken(null)
+    clearCache()
+    setLocalState(null)
+    versionRef.current = 0
+    dirtyRef.current = null
+    setAuthed(false)
+  }, [])
+
+  // Single-user conflicts are rare (two devices, one stale), so the resolution
+  // is a deliberate choice rather than an automatic merge.
+  const resolveConflict = useCallback(
+    (choice: 'server' | 'mine') => {
+      if (!conflict) return
+      if (choice === 'server') {
+        versionRef.current = conflict.serverVersion
+        setLocalState(conflict.serverState)
+        writeCache(conflict.serverState, conflict.serverVersion)
+        dirtyRef.current = null
+        setConflict(null)
+        setStatus('synced')
+      } else {
+        versionRef.current = conflict.serverVersion
+        setConflict(null)
+        void push()
+      }
+    },
+    [conflict, push],
+  )
+
+  return { state, status, authed, conflict, setState, login, logout, resolveConflict }
+}

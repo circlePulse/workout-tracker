@@ -7,7 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc -b && tsc -p functions --noEmit",
+    "db:local": "wrangler d1 execute workout-tracker --local --file=schema.sql",
+    "db:remote": "wrangler d1 execute workout-tracker --remote --file=schema.sql",
+    "dev:full": "npm run build && wrangler pages dev dist --d1=DB=workout-tracker"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.0",
@@ -17,11 +21,13 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260814.1",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "~5.6.2",
     "vite": "^6.0.1",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "wrangler": "^4.123.0"
   }
 }

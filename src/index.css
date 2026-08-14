@@ -384,6 +384,41 @@ input[type='checkbox']:checked::before {
   letter-spacing: 0;
 }
 
+.syncbar {
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: right;
+  padding: 6px 2px 0;
+}
+
+.syncbar.offline,
+.syncbar.conflict,
+.syncbar.error {
+  color: var(--red);
+}
+
+.loginform {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.loginform input {
+  width: 220px;
+  text-align: left;
+  padding: 12px;
+}
+
+.loginerror {
+  color: var(--red);
+  font-size: 13px;
+  margin-top: 12px;
+  letter-spacing: 0.5px;
+}
+
 .fpprungs {
   display: flex;
   flex-wrap: wrap;

@@ -3,7 +3,7 @@ import { s1LiftsOf } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import { ACCESSORIES, BARBELL_EXERCISES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
-import { clearState, exportJson, importJson, saveState } from '../state/storage'
+import { clearCache, exportJson, importJson } from '../state/storage'
 
 function NumField({
   label,
@@ -31,10 +31,12 @@ export default function SettingsView({
   state,
   onChange,
   onReset,
+  onLogout,
 }: {
   state: ProgramState
   onChange: (s: ProgramState) => void
   onReset: () => void
+  onLogout: () => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const s1Lifts = new Set(s1LiftsOf(state.block))
@@ -257,13 +259,20 @@ export default function SettingsView({
             className="subtle"
             onClick={() => {
               if (window.confirm('Erase all program state and history? Export first if unsure.')) {
-                clearState()
+                clearCache()
                 onReset()
               }
             }}
           >
             Reset app
           </button>
+          <button className="subtle" onClick={onLogout}>
+            Sign out
+          </button>
+        </div>
+        <div className="note">
+          Your program lives on the server; this device keeps a copy so it works offline. Signing out
+          clears the local copy only.
         </div>
         <input
           ref={fileRef}
@@ -275,7 +284,6 @@ export default function SettingsView({
             if (!file) return
             try {
               const imported = await importJson(file)
-              saveState(imported)
               onChange(imported)
               window.alert('Import complete.')
             } catch (err) {

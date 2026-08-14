@@ -11,6 +11,18 @@ dist/
 # macOS
 .DS_Store
 
+# Exported training data — never commit a training log
+*export*.json
+
+# Secrets and local backend config
+.env
+.env.*
+!.env.example
+.dev.vars
+
+# Wrangler / Cloudflare local state
+.wrangler/
+
 # Logs
 *.log
 npm-debug.log*
