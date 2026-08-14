@@ -18,13 +18,14 @@ function last<T>(items: T[]): T | undefined {
 }
 
 export default function TrendsView({ state }: { state: ProgramState }) {
-  // Both block-scoped charts follow one selector — showing Block A's gap beside
-  // Block B's records would invite reading across two different programs.
-  const [block, setBlock] = useState<BlockId>(state.block)
+  // Each block-scoped chart carries its own selection, so one can be left on a
+  // finished block for comparison while the other tracks the block in progress.
+  const [gapBlock, setGapBlock] = useState<BlockId>(state.block)
+  const [prBlock, setPrBlock] = useState<BlockId>(state.block)
 
   const charts = useMemo(() => {
-    const focusLifts = new Set(s1LiftsOf(block))
-    const gaps = s1GapSeries(state, block)
+    const focusLifts = new Set(s1LiftsOf(prBlock))
+    const gaps = s1GapSeries(state, gapBlock)
     // A lift's own records only ever climb, so a line is honest here — as long
     // as each lift keeps its own.
     const prs = prSeries(state).filter((s) => focusLifts.has(s.label))
@@ -47,14 +48,14 @@ export default function TrendsView({ state }: { state: ProgramState }) {
       }),
       tutTotal: last(tut.points)?.v ?? 0,
     }
-  }, [state, block])
+  }, [state, gapBlock, prBlock])
 
   const comparison = tonnageComparison(charts.tonnageTotal)
 
-  const blockToggle = (
+  const blockToggle = (selected: BlockId, onSelect: (b: BlockId) => void) => (
     <div className="blocktoggle">
       {(['A', 'B'] as BlockId[]).map((b) => (
-        <button key={b} className={block === b ? 'on' : ''} onClick={() => setBlock(b)}>
+        <button key={b} className={selected === b ? 'on' : ''} onClick={() => onSelect(b)}>
           Block {b}
         </button>
       ))}
@@ -74,7 +75,7 @@ export default function TrendsView({ state }: { state: ProgramState }) {
         <div className="card">
           <div className="titlerow">
             <h3>S1 → S2 gap</h3>
-            {blockToggle}
+            {blockToggle(gapBlock, setGapBlock)}
           </div>
           <div className="note">
             How far the top set has climbed above its working weight. The gap widens by design as the
@@ -83,24 +84,24 @@ export default function TrendsView({ state }: { state: ProgramState }) {
           <LineChart
             plot={charts.gaps}
             showLegend
-            emptyMessage={`No Block ${block} sessions logged yet.`}
+            emptyMessage={`No Block ${gapBlock} sessions logged yet.`}
           />
         </div>
 
         <div className="card">
           <div className="titlerow">
             <h3>Personal records</h3>
-            {blockToggle}
+            {blockToggle(prBlock, setPrBlock)}
           </div>
           <div className="note">
-            Best weight over time for each of Block {block}'s focus lifts. A lift's own line only
+            Best weight over time for each of Block {prBlock}'s focus lifts. A lift's own line only
             climbs — the interesting part is how steeply, and when it flattens.
           </div>
           <LineChart
             plot={charts.prs}
             mode="both"
             showLegend
-            emptyMessage={`No records yet for Block ${block}'s lifts — the first session of each sets a baseline.`}
+            emptyMessage={`No records yet for Block ${prBlock}'s lifts — the first session of each sets a baseline.`}
           />
           {charts.latestPr && (
             <div className="note">
