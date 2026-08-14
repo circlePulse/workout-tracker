@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UI Samples — Sharp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Archivo:wght@500;700;800;900&family=Inter+Tight:wght@400;500;600;700&family=Oswald:wght@400;500;600;700&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; border-radius: 0 !important; }
+  body { background: #0a0a0a; color: #fff; font-family: 'Inter Tight', sans-serif; padding: 32px 24px 64px; }
+  .pagehead { max-width: 1700px; margin: 0 auto 28px; }
+  .pagehead h1 { font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 28px; letter-spacing: -0.5px; }
+  .pagehead p { color: #888; margin-top: 6px; font-size: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(390px, 1fr)); gap: 28px; max-width: 1700px; margin: 0 auto; justify-items: center; }
+  .cell { width: 100%; max-width: 420px; }
+  .label { margin-bottom: 10px; border-left: 3px solid #f22; padding-left: 10px; }
+  .label b { font-size: 15px; letter-spacing: 0.5px; }
+  .label span { display: block; color: #999; font-size: 12px; margin-top: 2px; line-height: 1.4; }
+
+  /* ---------- shared mockup structure ---------- */
+  .app { width: 100%; max-width: 400px; background: var(--bg); border: 1px solid var(--line); color: #fff; font-family: var(--body); padding-bottom: 0; }
+  .app header { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 14px 12px; border-bottom: 1px solid var(--line); }
+  .app header .day { font-family: var(--head); font-size: 26px; font-weight: var(--headweight, 700); letter-spacing: var(--headtrack, 0); }
+  .app header .pos { color: var(--dim); font-size: 11px; letter-spacing: 1px; }
+  .fpp { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  .fpp .count { font-family: var(--head); font-size: 26px; font-weight: 700; color: var(--red); }
+  .fpp .count small { color: var(--dim); font-size: 13px; font-weight: 400; }
+  .fpp .who { flex: 1; }
+  .fpp .who b { font-size: 13px; letter-spacing: var(--labeltrack, 0.5px); display: block; }
+  .fpp .who i { font-style: normal; color: var(--dim); font-size: 10px; }
+  .fpp button { background: none; border: 1px solid var(--line); color: #fff; width: 34px; height: 30px; font-family: var(--body); font-size: 15px; cursor: pointer; }
+  .fpp button.plus { border-color: var(--red); color: var(--red); font-weight: 700; }
+  .card { margin: 12px; border: 1px solid var(--line); padding: 12px; }
+  .titlerow { display: flex; align-items: center; gap: 8px; }
+  .titlerow h3 { font-family: var(--head); font-size: 16px; font-weight: var(--headweight, 700); letter-spacing: var(--labeltrack, 0.5px); flex: 1; }
+  .badge { font-size: 9px; letter-spacing: 1px; padding: 3px 7px; border: 1px solid var(--line); color: var(--dim); white-space: nowrap; font-weight: 600; }
+  .badge.s1 { color: var(--red); border-color: var(--red); }
+  .badge.push { color: var(--red); border-color: var(--red); }
+  .rpe { color: var(--dim); font-size: 11px; }
+  .flag { color: var(--red); font-size: 11px; letter-spacing: 0.5px; margin-top: 8px; font-weight: 500; }
+  .set { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--linedim); padding: 7px 0; margin-top: 7px; font-size: 13px; }
+  .set .sl { color: var(--dim); font-size: 11px; width: 24px; }
+  .set input[type=text] { width: 54px; background: transparent; border: 1px solid var(--line); color: #fff; font-family: var(--body); font-size: 13px; text-align: center; padding: 5px 0; }
+  .set .u { color: var(--dim); font-size: 10px; }
+  .set .chk { margin-left: auto; width: 20px; height: 20px; border: 1px solid var(--line); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; color: var(--red); }
+  .set .chk.on { border-color: var(--red); }
+  .allbtn { margin-top: 10px; background: none; border: 1px solid var(--line); color: var(--dim); font-family: var(--body); font-size: 10px; letter-spacing: 1.5px; padding: 7px 10px; cursor: pointer; }
+  .note { color: var(--dim); font-size: 10px; margin-top: 9px; letter-spacing: 0.5px; }
+  .cta { margin: 12px; padding: 13px; text-align: center; font-family: var(--head); font-size: 14px; letter-spacing: 1.5px; font-weight: 700; cursor: pointer; }
+  .tabs { display: flex; border-top: 1px solid var(--line); margin-top: 2px; }
+  .tabs span { flex: 1; text-align: center; padding: 12px 0 14px; font-size: 11px; letter-spacing: 2px; color: var(--dim); border-left: 1px solid var(--linedim); }
+  .tabs span:first-child { border-left: none; }
+  .tabs span.on { color: var(--red); }
+
+  /* ---------- V1 · MONO ---------- */
+  .v1 { --bg: #000; --line: #fff; --linedim: #333; --dim: #777; --red: #ff3131;
+        --head: 'JetBrains Mono', monospace; --body: 'JetBrains Mono', monospace;
+        --headweight: 800; --labeltrack: 1px; }
+  .v1 .app { text-transform: uppercase; }
+  .v1 .app header .day { font-size: 22px; }
+  .v1 .cta { background: var(--red); color: #000; border: 1px solid var(--red); }
+  .v1 .set .chk.on { background: var(--red); color: #000; }
+  .v1 .tabs span.on { background: #fff; color: #000; }
+
+  /* ---------- V2 · SWISS ---------- */
+  .v2 { --bg: #050505; --line: rgba(255,255,255,0.32); --linedim: rgba(255,255,255,0.14); --dim: #8a8a8a; --red: #e10600;
+        --head: 'Archivo', sans-serif; --body: 'Inter Tight', sans-serif;
+        --headweight: 900; --headtrack: -0.5px; --labeltrack: 0; }
+  .v2 .app header .day { font-size: 30px; text-transform: uppercase; }
+  .v2 .badge.s1, .v2 .badge.push { background: var(--red); color: #fff; border-color: var(--red); }
+  .v2 .cta { background: var(--red); color: #fff; letter-spacing: 0.5px; font-size: 15px; text-transform: uppercase; }
+  .v2 .set .chk.on { background: #fff; color: #000; border-color: #fff; }
+  .v2 .tabs span.on { color: #fff; box-shadow: inset 0 -3px 0 var(--red); }
+
+  /* ---------- V3 · INDUSTRIAL ---------- */
+  .v3 { --bg: #030303; --line: rgba(255,255,255,0.4); --linedim: rgba(255,255,255,0.15); --dim: #909090; --red: #ff1a1a;
+        --head: 'Oswald', sans-serif; --body: 'Barlow', sans-serif;
+        --headweight: 600; --labeltrack: 1.5px; }
+  .v3 .app header { border-bottom: 2px solid var(--red); }
+  .v3 .app header .day { text-transform: uppercase; font-size: 28px; }
+  .v3 .titlerow h3 { text-transform: uppercase; font-family: 'Barlow Condensed', sans-serif; font-size: 18px; }
+  .v3 .set .sl { font-family: 'Oswald', sans-serif; font-size: 15px; color: #fff; }
+  .v3 .cta { background: none; border: 1px solid var(--red); color: var(--red); text-transform: uppercase; }
+  .v3 .set .chk.on { background: var(--red); color: #000; border-color: var(--red); }
+  .v3 .tabs span { text-transform: uppercase; }
+  .v3 .tabs span.on { color: var(--red); box-shadow: inset 0 3px 0 var(--red); }
+
+  /* ---------- V3 modifier drafts ---------- */
+  .v3-whitetab .tabs span.on { color: #fff; box-shadow: inset 0 3px 0 var(--red); }
+  .v3-fillcta .cta { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* ---------- V4 · REDLINE ---------- */
+  .v4 { --bg: #000; --line: rgba(255,255,255,0.22); --linedim: rgba(255,255,255,0.1); --dim: #666; --red: #ff2222;
+        --head: 'Space Grotesk', sans-serif; --body: 'Space Grotesk', sans-serif;
+        --headweight: 700; --labeltrack: 0.5px; }
+  .v4 .badge { border: none; padding-left: 0; }
+  .v4 .badge.s1, .v4 .badge.push { border: none; }
+  .v4 .fpp button.plus { border-color: var(--line); color: #fff; }
+  .v4 .fpp .count { color: #fff; }
+  .v4 .flag::before { content: "— "; }
+  .v4 .cta { background: none; border: 1px solid var(--line); color: #fff; border-left: 3px solid var(--red); letter-spacing: 2px; }
+  .v4 .set .chk.on { border-color: #fff; color: #fff; }
+  .v4 .tabs span.on { color: #fff; box-shadow: inset 0 -2px 0 var(--red); }
+</style>
+</head>
+<body>
+  <div class="pagehead">
+    <h1>UI SAMPLES — “SHARP” DIRECTION</h1>
+    <p>Same Today-view mockup, four treatments. Black backgrounds · thin lines · zero corner radius · red primary. Fonts load from Google here; the real app would bundle the chosen font locally.</p>
+  </div>
+  <div class="grid" id="grid"></div>
+
+<script>
+const variants = [
+  { cls: 'v1', name: 'V1 · MONO', desc: 'JetBrains Mono everywhere, all-caps. Pure #000, solid 1px white borders. Filled red CTA, red-filled checkboxes. Terminal instrument feel.' },
+  { cls: 'v2', name: 'V2 · SWISS', desc: 'Archivo Black headings + Inter Tight body. Hairlines instead of solid white. F1-red (#e10600) as solid blocks: badges + CTA. Poster-like, most “designed.”' },
+  { cls: 'v3', name: 'V3 · INDUSTRIAL', desc: 'Oswald / Barlow Condensed, uppercase. Red rule under the header, outline-only red CTA, red tab topline. Gym-equipment signage feel.' },
+  { cls: 'v4', name: 'V4 · REDLINE', desc: 'Space Grotesk, mixed case, dimmest hairlines. Almost fully monochrome — red only where it means something: S1, push flags, one CTA edge. Quietest option.' },
+  { cls: 'v3 v3-whitetab', name: 'V3B · INDUSTRIAL — WHITE TAB', desc: 'Same as V3, but the active bottom-bar tab is white text (red topline kept as the indicator). CTA stays outline red.' },
+  { cls: 'v3 v3-fillcta', name: 'V3C · INDUSTRIAL — FILLED CTA', desc: 'Same as V3, but the primary CTA is solid red with white text. Active tab stays red.' },
+  { cls: 'v3 v3-whitetab v3-fillcta', name: 'V3D · INDUSTRIAL — BOTH', desc: 'White active tab + solid red/white CTA together.' },
+]
+
+function mockup() {
+  return `
+  <div class="app">
+    <header><span class="day">Tuesday</span><span class="pos">BLOCK A · M1 · W2</span></header>
+    <div class="fpp">
+      <span class="count">3<small>/5</small></span>
+      <span class="who"><b>Pull-ups (FPP)</b><i>Greased singles · never to failure</i></span>
+      <button>−</button><button class="plus">+1</button>
+    </div>
+    <div class="card">
+      <div class="titlerow"><h3>OHP</h3><span class="badge s1">S1</span><span class="rpe">RPE 7</span></div>
+      <div class="flag">S1: WEEK 2 → RPE 7 @ 145</div>
+      <div class="set"><span class="sl">S1</span><input type="text" value="145" readonly><span class="u">LB ×</span><input type="text" value="2" readonly><span class="u">REPS</span><span class="chk on">✓</span></div>
+      <button class="allbtn">ALL AS PRESCRIBED ✓</button>
+      <div class="note">J-CUP 21</div>
+    </div>
+    <div class="card">
+      <div class="titlerow"><h3>Lateral Raises</h3><span class="badge push">PUSH REPS</span></div>
+      <div class="set"><span class="sl">S1</span><input type="text" value="15" readonly><span class="u">LB ×</span><input type="text" value="14" readonly><span class="u">REPS</span><span class="chk on">✓</span></div>
+      <div class="set"><span class="sl">S2</span><input type="text" value="15" readonly><span class="u">LB ×</span><input type="text" value="13" readonly><span class="u">REPS</span><span class="chk"></span></div>
+      <button class="allbtn">ALL AS PRESCRIBED ✓</button>
+    </div>
+    <div class="cta">COMPLETE TUESDAY · 12/36</div>
+    <div class="tabs"><span class="on">TODAY</span><span>HISTORY</span><span>SETTINGS</span></div>
+  </div>`
+}
+
+const grid = document.getElementById('grid')
+for (const v of variants) {
+  const cell = document.createElement('div')
+  cell.className = `cell ${v.cls}`
+  cell.innerHTML = `<div class="label"><b>${v.name}</b><span>${v.desc}</span></div>` + mockup()
+  grid.appendChild(cell)
+}
+</script>
+</body>
+</html>

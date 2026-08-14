@@ -1,0 +1,146 @@
+export type BlockId = 'A' | 'B'
+export type DayLabel = 'TUE' | 'THU' | 'FRI' | 'SAT' | 'SUN'
+export type SetType = 'S1' | 'S2' | 'MAINT'
+
+// ---------- static program definition ----------
+
+export interface BarbellSlot {
+  exercise: string
+  sets: number
+  reps: number
+  type: SetType
+}
+
+export interface BarbellDay {
+  label: DayLabel
+  title: string
+  slots: BarbellSlot[]
+}
+
+export type RepScheme = 'descending' | 'flat' // descending = 1-rep drop per set
+
+export interface AccessoryDef {
+  id: string
+  name: string
+  sets: number
+  scheme: RepScheme
+  resetTopReps: number // top-set reps at a fresh weight
+  threshold: number // top-set reps that trigger a weight increase
+  pushDay: DayLabel // TUE for all except tricep ext (FRI)
+  note?: string
+}
+
+export interface HoldDef {
+  id: string
+  name: string
+  sets: number // 4, descending 5 sec per set
+  note?: string
+}
+
+// ---------- mutable state ----------
+
+export interface BarbellWeights {
+  s1Base?: number // Week-1 weight of the current month's wave
+  s2?: number
+  maint?: number
+}
+
+export interface AccessoryState {
+  weight: number
+  topReps: number // current top-set rep target
+  increment: number // lbs added when threshold is hit
+}
+
+export interface HoldState {
+  topSeconds: number // first set; sets 2-4 are -5s each
+  cleanStreak: number // consecutive clean sessions (2 -> +5s)
+}
+
+export type FppTable = '3RM' | '5RM'
+
+export interface FppState {
+  mode: 'singles' | 'ladder' // greased singles (§3.4) or the Fighter Pull-up ladder
+  goal: number // singles/day target, used in 'singles' mode
+  max?: number // tested max reps in a row, used to program the ladder
+  table?: FppTable
+  day: number // 1-indexed position in the table
+  startDay: number // where the current run began (drives the 5-cycle retest)
+}
+
+export interface FppLadderEntry {
+  ts: number
+  table: FppTable
+  day: number
+  reps: number[] // empty on a rest day
+}
+
+export interface ProgramState {
+  block: BlockId
+  month: number // 1-4
+  week: number // 1-4
+  dayIx: number // index into DAY_SEQUENCE
+  barbell: Record<string, BarbellWeights>
+  accessories: Record<string, AccessoryState>
+  holds: Record<string, HoldState>
+  fpp: FppState
+  fppLog: { ts: number }[] // singles mode
+  fppLadderLog: FppLadderEntry[] // ladder mode
+  history: SessionLog[]
+}
+
+// ---------- prescriptions & logging ----------
+
+export interface PrescribedSet {
+  weight: number | null // null = not set yet (user must enter)
+  reps?: number
+  seconds?: number
+}
+
+export interface PrescribedExercise {
+  kind: 'barbell' | 'accessory' | 'hold'
+  id: string // accessory/hold id, or barbell exercise name
+  name: string
+  type?: SetType
+  sets: PrescribedSet[]
+  rpe?: string
+  flags: string[]
+  note?: string
+  gripFatigueTaggable?: boolean
+  // Where the suggested weight came from: the program's stored setting, or the
+  // last time this exact slot was logged. Absent when no weight is known yet.
+  weightSource?: 'program' | 'history'
+}
+
+export interface DayPrescription {
+  block: BlockId
+  month: number
+  week: number
+  dayLabel: DayLabel
+  restNote?: string
+  exercises: PrescribedExercise[]
+}
+
+export interface LoggedSet {
+  weight?: number
+  reps?: number
+  seconds?: number
+  done: boolean
+  rpe?: number
+  gripFatigue?: boolean // Thursday carries only
+}
+
+export interface LoggedExercise {
+  kind: 'barbell' | 'accessory' | 'hold'
+  id: string
+  type?: SetType
+  sets: LoggedSet[]
+}
+
+export interface SessionLog {
+  ts: number // display/history only — no program rule reads time
+  block: BlockId
+  month: number
+  week: number
+  dayLabel: DayLabel
+  exercises: LoggedExercise[]
+}

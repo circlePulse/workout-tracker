@@ -1,0 +1,292 @@
+import { useRef } from 'react'
+import { s1LiftsOf } from '../engine/engine'
+import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
+import { ACCESSORIES, BARBELL_EXERCISES, DAY_SEQUENCE, HOLDS } from '../engine/program'
+import type { DayLabel, ProgramState } from '../engine/types'
+import { clearState, exportJson, importJson, saveState } from '../state/storage'
+
+function NumField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: number | undefined
+  onChange: (v: number | undefined) => void
+}) {
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        value={value ?? ''}
+        onChange={(e) => onChange(e.target.value === '' ? undefined : Number(e.target.value))}
+      />
+    </label>
+  )
+}
+
+export default function SettingsView({
+  state,
+  onChange,
+  onReset,
+}: {
+  state: ProgramState
+  onChange: (s: ProgramState) => void
+  onReset: () => void
+}) {
+  const fileRef = useRef<HTMLInputElement>(null)
+  const s1Lifts = new Set(s1LiftsOf(state.block))
+
+  const patch = (fn: (s: ProgramState) => void) => {
+    const next = structuredClone(state)
+    fn(next)
+    onChange(next)
+  }
+
+  return (
+    <>
+      <div className="header">
+        <h2>Settings</h2>
+      </div>
+
+      <div className="cardgrid">
+      <div className="card">
+        <h3>Program position</h3>
+        <div className="note">
+          The program only moves when you complete a day — edit here only to correct mistakes.
+        </div>
+        <div className="settingsrow">
+          <span>Block</span>
+          <div className="fields">
+            <select value={state.block} onChange={(e) => patch((s) => (s.block = e.target.value as 'A' | 'B'))}>
+              <option value="A">A — OHP/Rows/DL</option>
+              <option value="B">B — Bench/Squat</option>
+            </select>
+          </div>
+        </div>
+        <div className="settingsrow">
+          <span>Month / Week / Day</span>
+          <div className="fields">
+            <select value={state.month} onChange={(e) => patch((s) => (s.month = Number(e.target.value)))}>
+              {[1, 2, 3, 4].map((m) => (
+                <option key={m} value={m}>
+                  M{m}
+                </option>
+              ))}
+            </select>
+            <select value={state.week} onChange={(e) => patch((s) => (s.week = Number(e.target.value)))}>
+              {[1, 2, 3, 4].map((w) => (
+                <option key={w} value={w}>
+                  W{w}
+                </option>
+              ))}
+            </select>
+            <select value={state.dayIx} onChange={(e) => patch((s) => (s.dayIx = Number(e.target.value)))}>
+              {DAY_SEQUENCE.map((d: DayLabel, i: number) => (
+                <option key={d} value={i}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div className="card">
+        <h3>Barbell weights</h3>
+        <div className="note">
+          S1 base = Week 1 weight of the current month's wave (the app adds +5/week and +5/month).
+          S2 and maintenance are fixed weights. Stall protocol (§3.1): raise S2 by 5–10 and restart
+          the wave from a lighter S1 base — edit both here.
+        </div>
+        {BARBELL_EXERCISES.map((ex) => (
+          <div className="settingsrow" key={ex}>
+            <span>
+              {ex}
+              {s1Lifts.has(ex) ? ' ★' : ''}
+            </span>
+            <div className="fields">
+              <NumField
+                label="S1 base"
+                value={state.barbell[ex]?.s1Base}
+                onChange={(v) => patch((s) => (s.barbell[ex] = { ...s.barbell[ex], s1Base: v }))}
+              />
+              <NumField
+                label="S2"
+                value={state.barbell[ex]?.s2}
+                onChange={(v) => patch((s) => (s.barbell[ex] = { ...s.barbell[ex], s2: v }))}
+              />
+              <NumField
+                label="Maint"
+                value={state.barbell[ex]?.maint}
+                onChange={(v) => patch((s) => (s.barbell[ex] = { ...s.barbell[ex], maint: v }))}
+              />
+            </div>
+          </div>
+        ))}
+        <div className="note">★ = S1 lift in the active block.</div>
+      </div>
+
+      <div className="card">
+        <h3>Accessories</h3>
+        <div className="note">
+          Top reps = current top-set target. On hitting the threshold, weight increases by the
+          increment and reps reset automatically.
+        </div>
+        {ACCESSORIES.map((a) => (
+          <div className="settingsrow" key={a.id}>
+            <span>{a.name}</span>
+            <div className="fields">
+              <NumField
+                label="Weight"
+                value={state.accessories[a.id]?.weight}
+                onChange={(v) => patch((s) => (s.accessories[a.id].weight = v ?? 0))}
+              />
+              <NumField
+                label={`Top reps (→${a.threshold})`}
+                value={state.accessories[a.id]?.topReps}
+                onChange={(v) => patch((s) => (s.accessories[a.id].topReps = v ?? a.resetTopReps))}
+              />
+              <NumField
+                label="Incr"
+                value={state.accessories[a.id]?.increment}
+                onChange={(v) => patch((s) => (s.accessories[a.id].increment = v ?? 5))}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3>Timed holds</h3>
+        <div className="note">Top set seconds; sets 2–4 drop 5s each. 2 clean sessions → +5s automatically.</div>
+        {HOLDS.map((h) => (
+          <div className="settingsrow" key={h.id}>
+            <span>{h.name}</span>
+            <div className="fields">
+              <NumField
+                label="Top set (s)"
+                value={state.holds[h.id]?.topSeconds}
+                onChange={(v) => patch((s) => (s.holds[h.id].topSeconds = v ?? 30))}
+              />
+              <NumField
+                label="Streak"
+                value={state.holds[h.id]?.cleanStreak}
+                onChange={(v) => patch((s) => (s.holds[h.id].cleanStreak = v ?? 0))}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3>Pull-ups (FPP)</h3>
+        <div className="note">
+          Two modes: greased singles (spec §3.4 — spread through the day, never to failure) or the
+          Fighter Pull-up ladder, whose first rung is an all-out set. Switch whenever you want; each
+          mode keeps its own place.
+        </div>
+        <div className="settingsrow">
+          <span>Mode</span>
+          <div className="fields">
+            <select
+              value={state.fpp.mode}
+              onChange={(e) => onChange(setFppMode(state, e.target.value as 'singles' | 'ladder'))}
+            >
+              <option value="singles">Greased singles</option>
+              <option value="ladder">Fighter Pull-up ladder</option>
+            </select>
+          </div>
+        </div>
+        {state.fpp.mode === 'singles' ? (
+          <div className="settingsrow">
+            <span>Daily singles goal</span>
+            <div className="fields">
+              <NumField label="Goal" value={state.fpp.goal} onChange={(v) => patch((s) => (s.fpp.goal = v ?? 5))} />
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="settingsrow">
+              <span>
+                Tested max (reps in a row)
+                {state.fpp.table && (
+                  <div className="note">
+                    Running {state.fpp.table} · Day {state.fpp.day} · {cyclesDone(state.fpp)} cycle
+                    {cyclesDone(state.fpp) === 1 ? '' : 's'} done
+                  </div>
+                )}
+              </span>
+              <div className="fields">
+                <NumField
+                  label={`Max ${FPP_MIN_MAX}–${FPP_MAX_SUPPORTED}`}
+                  value={state.fpp.max}
+                  onChange={(v) => {
+                    if (v !== undefined && v >= FPP_MIN_MAX) onChange(startLadder(state, v))
+                  }}
+                />
+              </div>
+            </div>
+            <div className="note">
+              Changing the max reprograms from the first day your max tops a ladder — max 6 starts at
+              Day 7, max 8 at Day 19, exactly as the document specifies.
+            </div>
+            <div className="settingsrow">
+              <span>Position in table</span>
+              <div className="fields">
+                <NumField label="Day" value={state.fpp.day} onChange={(v) => patch((s) => (s.fpp.day = v ?? 1))} />
+                <NumField
+                  label="Run began"
+                  value={state.fpp.startDay}
+                  onChange={(v) => patch((s) => (s.fpp.startDay = v ?? 1))}
+                />
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      <div className="card">
+        <h3>Data</h3>
+        <div className="cardactions">
+          <button onClick={() => exportJson(state)}>Export JSON</button>
+          <button onClick={() => fileRef.current?.click()}>Import JSON</button>
+          <button
+            className="subtle"
+            onClick={() => {
+              if (window.confirm('Erase all program state and history? Export first if unsure.')) {
+                clearState()
+                onReset()
+              }
+            }}
+          >
+            Reset app
+          </button>
+        </div>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="application/json"
+          style={{ display: 'none' }}
+          onChange={async (e) => {
+            const file = e.target.files?.[0]
+            if (!file) return
+            try {
+              const imported = await importJson(file)
+              saveState(imported)
+              onChange(imported)
+              window.alert('Import complete.')
+            } catch (err) {
+              window.alert(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+            } finally {
+              e.target.value = ''
+            }
+          }}
+        />
+      </div>
+      </div>
+    </>
+  )
+}
