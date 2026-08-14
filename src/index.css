@@ -745,11 +745,20 @@ input[type='checkbox']:checked::before {
     grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
   }
 
-  /* Settings rows pair a long label with several controls, so its cards get
-     fewer, wider columns — enough to clear the container query above and put
-     every row on one line. */
+  /* Settings cards differ wildly in height — two rows for the program position
+     against seven for the accessories. In a grid every card in a row inflates
+     that row to the tallest one, stranding dead space under the short cards, so
+     these flow down columns instead and pack continuously. The columns are also
+     wide enough to clear the container query above, putting every row inline. */
   .cardgrid.wide {
-    grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+    display: block;
+    columns: 2;
+    column-gap: 12px;
+  }
+
+  .cardgrid.wide .card {
+    margin-bottom: 12px;
+    break-inside: avoid;
   }
 
   .completebar {
