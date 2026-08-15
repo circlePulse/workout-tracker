@@ -624,6 +624,15 @@ export function completeDay(
   const accepted = new Set(acceptedIds ?? proposeChanges(state, logged).map((p) => p.id))
   const next: ProgramState = structuredClone(state)
 
+  // Greased singles are counted per session like everything else, so they are
+  // written to the permanent log here rather than accumulating against the
+  // wall-clock date — which is why finishing a day used to leave the next one
+  // already counted if both happened the same evening.
+  const singles = state.draft?.singles ?? 0
+  if (state.fpp.mode === 'singles') {
+    for (let i = 0; i < singles; i++) next.fppLog.push({ ts })
+  }
+
   // The session is logged, so the in-progress draft has served its purpose.
   next.draft = null
 

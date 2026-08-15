@@ -8,6 +8,9 @@ import type { ProgramState } from '../engine/types'
 // server on first sync rather than being stranded.
 const CACHE_KEY = 'workout-tracker-state-v1'
 const VERSION_KEY = 'workout-tracker-version-v1'
+// Legacy: the in-progress session used to live here, device-local. It now rides
+// along with the synced state so a workout started on the phone shows up on the
+// laptop. Kept only to clear it off devices that still have one.
 const DRAFT_KEY = 'workout-tracker-draft-v1'
 
 export interface CachedState {
@@ -82,34 +85,6 @@ export function saveTestState(state: ProgramState) {
 
 export function clearTestState() {
   localStorage.removeItem(TEST_KEY)
-}
-
-// ---------- mid-session draft ----------
-// Deliberately local-only and never synced: this is the half-filled set you are
-// typing mid-workout, and round-tripping it to the network per keystroke would
-// be both slow and pointless.
-
-export function loadDraft<T>(dayKey: string): T | null {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as { dayKey: string; draft: T }
-    return parsed.dayKey === dayKey ? parsed.draft : null
-  } catch {
-    return null
-  }
-}
-
-export function saveDraft<T>(dayKey: string, draft: T) {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({ dayKey, draft }))
-  } catch {
-    // Non-fatal: the draft is a convenience, not the record.
-  }
-}
-
-export function clearDraft() {
-  localStorage.removeItem(DRAFT_KEY)
 }
 
 // ---------- portable backup ----------

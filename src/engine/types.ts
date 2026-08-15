@@ -92,6 +92,8 @@ export interface SessionDraft {
   exercises: LoggedExercise[]
   /** Pull-up ladder rungs ticked so far. */
   rungs: Record<number, boolean>
+  /** Greased singles done in this session. */
+  singles?: number
 }
 
 export interface ProgramState {

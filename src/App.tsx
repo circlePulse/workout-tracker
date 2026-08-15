@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { logFppSingle, undoFppSingle, completeDay } from './engine/engine'
+import { completeDay } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
@@ -88,8 +88,6 @@ export default function App() {
         <TodayView
           state={state}
           onComplete={handleComplete}
-          onFppLog={() => setState(logFppSingle(state))}
-          onFppUndo={() => setState(undoFppSingle(state))}
           onDraftChange={(draft) => setState({ ...state, draft })}
           fpp={{
             onGraduate: () => setState(graduateTo5RM(state)),

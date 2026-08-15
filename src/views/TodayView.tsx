@@ -97,15 +97,11 @@ function mergeDraft(saved: LoggedExercise[], exercises: PrescribedExercise[]): L
 export default function TodayView({
   state,
   onComplete,
-  onFppLog,
-  onFppUndo,
   onDraftChange,
   fpp,
 }: {
   state: ProgramState
   onComplete: (logged: LoggedExercise[], acceptedIds: string[]) => void
-  onFppLog: () => void
-  onFppUndo: () => void
   onDraftChange: (draft: SessionDraft) => void
   fpp: {
     onGraduate: () => void
@@ -121,13 +117,18 @@ export default function TodayView({
   const stored = state.draft?.dayKey === dayKey ? state.draft : null
   const draft = stored ? mergeDraft(stored.exercises, rx.exercises) : draftFrom(rx.exercises)
   const rungs = stored?.rungs ?? {}
+  const singles = stored?.singles ?? 0
 
-  const commit = (exercises: LoggedExercise[], nextRungs: Record<number, boolean> = rungs) =>
-    onDraftChange({ dayKey, exercises, rungs: nextRungs })
+  const commit = (
+    exercises: LoggedExercise[],
+    nextRungs: Record<number, boolean> = rungs,
+    nextSingles: number = singles,
+  ) => onDraftChange({ dayKey, exercises, rungs: nextRungs, singles: nextSingles })
 
   const setDraft = (fn: (d: LoggedExercise[]) => LoggedExercise[]) => commit(fn(draft))
   const setRungs = (fn: (r: Record<number, boolean>) => Record<number, boolean>) =>
     commit(draft, fn(rungs))
+  const setSingles = (n: number) => commit(draft, rungs, Math.max(0, n))
 
   const ladder = todaysLadder(state.fpp)
   const ladderRungs = Array.isArray(ladder) ? ladder : []
@@ -231,9 +232,10 @@ export default function TodayView({
       <FppCard
         state={state}
         rungs={rungs}
+        singles={singles}
         onToggleRung={(i) => setRungs((x) => ({ ...x, [i]: !x[i] }))}
-        onLogSingle={onFppLog}
-        onUndoSingle={onFppUndo}
+        onLogSingle={() => setSingles(singles + 1)}
+        onUndoSingle={() => setSingles(singles - 1)}
         onGraduate={fpp.onGraduate}
         onRetest={fpp.onRetest}
       />

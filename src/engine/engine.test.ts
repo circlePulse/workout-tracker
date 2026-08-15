@@ -499,6 +499,27 @@ describe('in-progress session', () => {
     expect(normalizeState(legacy as never).draft).toBeNull()
   })
 
+  it('resets pull-up singles for the next session, even on the same calendar day', () => {
+    // The bug: singles were counted by wall-clock date, so finishing one day and
+    // starting the next the same evening arrived with them already counted.
+    const s = {
+      ...defaultState('A'),
+      draft: { dayKey: 'A-1-1-TUE', exercises: [], rungs: {}, singles: 5 },
+    }
+    const next = completeDay(s, [], [], Date.now())
+    expect(next.draft).toBeNull() // next session starts at zero
+    expect(next.fppLog).toHaveLength(5) // but the five are recorded for good
+  })
+
+  it('only records singles when that is the mode in use', () => {
+    const s = {
+      ...defaultState('A'),
+      fpp: { ...defaultState('A').fpp, mode: 'ladder' as const, table: '3RM' as const },
+      draft: { dayKey: 'A-1-1-TUE', exercises: [], rungs: {}, singles: 4 },
+    }
+    expect(completeDay(s, [], []).fppLog).toHaveLength(0)
+  })
+
   it('is cleared once the session is logged', () => {
     const s = { ...defaultState('A'), draft: { dayKey: 'A-1-1-TUE', exercises: [], rungs: {} } }
     expect(completeDay(s, [], []).draft).toBeNull()

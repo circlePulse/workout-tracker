@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { fppCountForDate } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, isRunComplete, todaysLadder } from '../engine/fpp'
 import type { ProgramState } from '../engine/types'
 
 export default function FppCard({
   state,
   rungs,
+  singles,
   onToggleRung,
   onLogSingle,
   onUndoSingle,
@@ -15,6 +15,8 @@ export default function FppCard({
   state: ProgramState
   /** Owned by the day's draft — the ladder is submitted with the session. */
   rungs: Record<number, boolean>
+  /** Singles done this session, also from the draft. */
+  singles: number
   onToggleRung: (index: number) => void
   onLogSingle: () => void
   onUndoSingle: () => void
@@ -25,9 +27,10 @@ export default function FppCard({
   const [retestValue, setRetestValue] = useState('')
 
   if (fpp.mode === 'singles') {
-    const today = fppCountForDate(state)
-    // Hitting the goal finishes the day's pull-ups, the same as ticking every
-    // set of an exercise. Going past it still counts as done.
+    // Counted against this session rather than the wall-clock date, so finishing
+    // one day and starting the next on the same evening doesn't arrive with the
+    // pull-ups already done.
+    const today = singles
     const goalMet = fpp.goal > 0 && today >= fpp.goal
     return (
       <div className={`card fppcard${goalMet ? ' done' : ''}`}>
