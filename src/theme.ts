@@ -87,9 +87,8 @@ const PLAIN_ID = 'plain-mode'
  */
 const PLAIN_CSS = `
 /* An unstyled body has no background of its own, so it composites over
-   whatever the host paints — which on a dark phone or a dark embed is black
-   text on black. Plain has to mean plain, not invisible, so the page states
-   its ground and asks the UA for light form controls to match. */
+   whatever the host paints — which on a dark phone is black text on black.
+   Plain has to mean plain, not invisible. */
 :root {
   color-scheme: light;
   /* The chart series after the accent were chosen against near-black; on this
@@ -99,19 +98,132 @@ const PLAIN_CSS = `
 }
 body { background: #fff; color: #000; }
 
-/* The dialogs render last in the document. Left in flow they land below a very
-   long page, so finishing a day would look like the button did nothing. */
+/* A column rather than the full window width, because a set row read edge to
+   edge on a laptop is genuinely hard to follow. */
+#root {
+  max-width: 46em;
+  margin: 0 auto;
+  padding: 1em;
+}
+
+/* Enough of a box to tell one exercise from the next. */
+.card {
+  border: 1px solid #999;
+  padding: 0.7em;
+  margin-bottom: 0.7em;
+}
+
+/* These are all rows of small parts — a label, a badge, an input, a unit. As
+   plain inline content they run together: "S1RPE 7", "OHPDeadliftBarbell Row".
+   One rule gives every one of them the space to be read. */
+.titlerow,
+.setrow,
+.flags,
+.cardactions,
+.chartlegend,
+.blocktoggle,
+.settingsrow,
+.fields,
+.sheetnav,
+.wiznav,
+.fpprungs,
+.proposalwhen,
+.topbar,
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45em;
+}
+
+/* Dialogs render last in the document, so left in flow they land below a very
+   long page and finishing a day looks like the button did nothing. They sit on
+   top instead, as a card over a dimmed page. */
 .overlay {
   position: fixed;
   inset: 0;
   overflow: auto;
+  background: rgba(0, 0, 0, 0.45);
+  padding: 1.5em 1em;
+}
+
+.sheet {
+  max-width: 34em;
+  margin: 0 auto;
   background: #fff;
+  border: 1px solid #333;
   padding: 1em;
 }
 
 /* The nav carries the mark and the phone header carries it again — the app's
    stylesheet hides whichever one the screen doesn't want. */
 .brandmobile { display: none; }
+
+/* The mark is a 128px asset. At its natural size it pushes the day off the
+   top of the screen. */
+.brand img {
+  height: 1.8em;
+  width: auto;
+}
+
+/* The legend's colour keys are empty <i> elements that take their colour from
+   an inline style and their size from CSS. Without a size they collapse and
+   the legend becomes three names with nothing tying them to three lines. */
+.chartlegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.chartlegend i {
+  display: inline-block;
+  width: 1.2em;
+  height: 0.2em;
+}
+
+/* Chart gridlines and axis labels take their colour from CSS, so without this
+   the gridlines vanish and the labels fall back to fill black. */
+.chartgrid { stroke: #ccc; }
+.charttick { fill: #555; font-size: 11px; }
+
+/* Same problem, worse consequence: the accent swatches are empty elements
+   coloured inline and sized in CSS, so the colour picker would offer three
+   colours you cannot see. The small square inside each is the text colour
+   that accent pairs with. */
+.accentpicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.accentopt {
+  width: 11em;
+  text-align: left;
+}
+
+.accentswatch {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 100%;
+  height: 2em;
+  padding: 0.25em;
+  margin-bottom: 0.3em;
+}
+
+.accentswatch span {
+  width: 0.6em;
+  height: 0.6em;
+}
+
+.accentname { display: block; font-weight: bold; }
+
+/* Which one is on: the app marks it with a coloured border and inset ring. */
+.accentopt.on { outline: 2px solid #000; }
+
+/* Notes are explanations, and several are spans that otherwise run straight
+   into the label they explain — "Plain modeTurns the stylesheet off". */
+.note { display: block; }
 `
 
 /**
