@@ -4,7 +4,9 @@ import type { ChartPlot } from '../engine/trends'
 // coordinates into SVG. A React Native version would swap these tags for
 // react-native-svg and keep the same path strings.
 
-const SERIES_COLORS = ['var(--red)', '#e8edf2', '#8b98a5']
+// Through variables so a theme can restate them. The second series was a
+// near-white picked for the dark ground; on a light one it disappears.
+const SERIES_COLORS = ['var(--red)', 'var(--series-2)', 'var(--series-3)']
 
 export default function LineChart({
   plot,

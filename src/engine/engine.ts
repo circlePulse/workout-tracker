@@ -57,6 +57,7 @@ export function defaultState(block: BlockId): ProgramState {
     pending: [],
     seq: 0,
     accent: 'signal',
+    plain: false,
     history: [],
   }
 }
@@ -75,6 +76,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
     // sessions they have already logged, so a change scheduled now lands right.
     seq: raw.seq ?? raw.history?.length ?? 0,
     accent: raw.accent ?? 'signal',
+    plain: raw.plain ?? false,
     history: raw.history ?? [],
   }
 }

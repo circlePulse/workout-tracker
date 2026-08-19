@@ -163,6 +163,8 @@ export interface ProgramState {
   seq?: number
   /** Chosen accent. Cosmetic — no program rule reads it. */
   accent?: AccentId
+  /** Styling off entirely. Cosmetic — no program rule reads it. */
+  plain?: boolean
   history: SessionLog[]
 }
 

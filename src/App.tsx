@@ -3,7 +3,7 @@ import { completeDay } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
-import { accentById, applyAccent } from './theme'
+import { accentById, applyAccent, applyPlain } from './theme'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
@@ -39,6 +39,9 @@ export default function App() {
   const accent = state?.accent
   useEffect(() => applyAccent(accent), [accent])
   const mark = accentById(accent).mark
+
+  const plain = state?.plain ?? false
+  useEffect(() => applyPlain(plain), [plain])
 
   if (!authed) return <LoginView onLogin={login} />
 

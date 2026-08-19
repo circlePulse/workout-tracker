@@ -55,3 +55,19 @@ describe('accent in the program state', () => {
     expect(normalizeState(s).accent).toBe('amber')
   })
 })
+
+describe('plain mode in the program state', () => {
+  it('is off in a new program', () => {
+    expect(defaultState('A').plain).toBe(false)
+  })
+
+  it('defaults off on a program saved before it existed', () => {
+    const old = { ...defaultState('A') } as ProgramState
+    delete old.plain
+    expect(normalizeState(old).plain).toBe(false)
+  })
+
+  it('survives normalising a program that has it on', () => {
+    expect(normalizeState({ ...defaultState('A'), plain: true }).plain).toBe(true)
+  })
+})

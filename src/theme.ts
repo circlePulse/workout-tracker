@@ -73,3 +73,69 @@ export function applyAccent(id: AccentId | undefined): void {
   root.setProperty('--on-accent', a.onAccent)
   root.setProperty('--tick', tick(a.onAccent))
 }
+
+
+// ---------- plain mode ----------
+
+const PLAIN_ID = 'plain-mode'
+
+/**
+ * Everything the app's stylesheet does is switched off rather than overridden,
+ * so what you get is the browser's own rendering. These are the only rules
+ * added back, and each one exists because without it something becomes
+ * unreachable rather than merely unstyled.
+ */
+const PLAIN_CSS = `
+/* An unstyled body has no background of its own, so it composites over
+   whatever the host paints — which on a dark phone or a dark embed is black
+   text on black. Plain has to mean plain, not invisible, so the page states
+   its ground and asks the UA for light form controls to match. */
+:root {
+  color-scheme: light;
+  /* The chart series after the accent were chosen against near-black; on this
+     ground the lighter of the two is all but invisible. */
+  --series-2: #2b2b2b;
+  --series-3: #7a7a7a;
+}
+body { background: #fff; color: #000; }
+
+/* The dialogs render last in the document. Left in flow they land below a very
+   long page, so finishing a day would look like the button did nothing. */
+.overlay {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  background: #fff;
+  padding: 1em;
+}
+
+/* The nav carries the mark and the phone header carries it again — the app's
+   stylesheet hides whichever one the screen doesn't want. */
+.brandmobile { display: none; }
+`
+
+/**
+ * Switches the app's own styling off. The accent custom properties stay on the
+ * root element, so the trends charts still draw in your colour.
+ */
+export function applyPlain(on: boolean): void {
+  let sheet = document.getElementById(PLAIN_ID) as HTMLStyleElement | null
+  if (!sheet) {
+    sheet = document.createElement('style')
+    sheet.id = PLAIN_ID
+    sheet.textContent = PLAIN_CSS
+    document.head.append(sheet)
+  }
+  sheet.disabled = !on
+
+  const sheets = document.querySelectorAll<HTMLStyleElement | HTMLLinkElement>(
+    'style, link[rel="stylesheet"]',
+  )
+  for (const el of sheets) if (el.id !== PLAIN_ID) el.disabled = on
+
+  document.documentElement.toggleAttribute('data-plain', on)
+  // The address bar picks this up on a phone, and a dark bar over a white page
+  // is the one thing that would still look half-dressed.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) meta.content = on ? '#ffffff' : '#030303'
+}

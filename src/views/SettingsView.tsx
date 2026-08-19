@@ -266,6 +266,20 @@ export default function SettingsView({
             )
           })}
         </div>
+        <label className="plainrow">
+          <input
+            type="checkbox"
+            checked={state.plain ?? false}
+            onChange={(e) => patch((s) => (s.plain = e.target.checked))}
+          />
+          <span>
+            Plain mode
+            <span className="note">
+              Turns the stylesheet off and hands the page to the browser. Everything still
+              works; nothing is arranged.
+            </span>
+          </span>
+        </label>
       </div>
 
       {(state.pending ?? []).length > 0 && (

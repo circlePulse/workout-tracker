@@ -4,6 +4,10 @@
   --line-dim: rgba(255, 255, 255, 0.15);
   --text: #ffffff;
   --muted: #909090;
+  /* Chart series after the accent. Tokens rather than literals so plain mode,
+     which runs on a white ground, can restate them — see theme.ts. */
+  --series-2: #e8edf2;
+  --series-3: #8b98a5;
   --red: #ff1a1a;
   /* Text and ticks drawn on top of the accent. White stops holding below about
      3:1, so the brighter accents swap it for near-black — see theme.ts. */
@@ -1171,6 +1175,33 @@ button .icon {
   font-size: 14px;
   letter-spacing: 1.3px;
   text-transform: uppercase;
+}
+
+/* Deliberately quiet and last in the card — it is a curiosity, not a feature. */
+.plainrow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-dim);
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.plainrow .note {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--body);
+  font-weight: 400;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+  max-width: 44ch;
 }
 
 .pendingrow {
