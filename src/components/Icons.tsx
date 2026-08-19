@@ -46,12 +46,12 @@ export function CheckIcon({ size = 13 }: { size?: number }) {
 }
 
 /**
- * Counterclockwise, the way undo and restore always turn: a ring left open at
- * the upper left with a wide chevron overshooting past it.
+ * Counterclockwise, the way undo and restore always turn.
  *
- * The head has to be big and it has to sit outside the ring. A small head, or
- * one tucked inside the opening, merges with the curve at this size and the
- * whole thing reads as a spiral rather than an arrow.
+ * The arc stops at twelve o'clock, where it is travelling straight left, and
+ * runs on in a straight line into the head. Ending it further round leaves the
+ * curve still heading downwards when it meets the chevron, and the head looks
+ * knocked off its axis.
  */
 export function RestoreIcon({ size = 16 }: { size?: number }) {
   return (
@@ -66,9 +66,13 @@ export function RestoreIcon({ size = 16 }: { size?: number }) {
       aria-hidden="true"
       focusable="false"
     >
-      {/* Tail at nine o'clock, sweeping the long way round to the head. */}
-      <path d="M3.3 14.2 A8.7 8.7 0 1 0 9.4 5.9" />
-      <path d="M11.4 1.5 L6.4 6.5 L11.4 11.5" />
+      {/*
+        Upper arm, chevron point, straight run, then the long way round to the
+        tail at nine o'clock — one stroke, so the point is a real mitre. Split
+        into two paths and the straight run's cap juts out past it.
+      */}
+      <path d="M12 1.3 L7.2 6.1 L12 6.1 A8.2 8.2 0 1 1 3.8 14.3" />
+      <path d="M7.2 6.1 L12 10.9" />
     </svg>
   )
 }
