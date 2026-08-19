@@ -1,9 +1,18 @@
 import { useMemo, useState } from 'react'
-import { getPrescription, peekNext, proposeChanges } from '../engine/engine'
+import {
+  SCHEDULE_OPTIONS,
+  describeDue,
+  getPrescription,
+  peekNext,
+  proposeChanges,
+  resolveSchedule,
+} from '../engine/engine'
 import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
 import NumField from '../components/NumField'
 import type {
+  Acceptance,
+  ChangeSchedule,
   LoggedExercise,
   PrescribedExercise,
   PrescribedSet,
@@ -97,7 +106,7 @@ export default function TodayView({
   fpp,
 }: {
   state: ProgramState
-  onComplete: (logged: LoggedExercise[], acceptedIds: string[]) => void
+  onComplete: (logged: LoggedExercise[], accepted: Acceptance) => void
   onDraftChange: (draft: SessionDraft) => void
   fpp: {
     onGraduate: () => void
@@ -198,22 +207,26 @@ export default function TodayView({
 
   const [confirming, setConfirming] = useState(false)
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
+  const [when, setWhen] = useState<Record<string, ChangeSchedule>>({})
   const proposals = useMemo(() => proposeChanges(state, [...draft, ...fppEntry()]), [state, draft, rungs])
   const nxt = useMemo(() => peekNext(state), [state])
+  const pending = state.pending ?? []
 
-  // Proposals default to accepted; `accepted` only records explicit unchecks,
-  // so it can never go stale against a recomputed proposal list.
+  // Proposals default to accepted and to taking effect now; these records hold
+  // only explicit choices, so neither can go stale against a recomputed list.
   const openConfirm = () => {
     setAccepted({})
+    setWhen({})
     setConfirming(true)
   }
 
   const confirm = () => {
     setConfirming(false)
-    onComplete(
-      [...draft, ...fppEntry()],
-      proposals.filter((p) => accepted[p.id] ?? true).map((p) => p.id),
-    )
+    const acceptance: Record<string, ChangeSchedule> = {}
+    for (const p of proposals) {
+      if (accepted[p.id] ?? true) acceptance[p.id] = when[p.id] ?? 'now'
+    }
+    onComplete([...draft, ...fppEntry()], acceptance)
   }
 
   return (
@@ -359,18 +372,63 @@ export default function TodayView({
             {proposals.length === 0 && (
               <div className="note">No progression changes suggested today.</div>
             )}
-            {proposals.map((p) => (
-              <label className="proposalrow" key={p.id}>
-                <input
-                  type="checkbox"
-                  checked={accepted[p.id] ?? true}
-                  onChange={(e) => setAccepted((a) => ({ ...a, [p.id]: e.target.checked }))}
-                />
-                <span>{p.label}</span>
-              </label>
-            ))}
+            {proposals.map((p) => {
+              const on = accepted[p.id] ?? true
+              const sched = when[p.id] ?? 'now'
+              // The ladder's position is part of the session it was earned in,
+              // so it moves with the day rather than being scheduled.
+              const schedulable = p.kind !== 'fpp-advance' && p.kind !== 'fpp-backoff'
+              return (
+                <div className="proposalrow" key={p.id}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={(e) => setAccepted((a) => ({ ...a, [p.id]: e.target.checked }))}
+                    />
+                    <span>{p.label}</span>
+                  </label>
+                  {on && schedulable && (
+                    <div className="proposalwhen">
+                      <span className="whenlabel">Apply</span>
+                      <select
+                        value={sched}
+                        onChange={(e) =>
+                          setWhen((w) => ({ ...w, [p.id]: e.target.value as ChangeSchedule }))
+                        }
+                      >
+                        {SCHEDULE_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                      {sched !== 'now' && (
+                        <span className="whendue">→ {describeDue(resolveSchedule(state, sched).due)}</span>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })}
             {proposals.length > 0 && (
-              <div className="note">Uncheck anything you don't want — you decide what sticks. Declined suggestions come back the next time they're earned.</div>
+              <div className="note">
+                Uncheck anything you don't want — you decide what sticks. Declined suggestions come
+                back the next time they're earned. A change set to land later leaves the program
+                exactly as it is until then.
+              </div>
+            )}
+            {pending.length > 0 && (
+              <>
+                <div className="sheetsection">Already scheduled</div>
+                {pending.map((c) => (
+                  <div className="proposalrow queued" key={c.id}>
+                    <span>{c.label}</span>
+                    <span className="whendue">{describeDue(c.due)}</span>
+                  </div>
+                ))}
+                <div className="note">Waiting for the position shown. Manage these in Settings.</div>
+              </>
             )}
             <div className="sheetnav">
               <button className="subtle" onClick={() => setConfirming(false)}>

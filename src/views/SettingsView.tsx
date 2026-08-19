@@ -1,5 +1,13 @@
 import { useRef, useState } from 'react'
-import { allWeightFields, readWeight, s1LiftsOf, writeWeight } from '../engine/engine'
+import {
+  allWeightFields,
+  applyPendingNow,
+  cancelPending,
+  describeDue,
+  readWeight,
+  s1LiftsOf,
+  writeWeight,
+} from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import ConfirmDialog from '../components/ConfirmDialog'
@@ -232,6 +240,26 @@ export default function SettingsView({
           Update timed holds
         </button>
       </div>
+
+      {(state.pending ?? []).length > 0 && (
+        <div className="card">
+          <h3>Scheduled changes</h3>
+          <div className="note">
+            Suggestions you accepted for later. Until one lands the program runs on its old
+            numbers, exactly as it does now.
+          </div>
+          {(state.pending ?? []).map((c) => (
+            <div className="pendingrow" key={c.id}>
+              <span>{c.label}</span>
+              <div className="cardactions">
+                <span className="whendue">{describeDue(c.due)}</span>
+                <button onClick={() => onChange(applyPendingNow(state, c.id))}>Apply now</button>
+                <button onClick={() => onChange(cancelPending(state, c.id))}>Discard</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="card">
         <h3>Pull-ups (FPP)</h3>

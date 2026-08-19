@@ -17,10 +17,14 @@ import {
 } from './program'
 import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay } from './fpp'
 import type {
+  Acceptance,
   BlockId,
+  ChangeEffect,
+  ChangeSchedule,
   DayLabel,
   DayPrescription,
   LoggedExercise,
+  PendingChange,
   PrescribedExercise,
   ProgramState,
   SessionLog,
@@ -50,6 +54,8 @@ export function defaultState(block: BlockId): ProgramState {
     fppLog: [],
     fppLadderLog: [],
     draft: null,
+    pending: [],
+    seq: 0,
     history: [],
   }
 }
@@ -63,6 +69,10 @@ export function normalizeState(raw: ProgramState): ProgramState {
     fppLog: raw.fppLog ?? [],
     fppLadderLog: raw.fppLadderLog ?? [],
     draft: raw.draft ?? null,
+    pending: raw.pending ?? [],
+    // Programs saved before scheduling existed get a counter that matches the
+    // sessions they have already logged, so a change scheduled now lands right.
+    seq: raw.seq ?? raw.history?.length ?? 0,
     history: raw.history ?? [],
   }
 }
@@ -426,6 +436,123 @@ export function advancePosition(p: Position): Position & { monthRolled: boolean;
   return { block, month, week, dayIx, monthRolled, blockSwitched }
 }
 
+// ---------- scheduled changes ----------
+
+/**
+ * The options offered when a suggestion is accepted. "Now" is the historical
+ * behaviour and stays the default; the rest exist because a change landing
+ * mid-week can leave a week logged at two different targets.
+ */
+export const SCHEDULE_OPTIONS: { value: ChangeSchedule; label: string }[] = [
+  { value: 'now', label: 'Immediately' },
+  { value: 'next-week', label: 'Start of next week' },
+  { value: 'next-month', label: 'Start of next month' },
+  { value: 'same-day-next-week', label: 'Next week, same day' },
+  { value: 'same-day-next-month', label: 'Next month, same day' },
+]
+
+const WEEK_DAYS = DAY_SEQUENCE.length
+const MONTH_DAYS = WEEK_DAYS * 4
+// Two blocks' worth of days: far enough that the search below always settles.
+const SEARCH_LIMIT = MONTH_DAYS * 4 * 2
+
+/**
+ * Where a schedule lands, counted in sessions rather than dates — the program
+ * advances a day only when one is completed, so "next week" means five more
+ * sessions, however long they take to happen.
+ */
+export function resolveSchedule(
+  from: Position,
+  schedule: ChangeSchedule,
+): { steps: number; due: Position } {
+  const pos = (p: Position): Position => ({ block: p.block, month: p.month, week: p.week, dayIx: p.dayIx })
+  if (schedule === 'now') return { steps: 0, due: pos(from) }
+
+  // A week is one pass through DAY_SEQUENCE and a month is four of those, so
+  // "same day" is a fixed stride; the boundary options search for the day.
+  const stride =
+    schedule === 'same-day-next-week' ? WEEK_DAYS : schedule === 'same-day-next-month' ? MONTH_DAYS : null
+
+  let p: Position = pos(from)
+  let steps = 0
+  while (steps < SEARCH_LIMIT) {
+    p = pos(advancePosition(p))
+    steps += 1
+    if (stride !== null) {
+      if (steps === stride) break
+    } else if (schedule === 'next-week' ? p.dayIx === 0 : p.week === 1 && p.dayIx === 0) {
+      break
+    }
+  }
+  return { steps, due: p }
+}
+
+/** e.g. "Month 2 · Week 1 · Tuesday" — what a pending change is waiting for. */
+export function describeDue(due: Position): string {
+  return `Month ${due.month} · Week ${due.week} · ${DAY_SEQUENCE[due.dayIx]}`
+}
+
+function samePosition(a: Position, b: Position): boolean {
+  return a.block === b.block && a.month === b.month && a.week === b.week && a.dayIx === b.dayIx
+}
+
+/** Writes an effect into a state. Values are absolute, so this is idempotent. */
+function applyEffect(state: ProgramState, effect: ChangeEffect): void {
+  if (effect.target === 'accessory') {
+    const st = state.accessories[effect.id]
+    if (!st) return
+    if (effect.weight !== undefined) st.weight = effect.weight
+    if (effect.topReps !== undefined) st.topReps = effect.topReps
+    return
+  }
+  if (effect.target === 'hold') {
+    const st = state.holds[effect.id]
+    if (st) st.topSeconds = effect.topSeconds
+    return
+  }
+  const w = (state.barbell[effect.id] ??= {})
+  if (effect.field === 'slot') w.slots = { ...(w.slots ?? {}), [effect.slotKey]: effect.value }
+  else if (effect.field === 'S1') w.s1Base = effect.value
+  else if (effect.field === 'S2') w.s2 = effect.value
+  else w.maint = effect.value
+}
+
+/**
+ * Applies every scheduled change the program has now reached, and returns what
+ * is still waiting.
+ *
+ * Two ways to come due, because the pointer can be moved by hand in Settings.
+ * The position match is what fires on the normal path — landing on the exact
+ * day the change was queued for. The session count is the backstop: it only
+ * ever climbs, so a change can never be stranded by a jump past its position,
+ * it just lands on the session it would have landed on anyway.
+ */
+function releaseDue(state: ProgramState): PendingChange[] {
+  const waiting: PendingChange[] = []
+  for (const change of state.pending ?? []) {
+    if ((state.seq ?? 0) >= change.dueSeq || samePosition(state, change.due)) applyEffect(state, change.effect)
+    else waiting.push(change)
+  }
+  return waiting
+}
+
+/** Drops a scheduled change without applying it. */
+export function cancelPending(state: ProgramState, id: string): ProgramState {
+  const next = structuredClone(state)
+  next.pending = (next.pending ?? []).filter((c) => c.id !== id)
+  return next
+}
+
+/** Applies a scheduled change ahead of its date. */
+export function applyPendingNow(state: ProgramState, id: string): ProgramState {
+  const next = structuredClone(state)
+  for (const change of next.pending ?? []) {
+    if (change.id === id) applyEffect(next, change.effect)
+  }
+  next.pending = (next.pending ?? []).filter((c) => c.id !== id)
+  return next
+}
+
 // What completing today would do — shown to the user before anything is applied.
 export function peekNext(state: ProgramState) {
   const next = advancePosition(state)
@@ -600,9 +727,13 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
   }
 
   // A lift can fill several slots in one day; one proposal per change.
+  // A suggestion already queued for a later date is not offered again — but
+  // only while it still says the same thing. Earn more reps than the queued
+  // change would apply and it is proposed afresh, and accepting supersedes it.
+  const queued = new Set((state.pending ?? []).map((c) => `${c.id}\u0000${c.label}`))
   const seen = new Set<string>()
   return proposals.filter((p) => {
-    if (seen.has(p.id)) return false
+    if (seen.has(p.id) || queued.has(`${p.id}\u0000${p.label}`)) return false
     seen.add(p.id)
     return true
   })
@@ -617,12 +748,38 @@ function isCleanHoldSession(entry: LoggedExercise, label: DayLabel): boolean {
 export function completeDay(
   state: ProgramState,
   logged: LoggedExercise[],
-  acceptedIds?: string[],
+  acceptedIds?: Acceptance,
   ts = Date.now(),
 ): ProgramState {
   const label = currentDayLabel(state)
-  const accepted = new Set(acceptedIds ?? proposeChanges(state, logged).map((p) => p.id))
+  const proposals = proposeChanges(state, logged)
+  const schedules: Record<string, ChangeSchedule> = Array.isArray(acceptedIds)
+    ? Object.fromEntries(acceptedIds.map((id) => [id, 'now' as const]))
+    : (acceptedIds ?? Object.fromEntries(proposals.map((p) => [p.id, 'now' as const])))
+  const accepted = new Set(Object.keys(schedules))
+  const labels = new Map(proposals.map((p) => [p.id, p.label]))
   const next: ProgramState = structuredClone(state)
+
+  /**
+   * Routes an accepted change: straight into the state, or onto the queue for
+   * the position it was scheduled for. Accepting the same suggestion again
+   * replaces whatever it had queued rather than stacking a second copy.
+   */
+  const route = (id: string, effect: ChangeEffect) => {
+    const schedule = schedules[id]
+    if (schedule === undefined) return
+    next.pending = (next.pending ?? []).filter((c) => c.id !== id)
+    if (schedule === 'now') return applyEffect(next, effect)
+    const { steps, due } = resolveSchedule(state, schedule)
+    next.pending.push({
+      id,
+      label: labels.get(id) ?? id,
+      schedule,
+      due,
+      dueSeq: (state.seq ?? 0) + steps,
+      effect,
+    })
+  }
 
   // Greased singles are counted per session like everything else, so they are
   // written to the permanent log here rather than accumulating against the
@@ -654,42 +811,50 @@ export function completeDay(
       const st = next.accessories[entry.id]
       if (!def || !st) continue
       if (def.pushDay !== label) continue
-      // A logged weight the user chose to save (applied before the threshold
-      // bump, which is computed from the stored weight).
-      if (accepted.has(`w:${entry.id}`)) {
-        const w = loggedWeightOf(entry)
-        if (w !== undefined) st.weight = w
-      }
+      // A logged weight the user chose to save. Read before the threshold bump
+      // below, which is figured from whatever the working weight becomes.
+      const savedW = accepted.has(`w:${entry.id}`) ? loggedWeightOf(entry) : undefined
+      if (savedW !== undefined) route(`w:${entry.id}`, { target: 'accessory', id: entry.id, weight: savedW })
       const top = entry.sets[0]
       const pushedTarget = st.topReps + 1
       if (top?.done && (top.reps ?? 0) >= pushedTarget) {
         const earned = earnedTopReps(st.topReps, top.reps)
         if (earned >= def.threshold) {
-          if (accepted.has(`threshold:${entry.id}`)) {
-            st.weight += st.increment
-            st.topReps = def.resetTopReps
-          }
-        } else if (accepted.has(`push:${entry.id}`)) {
-          st.topReps = earned
+          route(`threshold:${entry.id}`, {
+            target: 'accessory',
+            id: entry.id,
+            weight: (savedW ?? st.weight) + st.increment,
+            topReps: def.resetTopReps,
+          })
+        } else {
+          route(`push:${entry.id}`, { target: 'accessory', id: entry.id, topReps: earned })
         }
       }
     } else if (entry.kind === 'barbell') {
       const w = loggedWeightOf(entry)
       if (w === undefined) continue
-      const stored = next.barbell[entry.id] ?? (next.barbell[entry.id] = {})
-      if (entry.type === 'S1' && accepted.has(`w:S1:${entry.id}`)) {
-        stored.s1Base = w - S1_WEEKLY_JUMP * (state.week - 1)
+      if (entry.type === 'S1') {
+        route(`w:S1:${entry.id}`, {
+          target: 'barbell',
+          id: entry.id,
+          field: 'S1',
+          value: w - S1_WEEKLY_JUMP * (state.week - 1),
+        })
       } else if (entry.type && hasMultipleSchemes(state.block, entry.id, entry.type)) {
         const reps = entry.sets[0]?.reps
         if (reps === undefined) continue
         const key = slotKeyFor(entry.type, reps)
-        if (accepted.has(`w:slot:${entry.id}:${key}`)) {
-          stored.slots = { ...(stored.slots ?? {}), [key]: w }
-        }
-      } else if (entry.type === 'S2' && accepted.has(`w:S2:${entry.id}`)) {
-        stored.s2 = w
-      } else if (entry.type === 'MAINT' && accepted.has(`w:MAINT:${entry.id}`)) {
-        stored.maint = w
+        route(`w:slot:${entry.id}:${key}`, {
+          target: 'barbell',
+          id: entry.id,
+          field: 'slot',
+          slotKey: key,
+          value: w,
+        })
+      } else if (entry.type === 'S2') {
+        route(`w:S2:${entry.id}`, { target: 'barbell', id: entry.id, field: 'S2', value: w })
+      } else if (entry.type === 'MAINT') {
+        route(`w:MAINT:${entry.id}`, { target: 'barbell', id: entry.id, field: 'MAINT', value: w })
       }
     } else if (entry.kind === 'hold') {
       const st = next.holds[entry.id]
@@ -700,8 +865,14 @@ export function completeDay(
         // next clean session instead of being lost.
         st.cleanStreak += 1
         if (st.cleanStreak >= HOLD_CLEAN_SESSIONS_REQUIRED && accepted.has(`hold:${entry.id}`)) {
-          st.topSeconds += HOLD_PROGRESS_INCREMENT
+          // The streak is spent whether the +5s lands now or later; leaving it
+          // banked would re-earn the same bump on the next clean session.
           st.cleanStreak = 0
+          route(`hold:${entry.id}`, {
+            target: 'hold',
+            id: entry.id,
+            topSeconds: st.topSeconds + HOLD_PROGRESS_INCREMENT,
+          })
         }
       } else {
         st.cleanStreak = 0
@@ -729,13 +900,22 @@ export function completeDay(
   next.month = pos.month
   next.week = pos.week
   next.dayIx = pos.dayIx
+  next.seq = (state.seq ?? 0) + 1
   if (pos.monthRolled) {
     // Monthly reset (§3.1): next month Week 1 = prev Week 1 + 5 — per-lift, if accepted.
     for (const lift of s1LiftsOf(next.block)) {
-      const w = next.barbell[lift]
-      if (w?.s1Base && w.s1Base > 0 && accepted.has(`s1:${lift}`)) w.s1Base += S1_MONTHLY_JUMP
+      // Read after this session's immediate changes: saving a heavier Week-4
+      // base and then rolling the month should compound, as it always has.
+      const base = next.barbell[lift]?.s1Base
+      if (base && base > 0) {
+        route(`s1:${lift}`, { target: 'barbell', id: lift, field: 'S1', value: base + S1_MONTHLY_JUMP })
+      }
     }
   }
+
+  // Anything scheduled for the day just reached lands before its prescription
+  // is read, so the new numbers are what you see when you open the session.
+  next.pending = releaseDue(next)
   return next
 }
 

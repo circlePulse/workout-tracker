@@ -976,14 +976,73 @@ input.invalid {
 }
 
 .proposalrow {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
   padding: 9px 0;
   border-top: 1px solid var(--line-dim);
   font-size: 13px;
   line-height: 1.4;
+}
+
+.proposalrow > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   cursor: pointer;
+}
+
+/* Indented to the checkbox's text, so the schedule reads as part of the row. */
+.proposalwhen {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 7px 0 1px 27px;
+}
+
+.proposalwhen select {
+  font-size: 12px;
+  padding: 4px 6px;
+}
+
+.whenlabel {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.whendue {
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.proposalrow.queued {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.pendingrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-dim);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pendingrow:first-of-type {
+  border-top: none;
+}
+
+.pendingrow .cardactions {
+  margin: 0;
 }
 
 .proposalrow:first-of-type {

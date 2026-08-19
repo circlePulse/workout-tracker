@@ -96,6 +96,51 @@ export interface SessionDraft {
   singles?: number
 }
 
+// ---------- scheduled changes ----------
+
+/**
+ * When an accepted suggestion takes effect. The program has no calendar, so
+ * every option is expressed in program positions: a "week" is one pass through
+ * DAY_SEQUENCE, a "month" is four of those.
+ */
+export type ChangeSchedule =
+  | 'now'
+  | 'next-week'
+  | 'next-month'
+  | 'same-day-next-week'
+  | 'same-day-next-month'
+
+/**
+ * The write a scheduled change performs when it comes due. Values are absolute
+ * and resolved at the moment you accept, so what the suggestion said is what
+ * eventually lands — a later session can't quietly move the target.
+ */
+export type ChangeEffect =
+  | { target: 'accessory'; id: string; weight?: number; topReps?: number }
+  | { target: 'barbell'; id: string; field: 'S1' | 'S2' | 'MAINT'; value: number }
+  | { target: 'barbell'; id: string; field: 'slot'; slotKey: string; value: number }
+  | { target: 'hold'; id: string; topSeconds: number }
+
+/**
+ * Which suggestions were accepted, and when each takes effect. A plain array of
+ * ids means "all of them, now" — the shape this took before changes could be
+ * scheduled, and what the engine tests still pass.
+ */
+export type Acceptance = string[] | Record<string, ChangeSchedule>
+
+export interface PendingChange {
+  /** The proposal's id; accepting the same suggestion again replaces this one. */
+  id: string
+  /** The suggestion exactly as it read when accepted. */
+  label: string
+  schedule: ChangeSchedule
+  /** Program position it becomes active at. */
+  due: { block: BlockId; month: number; week: number; dayIx: number }
+  /** Completed-session count it becomes active at; survives a manual jump. */
+  dueSeq: number
+  effect: ChangeEffect
+}
+
 export interface ProgramState {
   block: BlockId
   month: number // 1-4
@@ -108,6 +153,10 @@ export interface ProgramState {
   fppLog: { ts: number }[] // singles mode
   fppLadderLog: FppLadderEntry[] // ladder mode
   draft?: SessionDraft | null
+  /** Accepted suggestions waiting for the position they were scheduled for. */
+  pending?: PendingChange[]
+  /** Sessions completed. Orders scheduled changes; no program rule reads it. */
+  seq?: number
   history: SessionLog[]
 }
 

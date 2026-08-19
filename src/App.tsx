@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { completeDay } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
-import type { LoggedExercise } from './engine/types'
+import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
@@ -46,9 +46,9 @@ export default function App() {
 
   if (!state) return <SetupView onDone={setState} />
 
-  const handleComplete = (logged: LoggedExercise[], acceptedIds: string[]) => {
+  const handleComplete = (logged: LoggedExercise[], accepted: Acceptance) => {
     // completeDay clears the draft as part of logging the session.
-    setState(completeDay(state, logged, acceptedIds))
+    setState(completeDay(state, logged, accepted))
     window.scrollTo(0, 0)
   }
 
