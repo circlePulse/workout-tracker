@@ -5,6 +5,10 @@
   --text: #ffffff;
   --muted: #909090;
   --red: #ff1a1a;
+  /* Text and ticks drawn on top of the accent. White stops holding below about
+     3:1, so the brighter accents swap it for near-black — see theme.ts. */
+  --on-accent: #ffffff;
+  --tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3'%3E%3Cpath d='M4 12.5 L9.5 18 L20 6'/%3E%3C/svg%3E");
   --head: 'Oswald', sans-serif;
   --cond: 'Barlow Condensed', sans-serif;
   --body: 'Barlow', sans-serif;
@@ -54,7 +58,7 @@ button {
 button.primary {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--on-accent);
   font-family: var(--head);
   font-weight: 600;
   text-transform: uppercase;
@@ -140,9 +144,7 @@ input[type='checkbox'] {
    Same path as CheckIcon, inlined here because a pseudo-element can't hold
    markup. White is fixed rather than currentColor — it is always on red. */
 input[type='checkbox']:checked {
-  background: var(--red)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3'%3E%3Cpath d='M4 12.5 L9.5 18 L20 6'/%3E%3C/svg%3E")
-    center / 13px 13px no-repeat;
+  background: var(--red) var(--tick) center / 13px 13px no-repeat;
   border-color: var(--red);
   transition: opacity 180ms ease;
 }
@@ -663,7 +665,7 @@ input[type='checkbox']:checked {
 .fpprungs .rung.on {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 /* Stacked is the default. Every row in a card switches to a single line at the
@@ -755,7 +757,7 @@ input[type='checkbox']:checked {
   gap: 10px;
   flex-wrap: wrap;
   background: var(--red);
-  color: #fff;
+  color: var(--on-accent);
   padding: 9px 12px;
   margin: -12px -12px 12px;
   font-size: 12px;
@@ -763,8 +765,8 @@ input[type='checkbox']:checked {
 }
 
 .testbanner button {
-  border-color: #fff;
-  color: #fff;
+  border-color: var(--on-accent);
+  color: var(--on-accent);
   background: transparent;
   font-size: 10px;
   letter-spacing: 1.5px;
@@ -780,7 +782,7 @@ input[type='checkbox']:checked {
   padding: 11px;
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--on-accent);
   font-family: var(--head);
   font-weight: 600;
   font-size: 13px;
@@ -1115,6 +1117,60 @@ button .icon {
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+/* Three tiles rather than a dropdown: the choice is the colour, so the colour
+   has to be the thing you pick. The small square inside each swatch is the
+   text colour that accent uses, which is the part that isn't obvious. */
+.accentpicker {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin-top: 12px;
+}
+
+.accentopt {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  text-align: left;
+  padding: 11px;
+  border-color: var(--line-dim);
+}
+
+.accentopt.on {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.accentopt .note {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.accentswatch {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 100%;
+  height: 34px;
+  padding: 4px;
+  margin-bottom: 3px;
+}
+
+/* The on-accent colour, shown on the accent — which is exactly the pairing
+   being judged. */
+.accentswatch span {
+  width: 10px;
+  height: 10px;
+}
+
+.accentname {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
 }
 
 .pendingrow {

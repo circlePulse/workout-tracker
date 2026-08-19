@@ -56,6 +56,7 @@ export function defaultState(block: BlockId): ProgramState {
     draft: null,
     pending: [],
     seq: 0,
+    accent: 'signal',
     history: [],
   }
 }
@@ -73,6 +74,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
     // Programs saved before scheduling existed get a counter that matches the
     // sessions they have already logged, so a change scheduled now lands right.
     seq: raw.seq ?? raw.history?.length ?? 0,
+    accent: raw.accent ?? 'signal',
     history: raw.history ?? [],
   }
 }

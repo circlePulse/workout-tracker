@@ -1,6 +1,8 @@
 export type BlockId = 'A' | 'B'
 export type DayLabel = 'TUE' | 'THU' | 'FRI' | 'SAT' | 'SUN'
 export type SetType = 'S1' | 'S2' | 'MAINT'
+/** Accent colour, chosen in Settings. Rides with the program so it syncs. */
+export type AccentId = 'signal' | 'safety' | 'amber'
 
 // ---------- static program definition ----------
 
@@ -159,6 +161,8 @@ export interface ProgramState {
   pending?: PendingChange[]
   /** Sessions completed. Orders scheduled changes; no program rule reads it. */
   seq?: number
+  /** Chosen accent. Cosmetic — no program rule reads it. */
+  accent?: AccentId
   history: SessionLog[]
 }
 

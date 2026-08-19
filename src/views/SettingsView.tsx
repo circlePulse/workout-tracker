@@ -15,6 +15,7 @@ import { useFormFields } from '../components/useFormFields'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
+import { ACCENTS } from '../theme'
 
 
 export default function SettingsView({
@@ -239,6 +240,32 @@ export default function SettingsView({
         >
           Update timed holds
         </button>
+      </div>
+
+      <div className="card">
+        <h3>Accent</h3>
+        <div className="note">
+          Applies everywhere the app uses colour, and follows you to your other devices.
+        </div>
+        <div className="accentpicker">
+          {ACCENTS.map((a) => {
+            const on = (state.accent ?? 'signal') === a.id
+            return (
+              <button
+                key={a.id}
+                className={`accentopt${on ? ' on' : ''}`}
+                aria-pressed={on}
+                onClick={() => patch((s) => (s.accent = a.id))}
+              >
+                <span className="accentswatch" style={{ background: a.hex }}>
+                  <span style={{ background: a.onAccent }} />
+                </span>
+                <span className="accentname">{a.name}</span>
+                <span className="note">{a.note}</span>
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {(state.pending ?? []).length > 0 && (

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { completeDay } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
+import { accentById, applyAccent } from './theme'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
@@ -33,6 +34,12 @@ export default function App() {
   } = useSyncedState()
   const [tab, setTab] = useState<Tab>('today')
 
+  // The accent rides with the program, so it arrives with the first sync and
+  // follows you between devices. Until then the stylesheet's own default holds.
+  const accent = state?.accent
+  useEffect(() => applyAccent(accent), [accent])
+  const mark = accentById(accent).mark
+
   if (!authed) return <LoginView onLogin={login} />
 
   if (status === 'loading' && !state) {
@@ -58,7 +65,7 @@ export default function App() {
 
       <nav className="tabs">
         <span className="brand">
-          <img src="/icon-512.png" alt="" />
+          <img src={mark} alt="" />
           Workout Tracker
         </span>
         <button className={tab === 'today' ? 'active' : ''} onClick={() => setTab('today')}>
@@ -79,7 +86,7 @@ export default function App() {
           costs no height. Desktop carries the full lockup in the nav instead. */}
       <div className="topbar">
         <div className="brandmobile">
-          <img src="/icon-512.png" alt="Workout Tracker" />
+          <img src={mark} alt="Workout Tracker" />
         </div>
         {!testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />}
       </div>
