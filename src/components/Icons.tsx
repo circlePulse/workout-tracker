@@ -46,11 +46,14 @@ export function CheckIcon({ size = 13 }: { size?: number }) {
 }
 
 /**
- * Counterclockwise, the way undo and restore always turn. The head is an open
- * right angle rather than a filled triangle, so it is built from the same
- * strokes as everything else here.
+ * Counterclockwise, the way undo and restore always turn: a ring left open at
+ * the upper left with a wide chevron overshooting past it.
+ *
+ * The head has to be big and it has to sit outside the ring. A small head, or
+ * one tucked inside the opening, merges with the curve at this size and the
+ * whole thing reads as a spiral rather than an arrow.
  */
-export function RestoreIcon({ size = 15 }: { size?: number }) {
+export function RestoreIcon({ size = 16 }: { size?: number }) {
   return (
     <svg
       className="icon"
@@ -59,19 +62,13 @@ export function RestoreIcon({ size = 15 }: { size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={2.2}
+      strokeWidth={2}
       aria-hidden="true"
       focusable="false"
     >
-      {/* Nearly closed, opening at the top left where the head sits. */}
-      <path d="M4.6 14.6 A8 8 0 1 0 6.6 6.6" />
-      {/*
-        A square bracket rather than a diagonal chevron. Rasterised at the size
-        this actually renders, a chevron's diagonals blur into the ring and the
-        whole thing reads as a spiral; two axis-aligned strokes stay crisp and
-        keep it reading as an arrow.
-      */}
-      <path d="M3 4.5 L3 10.5 L9 10.5" />
+      {/* Tail at nine o'clock, sweeping the long way round to the head. */}
+      <path d="M3.3 14.2 A8.7 8.7 0 1 0 9.4 5.9" />
+      <path d="M11.4 1.5 L6.4 6.5 L11.4 11.5" />
     </svg>
   )
 }
