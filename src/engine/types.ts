@@ -105,6 +105,8 @@ export interface SessionDraft {
  */
 export type ChangeSchedule =
   | 'now'
+  /** The next session, so today's workout is left exactly as it is. */
+  | 'next-session'
   | 'next-week'
   | 'next-month'
   | 'same-day-next-week'

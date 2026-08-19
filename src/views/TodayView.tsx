@@ -9,6 +9,7 @@ import {
 } from '../engine/engine'
 import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
+import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
 import type {
   Acceptance,
@@ -103,11 +104,13 @@ export default function TodayView({
   state,
   onComplete,
   onDraftChange,
+  onStateChange,
   fpp,
 }: {
   state: ProgramState
   onComplete: (logged: LoggedExercise[], accepted: Acceptance) => void
   onDraftChange: (draft: SessionDraft) => void
+  onStateChange: (s: ProgramState) => void
   fpp: {
     onGraduate: () => void
     onRetest: (max: number) => void
@@ -206,6 +209,7 @@ export default function TodayView({
   const totalSets = draft.reduce((n, ex) => n + ex.sets.length, 0)
 
   const [confirming, setConfirming] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
   const [when, setWhen] = useState<Record<string, ChangeSchedule>>({})
   const proposals = useMemo(() => proposeChanges(state, [...draft, ...fppEntry()]), [state, draft, rungs])
@@ -266,6 +270,14 @@ export default function TodayView({
               <span className="badge push">Push reps</span>
             )}
             {ex.rpe && <span className="rpe">RPE {ex.rpe}</span>}
+            <button
+              className="editbtn"
+              title={`Change what ${ex.name} suggests later`}
+              aria-label={`Change what ${ex.name} suggests later`}
+              onClick={() => setEditing(`${ex.id}-${exIx}`)}
+            >
+              ✎
+            </button>
           </div>
           {ex.flags.filter((f) => f !== 'Push reps today' && f !== 'Maintenance').length > 0 && (
             <div className="flags">
@@ -353,6 +365,20 @@ export default function TodayView({
           Complete {DAY_NAMES[rx.dayLabel]} ({doneCount}/{totalSets} sets)
         </button>
       </div>
+
+      {editing &&
+        (() => {
+          const ix = rx.exercises.findIndex((e, i) => `${e.id}-${i}` === editing)
+          if (ix < 0) return null
+          return (
+            <EditExerciseDialog
+              state={state}
+              ex={rx.exercises[ix]}
+              onChange={onStateChange}
+              onClose={() => setEditing(null)}
+            />
+          )
+        })()}
 
       {confirming && (
         <div className="overlay" onClick={() => setConfirming(false)}>

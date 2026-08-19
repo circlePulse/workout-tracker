@@ -1014,7 +1014,7 @@ input.invalid {
 
 .whendue {
   font-size: 12px;
-  color: var(--accent);
+  color: var(--red);
 }
 
 .proposalrow.queued {
@@ -1022,6 +1022,75 @@ input.invalid {
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
+  color: var(--muted);
+}
+
+/* Sits at the hard right of the title row, level with the badge and RPE. Kept
+   quiet until hovered so it never competes with the exercise name. */
+.editbtn {
+  flex: none;
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  font-size: 14px;
+  line-height: 1;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.editbtn:hover,
+.editbtn:focus-visible {
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* No hover on a phone, so the icon stays as it is — but the tap area grows to
+   something a thumb can actually hit without nudging the row taller. */
+@media (pointer: coarse) {
+  .editbtn {
+    width: 36px;
+    height: 36px;
+    margin: -5px -5px -5px 0;
+  }
+}
+
+.card.done .editbtn {
+  opacity: 0.45;
+}
+
+.editfield {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-dim);
+  font-size: 13px;
+}
+
+.editfield:first-of-type {
+  border-top: none;
+}
+
+.editlabel .note {
+  margin-top: 3px;
+}
+
+.editfield input[type='number'] {
+  flex: none;
+  width: 88px;
+  text-align: center;
+}
+
+/* What is about to be queued, in the same words the Settings list will use. */
+.sheetpreview {
+  margin-top: 12px;
+  padding: 9px 11px;
+  border-left: 2px solid var(--red);
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 12px;
+  line-height: 1.5;
   color: var(--muted);
 }
 

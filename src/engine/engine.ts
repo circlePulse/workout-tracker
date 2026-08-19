@@ -451,6 +451,16 @@ export const SCHEDULE_OPTIONS: { value: ChangeSchedule; label: string }[] = [
   { value: 'same-day-next-month', label: 'Next month, same day' },
 ]
 
+/**
+ * The same options for an edit made mid-session. "Immediately" is replaced by
+ * "next session": the point of editing from a card is to change what the
+ * program suggests later without touching the workout in front of you.
+ */
+export const FUTURE_SCHEDULE_OPTIONS: { value: ChangeSchedule; label: string }[] = [
+  { value: 'next-session', label: 'Next session' },
+  ...SCHEDULE_OPTIONS.slice(1),
+]
+
 const WEEK_DAYS = DAY_SEQUENCE.length
 const MONTH_DAYS = WEEK_DAYS * 4
 // Two blocks' worth of days: far enough that the search below always settles.
@@ -471,7 +481,13 @@ export function resolveSchedule(
   // A week is one pass through DAY_SEQUENCE and a month is four of those, so
   // "same day" is a fixed stride; the boundary options search for the day.
   const stride =
-    schedule === 'same-day-next-week' ? WEEK_DAYS : schedule === 'same-day-next-month' ? MONTH_DAYS : null
+    schedule === 'next-session'
+      ? 1
+      : schedule === 'same-day-next-week'
+        ? WEEK_DAYS
+        : schedule === 'same-day-next-month'
+          ? MONTH_DAYS
+          : null
 
   let p: Position = pos(from)
   let steps = 0
@@ -534,6 +550,52 @@ function releaseDue(state: ProgramState): PendingChange[] {
     else waiting.push(change)
   }
   return waiting
+}
+
+/**
+ * Which stored weight a slot on today's card reads from. Mirrors the branching
+ * completeDay uses, so an edit made from a card writes exactly the field the
+ * program will look at when that slot next comes round.
+ */
+export function weightFieldForSlot(
+  block: BlockId,
+  exercise: string,
+  type: SetType,
+  reps: number | undefined,
+): WeightField {
+  if (type === 'S1') return { exercise, type: 'S1', label: 'S1 base' }
+  if (reps !== undefined && hasMultipleSchemes(block, exercise, type)) {
+    return { exercise, type, reps, slotKey: slotKeyFor(type, reps), label: `${type} ×${reps}` }
+  }
+  return { exercise, type, label: type === 'S2' ? 'S2' : 'Maintenance' }
+}
+
+/**
+ * Queues a change the user wrote themselves rather than one the program
+ * suggested. Shares the proposal id space on purpose: a suggestion for the
+ * same field supersedes a manual edit and vice versa, so the most recent
+ * decision is the one that lands.
+ */
+export function scheduleChange(
+  state: ProgramState,
+  change: { id: string; label: string; effect: ChangeEffect; schedule: ChangeSchedule },
+): ProgramState {
+  const next = structuredClone(state)
+  next.pending = (next.pending ?? []).filter((c) => c.id !== change.id)
+  if (change.schedule === 'now') {
+    applyEffect(next, change.effect)
+    return next
+  }
+  const { steps, due } = resolveSchedule(state, change.schedule)
+  next.pending.push({
+    id: change.id,
+    label: change.label,
+    schedule: change.schedule,
+    due,
+    dueSeq: (state.seq ?? 0) + steps,
+    effect: change.effect,
+  })
+  return next
 }
 
 /** Drops a scheduled change without applying it. */

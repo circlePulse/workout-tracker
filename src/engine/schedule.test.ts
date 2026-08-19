@@ -8,7 +8,9 @@ import {
   getPrescription,
   proposeChanges,
   resolveSchedule,
+  scheduleChange,
 } from './engine'
+import { fieldsFor } from '../views/EditExerciseDialog'
 import { DAY_SEQUENCE } from './program'
 import type { LoggedExercise, ProgramState } from './types'
 
@@ -174,5 +176,74 @@ describe('scheduled changes', () => {
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-week' })
     const due = s.pending![0].dueSeq
     expect(due).toBe(s.seq! + 4) // 5 sessions from acceptance, 1 already logged
+  })
+})
+
+describe('editing a movement from its card', () => {
+  it('leaves today alone and lands on the next session', () => {
+    const s = pushDay()
+    const before = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
+    const edited = scheduleChange(s, {
+      id: 'w:lateral-raises',
+      label: 'Lateral Raises: working weight 15 → 20',
+      effect: { target: 'accessory', id: 'lateral-raises', weight: 20 },
+      schedule: 'next-session',
+    })
+    // Today is untouched: same weight on the card, nothing applied yet.
+    const after = getPrescription(edited).exercises.find((e) => e.id === 'lateral-raises')!
+    expect(after.sets[0].weight).toBe(before.sets[0].weight)
+    expect(edited.accessories['lateral-raises'].weight).toBe(15)
+    expect(edited.pending).toHaveLength(1)
+
+    const next = completeDay(edited, asPrescribed(edited), [])
+    expect(next.accessories['lateral-raises'].weight).toBe(20)
+    expect(next.pending).toHaveLength(0)
+  })
+
+  it('can be held back further than the next session', () => {
+    const s = scheduleChange(pushDay(), {
+      id: 'w:S2:OHP',
+      label: 'OHP: S2 weight 75 → 80',
+      effect: { target: 'barbell', id: 'OHP', field: 'S2', value: 80 },
+      schedule: 'next-month',
+    })
+    expect(s.pending![0].due).toMatchObject({ month: 2, week: 1, dayIx: 0 })
+    expect(s.barbell['OHP'].s2).toBeUndefined()
+  })
+
+  it('is replaced when the same field is edited again', () => {
+    let s = scheduleChange(pushDay(), {
+      id: 'push:lateral-raises',
+      label: 'Lateral Raises: top-set reps 12 → 14',
+      effect: { target: 'accessory', id: 'lateral-raises', topReps: 14 },
+      schedule: 'next-week',
+    })
+    s = scheduleChange(s, {
+      id: 'push:lateral-raises',
+      label: 'Lateral Raises: top-set reps 12 → 16',
+      effect: { target: 'accessory', id: 'lateral-raises', topReps: 16 },
+      schedule: 'next-week',
+    })
+    expect(s.pending).toHaveLength(1)
+    expect(s.pending![0].effect).toMatchObject({ topReps: 16 })
+  })
+
+  it('offers the fields that movement actually stores', () => {
+    const s = pushDay()
+    const of = (id: string) => {
+      const ex = getPrescription(s).exercises.find((e) => e.id === id)!
+      return fieldsFor(s, ex).map((f) => f.label)
+    }
+    expect(of('lateral-raises')).toEqual(['Working weight', 'Top-set reps'])
+    // Barbell reps come from the block table, so only the weight is editable.
+    expect(of('OHP')).toEqual(['S1 base'])
+  })
+
+  it('writes an S1 edit to the wave base the program reads', () => {
+    const s = pushDay()
+    const ex = getPrescription(s).exercises.find((e) => e.id === 'OHP' && e.type === 'S1')!
+    const [weight] = fieldsFor(s, ex)
+    expect(weight.id).toBe('w:S1:OHP')
+    expect(weight.effect(120)).toEqual({ target: 'barbell', id: 'OHP', field: 'S1', value: 120 })
   })
 })

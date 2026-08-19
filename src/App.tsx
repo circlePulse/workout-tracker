@@ -89,6 +89,7 @@ export default function App() {
           state={state}
           onComplete={handleComplete}
           onDraftChange={(draft) => setState({ ...state, draft })}
+          onStateChange={setState}
           fpp={{
             onGraduate: () => setState(graduateTo5RM(state)),
             onRetest: (max) => setState(startLadder(state, max)),
