@@ -53,7 +53,7 @@ export function CheckIcon({ size = 13 }: { size?: number }) {
  * curve still heading downwards when it meets the chevron, and the head looks
  * knocked off its axis.
  */
-export function RestoreIcon({ size = 16 }: { size?: number }) {
+export function RestoreIcon({ size = 13 }: { size?: number }) {
   return (
     <svg
       className="icon"
