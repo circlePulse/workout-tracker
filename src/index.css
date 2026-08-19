@@ -135,17 +135,16 @@ input[type='checkbox'] {
   flex-shrink: 0;
 }
 
+/* The tick is drawn, not typed: ✓ isn't in Barlow, so it used to come from
+   whatever system font supplied it and looked different on every platform.
+   Same path as CheckIcon, inlined here because a pseudo-element can't hold
+   markup. White is fixed rather than currentColor — it is always on red. */
 input[type='checkbox']:checked {
-  background: var(--red);
+  background: var(--red)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3'%3E%3Cpath d='M4 12.5 L9.5 18 L20 6'/%3E%3C/svg%3E")
+    center / 13px 13px no-repeat;
   border-color: var(--red);
   transition: opacity 180ms ease;
-}
-
-input[type='checkbox']:checked::before {
-  content: '✓';
-  color: #fff;
-  font-size: 14px;
-  line-height: 1;
 }
 
 .header {
@@ -1025,6 +1024,20 @@ input.invalid {
   color: var(--muted);
 }
 
+/* Stroked icons: square ends and joins, so they read as drawn with the same
+   pen as the app's hairline borders rather than as softened glyphs. */
+.icon {
+  stroke-linecap: square;
+  stroke-linejoin: miter;
+  flex: none;
+}
+
+/* In a text button the icon needs nudging onto the baseline of the words. */
+button .icon {
+  vertical-align: -2px;
+  margin-left: 5px;
+}
+
 /* Sits at the hard right of the title row, level with the badge and RPE. Kept
    quiet until hovered so it never competes with the exercise name. */
 .editbtn {
@@ -1032,11 +1045,16 @@ input.invalid {
   padding: 0;
   width: 26px;
   height: 26px;
-  font-size: 14px;
-  line-height: 1;
+  display: inline-grid;
+  place-content: center;
   border: 1px solid transparent;
   background: none;
   color: var(--muted);
+}
+
+.editbtn .icon {
+  margin: 0;
+  vertical-align: 0;
 }
 
 .editbtn:hover,

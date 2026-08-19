@@ -11,6 +11,7 @@ import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
+import { CheckIcon, PencilIcon } from '../components/Icons'
 import type {
   Acceptance,
   ChangeSchedule,
@@ -276,7 +277,7 @@ export default function TodayView({
               aria-label={`Change what ${ex.name} suggests later`}
               onClick={() => setEditing(`${ex.id}-${exIx}`)}
             >
-              ✎
+              <PencilIcon />
             </button>
           </div>
           {ex.flags.filter((f) => f !== 'Push reps today' && f !== 'Maintenance').length > 0 && (
@@ -351,7 +352,13 @@ export default function TodayView({
           ))}
           <div className="cardactions">
             <button onClick={() => toggleAll(exIx, allDone)}>
-              {allDone ? 'Unmark all' : 'Mark all done ✓'}
+              {allDone ? (
+                'Unmark all'
+              ) : (
+                <>
+                  Mark all done <CheckIcon />
+                </>
+              )}
             </button>
           </div>
           {ex.note && <div className="note">{ex.note}</div>}
