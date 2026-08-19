@@ -21,12 +21,14 @@ export default function NumField({
   value,
   onChange,
   placeholder,
+  inputMode = 'decimal',
   invalid = false,
 }: {
   label?: string
   value: number | undefined
   onChange: (v: number | undefined) => void
   placeholder?: string
+  inputMode?: 'decimal' | 'numeric'
   /** Flagged by a submit check — the box turns red until it's edited. */
   invalid?: boolean
 }) {
@@ -51,7 +53,7 @@ export default function NumField({
   const input = (
     <input
       type="number"
-      inputMode="decimal"
+      inputMode={inputMode}
       className={invalid ? 'invalid' : undefined}
       value={text}
       placeholder={placeholder}

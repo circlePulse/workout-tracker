@@ -74,6 +74,12 @@ export default function SettingsView({
     onChange(next)
   }
 
+  // An empty box leaves the stored value where it is. Substituting a default
+  // per keystroke is what made these fields snap back while you were typing.
+  const keep = (v: number | undefined, fn: (s: ProgramState) => void) => {
+    if (v !== undefined) patch(fn)
+  }
+
   return (
     <>
       <div className="header">
@@ -250,7 +256,7 @@ export default function SettingsView({
           <div className="settingsrow">
             <span>Daily singles goal</span>
             <div className="fields">
-              <NumField label="Goal" value={state.fpp.goal} onChange={(v) => patch((s) => (s.fpp.goal = v ?? 5))} />
+              <NumField label="Goal" value={state.fpp.goal} onChange={(v) => keep(v, (s) => (s.fpp.goal = v!))} />
             </div>
           </div>
         ) : (
@@ -282,11 +288,11 @@ export default function SettingsView({
             <div className="settingsrow">
               <span>Position in table</span>
               <div className="fields">
-                <NumField label="Day" value={state.fpp.day} onChange={(v) => patch((s) => (s.fpp.day = v ?? 1))} />
+                <NumField label="Day" value={state.fpp.day} onChange={(v) => keep(v, (s) => (s.fpp.day = v!))} />
                 <NumField
                   label="Run began"
                   value={state.fpp.startDay}
-                  onChange={(v) => patch((s) => (s.fpp.startDay = v ?? 1))}
+                  onChange={(v) => keep(v, (s) => (s.fpp.startDay = v!))}
                 />
               </div>
             </div>

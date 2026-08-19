@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { getPrescription, peekNext, proposeChanges } from '../engine/engine'
 import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
+import NumField from '../components/NumField'
 import type {
   LoggedExercise,
   PrescribedExercise,
@@ -68,29 +69,24 @@ function sameAsSuggested(logged: LoggedExercise['sets'][number], suggested: Pres
   )
 }
 
-// Backfill fields the saved draft is missing from the current prescription,
-// so weights entered in Settings mid-day show up without clobbering edits.
-function mergeDraft(saved: LoggedExercise[], exercises: PrescribedExercise[]): LoggedExercise[] {
+/**
+ * Reconciles the saved draft with today's prescription.
+ *
+ * What you typed wins outright, blanks included. Falling back to the suggested
+ * number per field is what made these boxes feel like they enforced a minimum:
+ * clearing one put the suggestion straight back in, so deleting the last digit
+ * of a 12 you wanted to make a 9 bounced the 12 back at you. A blank box is a
+ * legitimate state while you type; it's resolved against the suggestion when
+ * the set is checked off (fillBlanks), not on every keystroke.
+ */
+export function mergeDraft(saved: LoggedExercise[], exercises: PrescribedExercise[]): LoggedExercise[] {
   const fresh = draftFrom(exercises)
   if (saved.length !== fresh.length) return fresh
   return fresh.map((ex, i) => {
     const savedEx = saved[i]
+    // A shape mismatch means the prescription moved on — start that one over.
     if (savedEx.id !== ex.id || savedEx.sets.length !== ex.sets.length) return ex
-    return {
-      ...ex,
-      sets: ex.sets.map((s, j) => {
-        const sv = savedEx.sets[j]
-        return {
-          ...s,
-          weight: sv.weight ?? s.weight,
-          reps: sv.reps ?? s.reps,
-          seconds: sv.seconds ?? s.seconds,
-          done: sv.done,
-          rpe: sv.rpe,
-          gripFatigue: sv.gripFatigue,
-        }
-      }),
-    }
+    return { ...ex, sets: savedEx.sets }
   })
 }
 
@@ -275,37 +271,29 @@ export default function TodayView({
           {draft[exIx]?.sets.map((set, setIx) => (
             <div className={`setrow${set.done ? ' done' : ''}`} key={setIx}>
               <span className="setlabel">S{setIx + 1}</span>
-              {set.seconds === undefined ? (
+              {/* The prescription decides which boxes a row has, not the draft:
+                  clearing a plank's seconds must not turn it into weight × reps. */}
+              {ex.kind !== 'hold' ? (
                 <>
-                  <input
-                    type="number"
-                    inputMode="decimal"
-                    value={set.weight ?? ''}
+                  <NumField
+                    value={set.weight}
                     placeholder="wt"
-                    onChange={(e) =>
-                      updateSet(exIx, setIx, { weight: e.target.value === '' ? undefined : Number(e.target.value) })
-                    }
+                    onChange={(v) => updateSet(exIx, setIx, { weight: v })}
                   />
                   <span className="unit">lb ×</span>
-                  <input
-                    type="number"
+                  <NumField
+                    value={set.reps}
                     inputMode="numeric"
-                    value={set.reps ?? ''}
-                    onChange={(e) =>
-                      updateSet(exIx, setIx, { reps: e.target.value === '' ? undefined : Number(e.target.value) })
-                    }
+                    onChange={(v) => updateSet(exIx, setIx, { reps: v })}
                   />
                   <span className="unit">reps</span>
                 </>
               ) : (
                 <>
-                  <input
-                    type="number"
+                  <NumField
+                    value={set.seconds}
                     inputMode="numeric"
-                    value={set.seconds ?? ''}
-                    onChange={(e) =>
-                      updateSet(exIx, setIx, { seconds: e.target.value === '' ? undefined : Number(e.target.value) })
-                    }
+                    onChange={(v) => updateSet(exIx, setIx, { seconds: v })}
                   />
                   <span className="unit">sec</span>
                   {ex.gripFatigueTaggable && !set.done && (
