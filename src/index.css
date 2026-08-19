@@ -347,9 +347,14 @@ input[type='checkbox']:checked {
   margin-left: auto;
   border-color: var(--line-dim);
   color: var(--muted);
-  padding: 2px 7px;
-  font-size: 13px;
-  line-height: 1.2;
+  padding: 3px 7px;
+  display: inline-grid;
+  place-content: center;
+}
+
+.resetset .icon {
+  margin: 0;
+  vertical-align: 0;
 }
 
 .setrow .setlabel {

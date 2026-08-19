@@ -11,7 +11,7 @@ import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
-import { CheckIcon, PencilIcon } from '../components/Icons'
+import { CheckIcon, PencilIcon, RestoreIcon } from '../components/Icons'
 import type {
   Acceptance,
   ChangeSchedule,
@@ -340,7 +340,7 @@ export default function TodayView({
                   title="Restore the suggested numbers"
                   onClick={() => resetSet(exIx, setIx)}
                 >
-                  ↺
+                  <RestoreIcon />
                 </button>
               )}
               <input
