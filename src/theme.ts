@@ -98,10 +98,11 @@ const PLAIN_CSS = `
 }
 body { background: #fff; color: #000; }
 
-/* A column rather than the full window width, because a set row read edge to
-   edge on a laptop is genuinely hard to follow. */
 #root {
-  max-width: 46em;
+  /* The app's box-sizing reset is in the stylesheet that just got switched
+     off, so padding would otherwise add to this rather than sit inside it. */
+  box-sizing: border-box;
+  max-width: 1140px;
   margin: 0 auto;
   padding: 1em;
 }
@@ -111,6 +112,36 @@ body { background: #fff; color: #000; }
   border: 1px solid #999;
   padding: 0.7em;
   margin-bottom: 0.7em;
+}
+
+/* The same grid the styled app uses, mirrored rather than approximated:
+   one column until there is room for 350px of card, then as many as fit.
+   align-items: start matters — without it every card in a row stretches to
+   the tallest one. */
+.cardgrid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.7em;
+  align-items: start;
+}
+
+.cardgrid .card { margin-bottom: 0; }
+
+@media (min-width: 900px) {
+  .cardgrid { grid-template-columns: repeat(auto-fill, minmax(22em, 1fr)); }
+
+  /* Settings cards differ wildly in height, and a grid row inflates to its
+     tallest card. Columns flow instead, so short cards don't strand space. */
+  .cardgrid.wide {
+    display: block;
+    columns: 2;
+    column-gap: 0.7em;
+  }
+
+  .cardgrid.wide .card {
+    margin-bottom: 0.7em;
+    break-inside: avoid;
+  }
 }
 
 /* These are all rows of small parts — a label, a badge, an input, a unit. As
@@ -135,6 +166,13 @@ body { background: #fff; color: #000; }
   align-items: center;
   gap: 0.45em;
 }
+
+/* A default number input is around twenty characters wide, so two of them plus
+   their units cannot share a card and every set row wraps down the middle.
+   These are the widths the styled app uses. */
+.setrow input[type='number'] { width: 4em; }
+.settingsrow input { width: 4.5em; }
+.editfield input[type='number'] { width: 5.5em; }
 
 /* Dialogs render last in the document, so left in flow they land below a very
    long page and finishing a day looks like the button did nothing. They sit on
