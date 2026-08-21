@@ -389,32 +389,6 @@ input[type='checkbox']:checked {
   margin-left: auto;
 }
 
-.gf {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  color: var(--muted);
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-.gf input[type='checkbox'] {
-  width: 16px;
-  height: 16px;
-  margin-left: 0;
-}
-
-.gf input[type='checkbox']:checked {
-  background: transparent;
-  border-color: var(--red);
-}
-
-.gf input[type='checkbox']:checked::before {
-  color: var(--red);
-  font-size: 11px;
-}
-
 .cardactions {
   margin-top: 10px;
   display: flex;

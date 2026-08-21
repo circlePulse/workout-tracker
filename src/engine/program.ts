@@ -220,6 +220,23 @@ export function accessoryDef(id: string): AccessoryDef | undefined {
   return ACCESSORIES.find((a) => a.id === id)
 }
 
+/**
+ * Hold state is kept per day, not per hold.
+ *
+ * Every hold runs on two days, and they don't arrive equally fresh: Thursday's
+ * carries come after heavy deadlifts, rows and four sets of deadhangs, while
+ * Saturday's follow flyes and calf raises. One shared target means the harder
+ * day either drags the easier one down or has to be forgiven by hand.
+ */
+export function holdKey(id: string, day: DayLabel): string {
+  return `${id}:${day}`
+}
+
+/** The days a hold runs, in sequence order. */
+export function holdDays(id: string): DayLabel[] {
+  return DAY_SEQUENCE.filter((d) => ISOLATION_SCHEDULE[d].includes(id))
+}
+
 export function holdDef(id: string): HoldDef | undefined {
   return HOLDS.find((h) => h.id === id)
 }

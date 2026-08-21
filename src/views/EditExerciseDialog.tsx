@@ -61,17 +61,20 @@ export function fieldsFor(state: ProgramState, ex: PrescribedExercise): Field[] 
 
   if (ex.kind === 'hold') {
     const def = holdDef(ex.id)
-    const st = state.holds[ex.id]
-    if (!def || !st) return []
+    // Holds keep a target per day, and the card is showing one day's.
+    const key = ex.stateKey
+    const st = key ? state.holds[key] : undefined
+    if (!def || !key || !st) return []
+    const day = key.split(':')[1]
     return [
       {
         key: 'seconds',
-        label: 'Top-set seconds',
-        hint: 'Later sets drop 5s each, as always.',
+        label: `Top-set seconds (${day})`,
+        hint: `Later sets drop 5s each. ${def.name} on other days keeps its own target.`,
         current: st.topSeconds,
-        id: `hold:${ex.id}`,
-        effect: (topSeconds) => ({ target: 'hold', id: ex.id, topSeconds }),
-        describe: (v) => `${def.name}: top set ${st.topSeconds}s → ${v}s`,
+        id: `hold:${key}`,
+        effect: (topSeconds) => ({ target: 'hold', id: key, topSeconds }),
+        describe: (v) => `${def.name} on ${day}: top set ${st.topSeconds}s → ${v}s`,
       },
     ]
   }

@@ -1,4 +1,5 @@
 import { completeDay, defaultState, getPrescription, logFppSingle } from './engine'
+import { holdDays, holdKey } from './program'
 import type { LoggedExercise, ProgramState } from './types'
 
 // Sample data for trying the app out. Rather than hand-writing session logs,
@@ -50,9 +51,17 @@ export function generateTestState(weeks = 6, now = Date.now()): ProgramState {
   })) {
     state.accessories[id].weight = weight
   }
-  state.holds.deadhangs.topSeconds = 40
-  state.holds.plank.topSeconds = 60
-  state.holds.carries.topSeconds = 45
+  // Per day, and deliberately uneven: Thursday's carries come after heavy
+  // deadlifts and four sets of deadhangs, so they sit lower than Saturday's.
+  for (const [id, secs] of [
+    ['deadhangs', 40],
+    ['plank', 60],
+    ['carries', 45],
+  ] as const) {
+    for (const day of holdDays(id)) state.holds[holdKey(id, day)].topSeconds = secs
+  }
+  state.holds[holdKey('carries', 'THU')].topSeconds = 35
+  state.holds[holdKey('deadhangs', 'THU')].topSeconds = 30
 
   let ts = now - weeks * 7 * DAY_MS
   for (let session = 0; session < weeks * 5; session++) {

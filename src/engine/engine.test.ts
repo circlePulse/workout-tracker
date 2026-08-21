@@ -17,7 +17,7 @@ import {
   s1TargetRpe,
   s1Weight,
 } from './engine'
-import { DAY_SEQUENCE, accessoryDef } from './program'
+import { DAY_SEQUENCE, HOLDS, accessoryDef, holdDays, holdKey } from './program'
 import { startLadder } from './fpp'
 import type { LoggedExercise, ProgramState } from './types'
 
@@ -174,28 +174,65 @@ describe('double progression (§4.2)', () => {
   })
 })
 
+describe('migrating a program saved before holds were per-day', () => {
+  it('seeds every day of a hold from the one target it used to have', () => {
+    // The old shape: one entry per hold, keyed by id alone.
+    const old = { ...defaultState('A'), holds: { carries: { topSeconds: 45, cleanStreak: 1 } } }
+    const s = normalizeState(old as never)
+    expect(s.holds['carries:THU']).toEqual({ topSeconds: 45, cleanStreak: 1 })
+    expect(s.holds['carries:SAT']).toEqual({ topSeconds: 45, cleanStreak: 1 })
+  })
+
+  it('gives the days separate objects, so editing one leaves the other alone', () => {
+    const old = { ...defaultState('A'), holds: { plank: { topSeconds: 60, cleanStreak: 0 } } }
+    const s = normalizeState(old as never)
+    s.holds['plank:THU'].topSeconds = 20
+    expect(s.holds['plank:SUN'].topSeconds).toBe(60)
+  })
+
+  it('fills in a hold the saved program never had at all', () => {
+    const s = normalizeState({ ...defaultState('A'), holds: {} } as never)
+    for (const h of HOLDS) {
+      for (const day of holdDays(h.id)) {
+        expect(s.holds[holdKey(h.id, day)], `${h.id} ${day}`).toBeDefined()
+      }
+    }
+  })
+
+  it('leaves an already-migrated program untouched', () => {
+    const s = defaultState('A')
+    s.holds['carries:THU'].topSeconds = 20
+    expect(normalizeState(s).holds['carries:THU'].topSeconds).toBe(20)
+  })
+})
+
 describe('timed holds (§4.3)', () => {
   it('descends 5s per set', () => {
     expect(holdSetSeconds(30, 4)).toEqual([30, 25, 20, 15])
   })
 
-  it('adds 5s to every set after 2 clean sessions', () => {
+  it('adds 5s after 2 clean sessions on the same day', () => {
     let s = defaultState('A')
-    s.holds['plank'].topSeconds = 30
-    // Plank appears THU and SUN
-    s = completeDay(s, asPrescribed(s)) // TUE
-    s = completeDay(s, asPrescribed(s)) // THU (clean 1)
-    expect(s.holds['plank'].cleanStreak).toBe(1)
-    s = completeDay(s, asPrescribed(s)) // FRI
-    s = completeDay(s, asPrescribed(s)) // SAT
-    s = completeDay(s, asPrescribed(s)) // SUN (clean 2 → +5s)
-    expect(s.holds['plank'].topSeconds).toBe(35)
-    expect(s.holds['plank'].cleanStreak).toBe(0)
+    s.holds['plank:SUN'].topSeconds = 30
+    // Plank runs THU and SUN; only SUN is logged clean here.
+    for (let week = 0; week < 2; week++) {
+      for (const _ of DAY_SEQUENCE) s = completeDay(s, asPrescribed(s))
+    }
+    expect(s.holds['plank:SUN'].topSeconds).toBe(35)
+    expect(s.holds['plank:SUN'].cleanStreak).toBe(0)
   })
 
-  it('a dropped set breaks the streak', () => {
+  it("keeps each day's streak to itself", () => {
     let s = defaultState('A')
-    s.holds['plank'].cleanStreak = 1
+    s = completeDay(s, asPrescribed(s)) // TUE
+    s = completeDay(s, asPrescribed(s)) // THU — plank clean
+    expect(s.holds['plank:THU'].cleanStreak).toBe(1)
+    expect(s.holds['plank:SUN'].cleanStreak).toBe(0) // untouched
+  })
+
+  it("a dropped set breaks that day's streak", () => {
+    let s = defaultState('A')
+    s.holds['plank:THU'].cleanStreak = 1
     s = completeDay(s, asPrescribed(s)) // TUE
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank'
@@ -203,7 +240,7 @@ describe('timed holds (§4.3)', () => {
         : e,
     )
     s = completeDay(s, logged) // THU with a miss
-    expect(s.holds['plank'].cleanStreak).toBe(0)
+    expect(s.holds['plank:THU'].cleanStreak).toBe(0)
   })
 
   it('a set held short of its target breaks the streak, even ticked off', () => {
@@ -211,18 +248,17 @@ describe('timed holds (§4.3)', () => {
     // prescribed, so the number in the box is the claim. Reading only the tick
     // let an 8-second plank bank a clean session toward +5s.
     let s = defaultState('A')
-    s.holds['plank'].topSeconds = 30
+    s.holds['plank:THU'].topSeconds = 30
     s = completeDay(s, asPrescribed(s)) // TUE
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank' ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 8 })) } : e,
     )
     s = completeDay(s, logged) // THU, plank held 8s against 30·25·20·15
-    expect(s.holds['plank'].cleanStreak).toBe(0)
+    expect(s.holds['plank:THU'].cleanStreak).toBe(0)
   })
 
   it('counts a set held past its target', () => {
     let s = defaultState('A')
-    s.holds['plank'].topSeconds = 30
     s = completeDay(s, asPrescribed(s)) // TUE
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank'
@@ -230,12 +266,11 @@ describe('timed holds (§4.3)', () => {
         : e,
     )
     s = completeDay(s, logged)
-    expect(s.holds['plank'].cleanStreak).toBe(1)
+    expect(s.holds['plank:THU'].cleanStreak).toBe(1)
   })
 
   it('breaks the streak when only the last, shortest set comes up short', () => {
     let s = defaultState('A')
-    s.holds['plank'].topSeconds = 30
     s = completeDay(s, asPrescribed(s)) // TUE
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank'
@@ -243,61 +278,44 @@ describe('timed holds (§4.3)', () => {
         : e,
     )
     s = completeDay(s, logged) // 30·25·20·11 against 30·25·20·15
-    expect(s.holds['plank'].cleanStreak).toBe(0)
+    expect(s.holds['plank:THU'].cleanStreak).toBe(0)
   })
 
-  it('forgives a short carry tagged for grip fatigue on Thursday', () => {
-    // Grip is the limiting factor on Thursday by design, so a carry that comes
-    // up short for that reason must stay exempt now that length is checked.
+  it('lets a hard day sit lower than an easy one without dragging it down', () => {
+    // Thursday carries come after heavy deadlifts and four sets of deadhangs;
+    // Saturday's follow flyes and calf raises. This is the whole point of
+    // per-day targets — Thursday used to need forgiving by hand or it would
+    // have frozen the shared carry target forever.
     let s = defaultState('A')
-    s.holds['carries'].cleanStreak = 1
+    s.holds['carries:THU'].topSeconds = 20
+    s.holds['carries:SAT'].topSeconds = 45
+    const thu = getPrescription({ ...s, dayIx: 1 }).exercises.find((e) => e.id === 'carries')!
+    const sat = getPrescription({ ...s, dayIx: 3 }).exercises.find((e) => e.id === 'carries')!
+    expect(thu.sets.map((x) => x.seconds)).toEqual([20, 15, 10, 5])
+    expect(sat.sets.map((x) => x.seconds)).toEqual([45, 40, 35, 30])
+
+    // Falling short on Thursday leaves Saturday's streak alone.
+    s.holds['carries:SAT'].cleanStreak = 1
+    let t = completeDay(s, asPrescribed(s)) // TUE
+    const short = asPrescribed(t).map((e) =>
+      e.id === 'carries' ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 2 })) } : e,
+    )
+    t = completeDay(t, short) // THU, carries nowhere near
+    expect(t.holds['carries:THU'].cleanStreak).toBe(0)
+    expect(t.holds['carries:SAT'].cleanStreak).toBe(1)
+  })
+
+  it('a short set is a short set, with no way to excuse it', () => {
+    // The grip-fatigue tag is gone; an old session carrying one is ignored.
+    let s = defaultState('A')
     s = completeDay(s, asPrescribed(s)) // TUE
     const logged = asPrescribed(s).map((e) =>
       e.id === 'carries'
         ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 5, gripFatigue: true })) }
         : e,
     )
-    s = completeDay(s, logged, []) // THU: short, but tagged
-    expect(s.holds['carries'].topSeconds).toBe(30) // declined, so unchanged
-    expect(s.holds['carries'].cleanStreak).toBeGreaterThan(0)
-  })
-
-  it('THU grip-fatigue miss on carries does not break the streak', () => {
-    let s = defaultState('A')
-    s.holds['carries'].cleanStreak = 1
-    s = completeDay(s, asPrescribed(s)) // TUE
-    const logged = asPrescribed(s).map((e) =>
-      e.id === 'carries'
-        ? {
-            ...e,
-            sets: e.sets.map((set, i) =>
-              i === 3 ? { ...set, done: false, gripFatigue: true } : set,
-            ),
-          }
-        : e,
-    )
-    s = completeDay(s, logged) // THU: tagged miss counts as clean → streak 2 → +5s
-    expect(s.holds['carries'].topSeconds).toBe(35)
-    expect(s.holds['carries'].cleanStreak).toBe(0)
-  })
-
-  it('grip-fatigue tag does NOT protect carries on SAT', () => {
-    let s = defaultState('A')
-    s.holds['carries'].cleanStreak = 1
-    for (let i = 0; i < 3; i++) s = completeDay(s, asPrescribed(s)) // TUE,THU,FRI
-    expect(currentDayLabel(s)).toBe('SAT')
-    const logged = asPrescribed(s).map((e) =>
-      e.id === 'carries'
-        ? {
-            ...e,
-            sets: e.sets.map((set, i) =>
-              i === 3 ? { ...set, done: false, gripFatigue: true } : set,
-            ),
-          }
-        : e,
-    )
-    s = completeDay(s, logged)
-    expect(s.holds['carries'].cleanStreak).toBe(0)
+    s = completeDay(s, logged) // THU
+    expect(s.holds['carries:THU'].cleanStreak).toBe(0)
   })
 })
 
@@ -327,22 +345,23 @@ describe('suggested changes (nothing is forced)', () => {
     expect(s.accessories['lateral-raises'].topReps).toBe(19)
   })
 
-  it('declined hold bump keeps the streak banked and re-proposes next clean session', () => {
+  it('declined hold bump keeps the streak banked and re-proposes next time that day comes round', () => {
     let s = defaultState('A')
-    s.holds['plank'].cleanStreak = 1
+    s.holds['plank:THU'].cleanStreak = 1
     s = completeDay(s, asPrescribed(s), []) // TUE (no plank)
     const thuLog = asPrescribed(s)
-    expect(proposeChanges(s, thuLog).some((p) => p.id === 'hold:plank')).toBe(true)
+    expect(proposeChanges(s, thuLog).some((p) => p.id === 'hold:plank:THU')).toBe(true)
     s = completeDay(s, thuLog, []) // decline the +5s
-    expect(s.holds['plank'].topSeconds).toBe(30)
-    expect(s.holds['plank'].cleanStreak).toBe(2) // banked, not lost
-    s = completeDay(s, asPrescribed(s), []) // FRI
-    s = completeDay(s, asPrescribed(s), []) // SAT
-    const sunLog = asPrescribed(s)
-    expect(proposeChanges(s, sunLog).some((p) => p.id === 'hold:plank')).toBe(true) // re-proposed
-    s = completeDay(s, sunLog, ['hold:plank'])
-    expect(s.holds['plank'].topSeconds).toBe(35)
-    expect(s.holds['plank'].cleanStreak).toBe(0)
+    expect(s.holds['plank:THU'].topSeconds).toBe(30)
+    expect(s.holds['plank:THU'].cleanStreak).toBe(2) // banked, not lost
+
+    // Targets are per day now, so the next chance is next Thursday.
+    for (const _ of ['FRI', 'SAT', 'SUN', 'TUE']) s = completeDay(s, asPrescribed(s), [])
+    const nextThu = asPrescribed(s)
+    expect(proposeChanges(s, nextThu).some((p) => p.id === 'hold:plank:THU')).toBe(true)
+    s = completeDay(s, nextThu, ['hold:plank:THU'])
+    expect(s.holds['plank:THU'].topSeconds).toBe(35)
+    expect(s.holds['plank:THU'].cleanStreak).toBe(0)
   })
 
   it('proposes S1 monthly bumps on month rollover, applied per-lift by acceptance', () => {

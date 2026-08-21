@@ -13,7 +13,9 @@ import {
   S1_WEEKLY_JUMP,
   accessoryDef,
   barbellDayFor,
+  holdDays,
   holdDef,
+  holdKey,
 } from './program'
 import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay } from './fpp'
 import type {
@@ -41,7 +43,9 @@ export function defaultState(block: BlockId): ProgramState {
     accessories[a.id] = { weight: 0, topReps: a.resetTopReps, increment: 5 }
   }
   const holds: ProgramState['holds'] = {}
-  for (const h of HOLDS) holds[h.id] = { topSeconds: 30, cleanStreak: 0 }
+  for (const h of HOLDS) {
+    for (const day of holdDays(h.id)) holds[holdKey(h.id, day)] = { topSeconds: 30, cleanStreak: 0 }
+  }
   return {
     block,
     month: 1,
@@ -62,11 +66,30 @@ export function defaultState(block: BlockId): ProgramState {
   }
 }
 
+/**
+ * Holds used to carry one target per hold; they now carry one per day it runs
+ * on. An old entry seeds every day of that hold, so a program picks up where it
+ * left off and the two days diverge from there rather than restarting.
+ */
+function migrateHolds(raw: ProgramState['holds'] | undefined): ProgramState['holds'] {
+  const out: ProgramState['holds'] = {}
+  for (const h of HOLDS) {
+    const days = holdDays(h.id)
+    const legacy = raw?.[h.id]
+    for (const day of days) {
+      out[holdKey(h.id, day)] = raw?.[holdKey(h.id, day)] ??
+        (legacy ? { ...legacy } : { topSeconds: 30, cleanStreak: 0 })
+    }
+  }
+  return out
+}
+
 // Fills in fields added after a state was saved, so old exports keep loading.
 export function normalizeState(raw: ProgramState): ProgramState {
   const base = defaultState(raw.block ?? 'A')
   return {
     ...raw,
+    holds: migrateHolds(raw.holds),
     fpp: { ...base.fpp, ...(raw.fpp ?? {}) },
     fppLog: raw.fppLog ?? [],
     fppLadderLog: raw.fppLadderLog ?? [],
@@ -368,10 +391,12 @@ export function getPrescription(state: ProgramState): DayPrescription {
     }
     const hDef = holdDef(id)
     if (hDef) {
-      const st = state.holds[id]
+      const key = holdKey(id, label)
+      const st = state.holds[key]
+      if (!st) continue
       const secs = holdSetSeconds(st.topSeconds, hDef.sets)
       const flags: string[] = [
-        `Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`,
+        `${label} streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean ${label}s → +${HOLD_PROGRESS_INCREMENT}s on ${label})`,
         'Eyes off the timer',
       ]
       exercises.push({
@@ -385,7 +410,8 @@ export function getPrescription(state: ProgramState): DayPrescription {
         note: [hDef.note, 'Log the time you actually held — a set short of its target resets the streak.']
           .filter(Boolean)
           .join(' '),
-        gripFatigueTaggable: label === 'THU' && id === 'carries',
+        // Which day's target this is, so callers don't re-derive the key.
+        stateKey: key,
       })
     }
   }
@@ -745,17 +771,15 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       }
     } else if (entry.kind === 'hold') {
       const def = holdDef(entry.id)
-      const st = state.holds[entry.id]
+      const key = holdKey(entry.id, label)
+      const st = state.holds[key]
       if (!def || !st) continue
       const targets = holdSetSeconds(st.topSeconds, def.sets)
-      if (
-        isCleanHoldSession(entry, label, targets) &&
-        st.cleanStreak + 1 >= HOLD_CLEAN_SESSIONS_REQUIRED
-      ) {
+      if (isCleanHoldSession(entry, targets) && st.cleanStreak + 1 >= HOLD_CLEAN_SESSIONS_REQUIRED) {
         proposals.push({
-          id: `hold:${entry.id}`,
+          id: `hold:${key}`,
           kind: 'hold-progress',
-          label: `${def.name}: ${HOLD_CLEAN_SESSIONS_REQUIRED} clean sessions — every set +${HOLD_PROGRESS_INCREMENT}s (top set ${st.topSeconds} → ${st.topSeconds + HOLD_PROGRESS_INCREMENT})`,
+          label: `${def.name} on ${label}: ${HOLD_CLEAN_SESSIONS_REQUIRED} clean — every set +${HOLD_PROGRESS_INCREMENT}s (top set ${st.topSeconds} → ${st.topSeconds + HOLD_PROGRESS_INCREMENT})`,
         })
       }
     }
@@ -817,24 +841,17 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
  * A hold session counts as clean only if every set actually reached its target.
  *
  * Ticking a set means "I did this", and a blank box is filled with what was
- * prescribed — so the number in the box is the claim. Reading only the tick
- * meant an 8-second plank against a 30-second target banked a clean session,
- * and two of those earned you +5s. Logging what you really held is how you
- * record a miss, exactly as it is for an accessory's reps.
+ * prescribed, so the number in the box is the claim. Reading only the tick
+ * meant an 8-second plank against a 30-second target banked a clean session.
+ * Logging what you really held is how you record a miss.
  *
- * Thursday carries keep their exemption: grip is the limiting factor there by
- * design, so a set tagged for it is forgiven however short it came up.
+ * Thursday carries used to be forgiven by hand, because they come last on the
+ * grip-heaviest day of the week and would otherwise have frozen the shared
+ * carry target forever. Each day now carries its own target, so Thursday can
+ * simply settle where Thursday belongs and needs no excuse.
  */
-function isCleanHoldSession(
-  entry: LoggedExercise,
-  label: DayLabel,
-  targets: number[],
-): boolean {
-  const exemptable = label === 'THU' && entry.id === 'carries'
-  return entry.sets.every((s, i) => {
-    if (exemptable && s.gripFatigue) return true
-    return s.done && (s.seconds ?? 0) >= (targets[i] ?? 0)
-  })
+function isCleanHoldSession(entry: LoggedExercise, targets: number[]): boolean {
+  return entry.sets.every((s, i) => s.done && (s.seconds ?? 0) >= (targets[i] ?? 0))
 }
 
 // acceptedIds omitted = accept every proposal (used by tests; the UI always passes an explicit list).
@@ -951,22 +968,23 @@ export function completeDay(
       }
     } else if (entry.kind === 'hold') {
       const def = holdDef(entry.id)
-      const st = next.holds[entry.id]
+      const key = holdKey(entry.id, label)
+      const st = next.holds[key]
       if (!def || !st) continue
       // Targets read from the pre-session state, which is what was on the card.
-      const targets = holdSetSeconds(state.holds[entry.id].topSeconds, def.sets)
-      if (isCleanHoldSession(entry, label, targets)) {
+      const targets = holdSetSeconds(state.holds[key].topSeconds, def.sets)
+      if (isCleanHoldSession(entry, targets)) {
         // Streak counting is bookkeeping; the +5s itself needs acceptance. A
         // declined bump keeps the streak banked, so it is re-proposed on the
         // next clean session instead of being lost.
         st.cleanStreak += 1
-        if (st.cleanStreak >= HOLD_CLEAN_SESSIONS_REQUIRED && accepted.has(`hold:${entry.id}`)) {
+        if (st.cleanStreak >= HOLD_CLEAN_SESSIONS_REQUIRED && accepted.has(`hold:${key}`)) {
           // The streak is spent whether the +5s lands now or later; leaving it
           // banked would re-earn the same bump on the next clean session.
           st.cleanStreak = 0
-          route(`hold:${entry.id}`, {
+          route(`hold:${key}`, {
             target: 'hold',
-            id: entry.id,
+            id: key,
             topSeconds: st.topSeconds + HOLD_PROGRESS_INCREMENT,
           })
         }

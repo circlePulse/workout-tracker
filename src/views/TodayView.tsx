@@ -322,16 +322,6 @@ export default function TodayView({
                     onChange={(v) => updateSet(exIx, setIx, { seconds: v })}
                   />
                   <span className="unit">sec</span>
-                  {ex.gripFatigueTaggable && !set.done && (
-                    <label className="gf">
-                      <input
-                        type="checkbox"
-                        checked={set.gripFatigue ?? false}
-                        onChange={(e) => updateSet(exIx, setIx, { gripFatigue: e.target.checked })}
-                      />
-                      grip fatigue
-                    </label>
-                  )}
                 </>
               )}
               {rx.exercises[exIx]?.sets[setIx] && !sameAsSuggested(set, rx.exercises[exIx].sets[setIx]) && (
