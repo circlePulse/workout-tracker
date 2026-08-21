@@ -3,7 +3,7 @@ import { defaultState, readWeight, weightFieldsFor, writeWeight } from '../engin
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, ladderFor, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import { useFormFields } from '../components/useFormFields'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, holdDays, holdKey } from '../engine/program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 
 const STEP_TITLES = ['Choose block', 'Program position', 'Barbell weights', 'Accessories', 'Holds & pull-ups']
@@ -218,15 +218,11 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
               <div className="settingsrow" key={h.id}>
                 <span>{h.name}</span>
                 <div className="fields">
-                  {/* One number seeds every day this hold runs. They start level
-                      and drift apart on their own as each day is logged. */}
                   <NumField
                     label="Top set (s)"
-                    value={num(`hold-${h.id}`, draft.holds[holdKey(h.id, holdDays(h.id)[0])]?.topSeconds)}
+                    value={num(`hold-${h.id}`, draft.holds[h.id].topSeconds)}
                     invalid={fields.isInvalid(`hold-${h.id}`)}
-                    onChange={onNum(`hold-${h.id}`, (s, v) => {
-                      for (const d of holdDays(h.id)) s.holds[holdKey(h.id, d)].topSeconds = v
-                    })}
+                    onChange={onNum(`hold-${h.id}`, (s, v) => (s.holds[h.id].topSeconds = v))}
                   />
                 </div>
               </div>

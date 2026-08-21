@@ -26,8 +26,7 @@ describe('generated test data', () => {
     // Accepting every proposal for six weeks should have moved accessory reps
     // and lifted at least one hold off its starting time.
     expect(state.accessories['lateral-raises'].topReps).toBeGreaterThan(12)
-    // Sunday deadhangs start at 40 and the generator runs real sessions.
-    expect(state.holds['deadhangs:SUN'].topSeconds).toBeGreaterThan(40)
+    expect(state.holds.deadhangs.topSeconds).toBeGreaterThan(40)
     // The S1 wave should have taken its monthly step up.
     expect(state.barbell['OHP'].s1Base).toBeGreaterThan(140)
   })

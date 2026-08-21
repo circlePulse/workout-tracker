@@ -12,7 +12,7 @@ import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } f
 import NumField from '../components/NumField'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, holdDays, holdKey } from '../engine/program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
 import { ACCENTS } from '../theme'
@@ -214,44 +214,29 @@ export default function SettingsView({
 
       <div className="card">
         <h3>Timed holds</h3>
-        <div className="note">
-          Top set seconds; sets 2–4 drop 5s each. Two clean sessions on the same day → +5s on that
-          day. Each day keeps its own target, because a hold doesn't arrive equally fresh on both.
-        </div>
-        {HOLDS.flatMap((h) =>
-          holdDays(h.id).map((day) => {
-            const key = holdKey(h.id, day)
-            return (
-              <div className="settingsrow" key={key}>
-                <span>
-                  {h.name} <span className="badge">{day}</span>
-                </span>
-                <div className="fields">
-                  <NumField
-                    label="Top set (s)"
-                    value={num(`hold-t-${key}`, draft.holds[key]?.topSeconds)}
-                    invalid={fields.isInvalid(`hold-t-${key}`)}
-                    onChange={onNum(`hold-t-${key}`, (s, v) => (s.holds[key].topSeconds = v))}
-                  />
-                  <NumField
-                    label="Streak"
-                    value={num(`hold-s-${key}`, draft.holds[key]?.cleanStreak)}
-                    invalid={fields.isInvalid(`hold-s-${key}`)}
-                    onChange={onNum(`hold-s-${key}`, (s, v) => (s.holds[key].cleanStreak = v))}
-                  />
-                </div>
-              </div>
-            )
-          }),
-        )}
+        <div className="note">Top set seconds; sets 2–4 drop 5s each. 2 clean sessions → +5s automatically.</div>
+        {HOLDS.map((h) => (
+          <div className="settingsrow" key={h.id}>
+            <span>{h.name}</span>
+            <div className="fields">
+              <NumField
+                label="Top set (s)"
+                value={num(`hold-t-${h.id}`, draft.holds[h.id]?.topSeconds)}
+                invalid={fields.isInvalid(`hold-t-${h.id}`)}
+                onChange={onNum(`hold-t-${h.id}`, (s, v) => (s.holds[h.id].topSeconds = v))}
+              />
+              <NumField
+                label="Streak"
+                value={num(`hold-s-${h.id}`, draft.holds[h.id]?.cleanStreak)}
+                invalid={fields.isInvalid(`hold-s-${h.id}`)}
+                onChange={onNum(`hold-s-${h.id}`, (s, v) => (s.holds[h.id].cleanStreak = v))}
+              />
+            </div>
+          </div>
+        ))}
         <button
           className="updatebtn"
-          onClick={() =>
-            commit(
-              HOLDS.flatMap((h) => holdDays(h.id).map((d) => `hold-t-${holdKey(h.id, d)}`)),
-              'Timed holds',
-            )
-          }
+          onClick={() => commit(HOLDS.map((h) => `hold-t-${h.id}`), 'Timed holds')}
         >
           Update timed holds
         </button>

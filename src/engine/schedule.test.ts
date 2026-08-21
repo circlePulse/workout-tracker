@@ -142,12 +142,12 @@ describe('scheduled changes', () => {
 
   it('spends a hold streak when the bump is deferred, so it is not earned twice', () => {
     let s = defaultState('A')
-    s.holds['plank:THU'].cleanStreak = 1
+    s.holds['plank'].cleanStreak = 1
     s = completeDay(s, asPrescribed(s), []) // TUE
-    s = completeDay(s, asPrescribed(s), { 'hold:plank:THU': 'next-month' }) // THU, 2nd clean
-    expect(s.holds['plank:THU'].topSeconds).toBe(30) // not yet
-    expect(s.holds['plank:THU'].cleanStreak).toBe(0) // but banked and spent
-    expect(s.pending!.some((c) => c.id === 'hold:plank:THU')).toBe(true)
+    s = completeDay(s, asPrescribed(s), { 'hold:plank': 'next-month' }) // THU, 2nd clean
+    expect(s.holds['plank'].topSeconds).toBe(30) // not yet
+    expect(s.holds['plank'].cleanStreak).toBe(0) // but banked and spent
+    expect(s.pending!.some((c) => c.id === 'hold:plank')).toBe(true)
   })
 
   it('can be applied early or discarded from Settings', () => {

@@ -185,11 +185,6 @@ export interface PrescribedExercise {
   rpe?: string
   flags: string[]
   note?: string
-  /**
-   * For holds: which entry in `ProgramState.holds` this came from. Hold state
-   * is per day, so the id alone doesn't say which target is on the card.
-   */
-  stateKey?: string
   // Where the suggested weight came from: the program's stored setting, or the
   // last time this exact slot was logged. Absent when no weight is known yet.
   weightSource?: 'program' | 'history'
@@ -211,9 +206,8 @@ export interface LoggedSet {
   done: boolean
   rpe?: number
   /**
-   * Set only by builds before holds had per-day targets, when a short Thursday
-   * carry could be excused by hand. Kept so old sessions still parse; nothing
-   * reads it any more.
+   * Set only by builds where a short Thursday carry could be excused by hand.
+   * Kept so old sessions still parse; nothing reads it any more.
    */
   gripFatigue?: boolean
 }
