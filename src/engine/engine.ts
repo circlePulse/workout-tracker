@@ -380,7 +380,11 @@ export function getPrescription(state: ProgramState): DayPrescription {
         name: hDef.name,
         sets: secs.map((s) => ({ weight: null, seconds: s })),
         flags,
-        note: hDef.note,
+        // How you record a miss, which is otherwise invisible: the box is the
+        // claim, and a set short of its time is what resets the streak.
+        note: [hDef.note, 'Log the time you actually held — a set short of its target resets the streak.']
+          .filter(Boolean)
+          .join(' '),
         gripFatigueTaggable: label === 'THU' && id === 'carries',
       })
     }
@@ -743,7 +747,11 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       const def = holdDef(entry.id)
       const st = state.holds[entry.id]
       if (!def || !st) continue
-      if (isCleanHoldSession(entry, label) && st.cleanStreak + 1 >= HOLD_CLEAN_SESSIONS_REQUIRED) {
+      const targets = holdSetSeconds(st.topSeconds, def.sets)
+      if (
+        isCleanHoldSession(entry, label, targets) &&
+        st.cleanStreak + 1 >= HOLD_CLEAN_SESSIONS_REQUIRED
+      ) {
         proposals.push({
           id: `hold:${entry.id}`,
           kind: 'hold-progress',
@@ -805,9 +813,28 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
   })
 }
 
-function isCleanHoldSession(entry: LoggedExercise, label: DayLabel): boolean {
+/**
+ * A hold session counts as clean only if every set actually reached its target.
+ *
+ * Ticking a set means "I did this", and a blank box is filled with what was
+ * prescribed — so the number in the box is the claim. Reading only the tick
+ * meant an 8-second plank against a 30-second target banked a clean session,
+ * and two of those earned you +5s. Logging what you really held is how you
+ * record a miss, exactly as it is for an accessory's reps.
+ *
+ * Thursday carries keep their exemption: grip is the limiting factor there by
+ * design, so a set tagged for it is forgiven however short it came up.
+ */
+function isCleanHoldSession(
+  entry: LoggedExercise,
+  label: DayLabel,
+  targets: number[],
+): boolean {
   const exemptable = label === 'THU' && entry.id === 'carries'
-  return entry.sets.every((s) => s.done || (exemptable && s.gripFatigue))
+  return entry.sets.every((s, i) => {
+    if (exemptable && s.gripFatigue) return true
+    return s.done && (s.seconds ?? 0) >= (targets[i] ?? 0)
+  })
 }
 
 // acceptedIds omitted = accept every proposal (used by tests; the UI always passes an explicit list).
@@ -923,9 +950,12 @@ export function completeDay(
         route(`w:MAINT:${entry.id}`, { target: 'barbell', id: entry.id, field: 'MAINT', value: w })
       }
     } else if (entry.kind === 'hold') {
+      const def = holdDef(entry.id)
       const st = next.holds[entry.id]
-      if (!st) continue
-      if (isCleanHoldSession(entry, label)) {
+      if (!def || !st) continue
+      // Targets read from the pre-session state, which is what was on the card.
+      const targets = holdSetSeconds(state.holds[entry.id].topSeconds, def.sets)
+      if (isCleanHoldSession(entry, label, targets)) {
         // Streak counting is bookkeeping; the +5s itself needs acceptance. A
         // declined bump keeps the streak banked, so it is re-proposed on the
         // next clean session instead of being lost.

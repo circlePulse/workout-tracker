@@ -206,6 +206,62 @@ describe('timed holds (§4.3)', () => {
     expect(s.holds['plank'].cleanStreak).toBe(0)
   })
 
+  it('a set held short of its target breaks the streak, even ticked off', () => {
+    // Ticking means "I did this" and a blank box is filled with what was
+    // prescribed, so the number in the box is the claim. Reading only the tick
+    // let an 8-second plank bank a clean session toward +5s.
+    let s = defaultState('A')
+    s.holds['plank'].topSeconds = 30
+    s = completeDay(s, asPrescribed(s)) // TUE
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'plank' ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 8 })) } : e,
+    )
+    s = completeDay(s, logged) // THU, plank held 8s against 30·25·20·15
+    expect(s.holds['plank'].cleanStreak).toBe(0)
+  })
+
+  it('counts a set held past its target', () => {
+    let s = defaultState('A')
+    s.holds['plank'].topSeconds = 30
+    s = completeDay(s, asPrescribed(s)) // TUE
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'plank'
+        ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: (set.seconds ?? 0) + 4 })) }
+        : e,
+    )
+    s = completeDay(s, logged)
+    expect(s.holds['plank'].cleanStreak).toBe(1)
+  })
+
+  it('breaks the streak when only the last, shortest set comes up short', () => {
+    let s = defaultState('A')
+    s.holds['plank'].topSeconds = 30
+    s = completeDay(s, asPrescribed(s)) // TUE
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'plank'
+        ? { ...e, sets: e.sets.map((set, i) => (i === 3 ? { ...set, seconds: 11 } : set)) }
+        : e,
+    )
+    s = completeDay(s, logged) // 30·25·20·11 against 30·25·20·15
+    expect(s.holds['plank'].cleanStreak).toBe(0)
+  })
+
+  it('forgives a short carry tagged for grip fatigue on Thursday', () => {
+    // Grip is the limiting factor on Thursday by design, so a carry that comes
+    // up short for that reason must stay exempt now that length is checked.
+    let s = defaultState('A')
+    s.holds['carries'].cleanStreak = 1
+    s = completeDay(s, asPrescribed(s)) // TUE
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'carries'
+        ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 5, gripFatigue: true })) }
+        : e,
+    )
+    s = completeDay(s, logged, []) // THU: short, but tagged
+    expect(s.holds['carries'].topSeconds).toBe(30) // declined, so unchanged
+    expect(s.holds['carries'].cleanStreak).toBeGreaterThan(0)
+  })
+
   it('THU grip-fatigue miss on carries does not break the streak', () => {
     let s = defaultState('A')
     s.holds['carries'].cleanStreak = 1
