@@ -1,0 +1,80 @@
+/*
+ * The app's faces, declared here rather than pulled in from @fontsource's own
+ * stylesheets, for two reasons.
+ *
+ * Vite inlines these as data URIs (see assetsInlineLimit in vite.config.ts), so
+ * the fonts stop being separate network requests and become part of the
+ * stylesheet. A font that isn't fetched can't fail to be fetched — offline, on
+ * a flaky connection, or after Safari has evicted it from cache, the type is
+ * whatever the CSS says it is. That was the bug: the app would come up from
+ * cache but its eight font files wouldn't, and everything fell back to Times.
+ *
+ * And only the latin subsets and only woff2. @fontsource's entry points pull in
+ * cyrillic, vietnamese and latin-ext too, and pair every woff2 with a legacy
+ * woff — around 500KB of files for an English app, where every browser that can
+ * run this has read woff2 since 2016. The subset files carry no unicode-range,
+ * so a glyph these faces lack still falls through to the system font per
+ * character, exactly as before.
+ *
+ * Seven faces, not the eight the app used to pull in: every rule that asks for
+ * Barlow Condensed asks for 700, and the browser confirmed it — face 600 was
+ * still reported unloaded after visiting every screen and dialog. The rest all
+ * activate, and a weight that isn't here gets synthesised by the browser, which
+ * looks worse than the download it saves.
+ */
+
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/oswald/files/oswald-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/oswald/files/oswald-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Oswald';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/oswald/files/oswald-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('@fontsource/barlow/files/barlow-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('@fontsource/barlow/files/barlow-latin-500-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Barlow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('@fontsource/barlow/files/barlow-latin-600-normal.woff2') format('woff2');
+}
