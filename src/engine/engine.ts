@@ -922,6 +922,7 @@ export function completeDay(
     : (acceptedIds ?? Object.fromEntries(proposals.map((p) => [p.id, 'now' as const])))
   const accepted = new Set(Object.keys(schedules))
   const labels = new Map(proposals.map((p) => [p.id, p.label]))
+  const kinds = new Map(proposals.map((p) => [p.id, p.kind]))
   const next: ProgramState = structuredClone(state)
 
   /**
@@ -941,6 +942,11 @@ export function completeDay(
       schedule,
       due,
       dueSeq: (state.seq ?? 0) + steps,
+      // A weight-update is the app offering to remember a number you lifted —
+      // log 75 against a stored 85 and it asks whether to keep the 75. That
+      // number is yours, so it gets flagged like a pencil edit. Every other
+      // kind is the progression scheme moving on its own.
+      manual: kinds.get(id) === 'weight-update',
       effect,
     })
   }

@@ -265,15 +265,46 @@ describe('flagging queued edits in Settings', () => {
     expect(note.when).toBe('Month 2 · Week 1 · TUE')
   })
 
-  it('leaves out changes the program suggested', () => {
-    // Accepting a suggestion is the normal run of things; only edits you made
-    // by hand are worth flagging against the number they will replace.
+  it('leaves out the progression scheme running itself', () => {
+    // A rep push is the program doing its job; flagging every one would bury
+    // the number you actually chose.
     const s = completeDay(pushDay(), asPrescribed(pushDay()), {
       'push:lateral-raises': 'next-month',
     })
     expect(s.pending).toHaveLength(1)
     expect(s.pending![0].manual).toBeFalsy()
     expect(pendingNotesFor(s, 'accessory', 'lateral-raises')).toHaveLength(0)
+  })
+
+  it('counts a weight you lifted and confirmed as yours', () => {
+    // Rows stored at 85, logged at 75, suggestion accepted. That 75 came from
+    // you, not from the progression scheme, so it gets flagged.
+    let s = pushDay()
+    s.barbell['Barbell Row'].s2 = 85
+    s = completeDay(s, asPrescribed(s), []) // TUE, no rows
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'Barbell Row' && e.type === 'S2'
+        ? { ...e, sets: e.sets.map((set) => ({ ...set, weight: 75 })) }
+        : e,
+    )
+    const proposal = proposeChanges(s, logged).find((p) => p.id === 'w:S2:Barbell Row')
+    expect(proposal?.kind).toBe('weight-update')
+
+    const next = completeDay(s, logged, { 'w:S2:Barbell Row': 'next-month' })
+    expect(next.pending![0].manual).toBe(true)
+    const [note] = pendingNotesFor(next, 'barbell', 'Barbell Row')
+    expect(note.what).toBe('S2 → 75')
+    // and the stored weight is untouched until it lands
+    expect(next.barbell['Barbell Row'].s2).toBe(85)
+  })
+
+  it('does not flag a threshold bump, which is the scheme, not you', () => {
+    let s = pushDay()
+    s.accessories['lateral-raises'].topReps = 19 // one push from the threshold
+    const next = completeDay(s, asPrescribed(s), { 'threshold:lateral-raises': 'next-month' })
+    expect(next.pending![0].id).toBe('threshold:lateral-raises')
+    expect(next.pending![0].manual).toBeFalsy()
+    expect(pendingNotesFor(next, 'accessory', 'lateral-raises')).toHaveLength(0)
   })
 
   it('only reports the movement asked about', () => {

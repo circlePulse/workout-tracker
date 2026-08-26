@@ -143,10 +143,13 @@ export interface PendingChange {
   /** Completed-session count it becomes active at; survives a manual jump. */
   dueSeq: number
   /**
-   * True when you queued this yourself from a card's pencil, rather than
-   * accepting something the program suggested. Only these are worth flagging in
-   * Settings — the program's own progressions are the normal run of things, and
-   * marking them would bury the one number you changed by hand.
+   * True when the number came from you rather than from the progression scheme:
+   * a pencil edit, or the app offering to remember a weight you actually
+   * lifted. False for a rep push, a threshold bump, a hold's +5s, the monthly
+   * S1 reset and the pull-up ladder — those are the program running itself.
+   *
+   * Only the first kind is flagged in Settings. Marking every rep push would
+   * bury the one number you chose.
    */
   manual?: boolean
   effect: ChangeEffect
