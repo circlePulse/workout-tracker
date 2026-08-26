@@ -684,6 +684,84 @@ export function pendingNotesFor(
     }))
 }
 
+/** The number a queued change will write, so a dialog can edit it. */
+export function pendingValueOf(effect: ChangeEffect): number | undefined {
+  if (effect.target === 'hold') return effect.topSeconds
+  if (effect.target === 'accessory') return effect.weight ?? effect.topReps
+  return effect.value
+}
+
+/** The same change carrying a different number. */
+export function withPendingValue(effect: ChangeEffect, value: number): ChangeEffect {
+  if (effect.target === 'hold') return { ...effect, topSeconds: value }
+  if (effect.target === 'accessory') {
+    // Whichever field this change was carrying; a pencil edit only ever sets one.
+    return effect.weight !== undefined ? { ...effect, weight: value } : { ...effect, topReps: value }
+  }
+  return { ...effect, value }
+}
+
+/** What the program has stored for whatever an effect targets, right now. */
+function storedValueFor(state: ProgramState, effect: ChangeEffect): number | undefined {
+  if (effect.target === 'hold') return state.holds[effect.id]?.topSeconds
+  if (effect.target === 'accessory') {
+    const st = state.accessories[effect.id]
+    if (!st) return undefined
+    return effect.weight !== undefined ? (st.weight > 0 ? st.weight : undefined) : st.topReps
+  }
+  const w = state.barbell[effect.id]
+  if (!w) return undefined
+  if (effect.field === 'slot') return w.slots?.[effect.slotKey]
+  if (effect.field === 'S1') return w.s1Base
+  if (effect.field === 'S2') return w.s2
+  return w.maint
+}
+
+/** The sentence a change is listed under, e.g. "OHP: S2 120 → 130". */
+export function describeChange(state: ProgramState, effect: ChangeEffect): string {
+  const from = storedValueFor(state, effect) ?? '—'
+  if (effect.target === 'hold') {
+    return `${holdDef(effect.id)?.name ?? effect.id}: top set ${from}s → ${effect.topSeconds}s`
+  }
+  if (effect.target === 'accessory') {
+    const name = accessoryDef(effect.id)?.name ?? effect.id
+    const what = effect.weight !== undefined ? 'working weight' : 'top-set reps'
+    return `${name}: ${what} ${from} → ${pendingValueOf(effect)}`
+  }
+  return `${effect.id}: ${describeEffect(effect).replace(' → ', ` ${from} → `)}`
+}
+
+/**
+ * Rewrites a queued change — a different number, a different date, or both.
+ *
+ * The date is recomputed from where the program is *now*, not from where it was
+ * when the change was first queued, so "next month" means next month as of the
+ * edit. The label is regenerated too, since the old one names a value that may
+ * no longer be the one landing.
+ */
+export function updatePending(
+  state: ProgramState,
+  id: string,
+  edit: { value?: number; schedule?: ChangeSchedule },
+): ProgramState {
+  const next = structuredClone(state)
+  next.pending = (next.pending ?? []).map((c) => {
+    if (c.id !== id) return c
+    const effect = edit.value === undefined ? c.effect : withPendingValue(c.effect, edit.value)
+    const schedule = edit.schedule ?? c.schedule
+    const { steps, due } = resolveSchedule(state, schedule)
+    return {
+      ...c,
+      effect,
+      schedule,
+      due,
+      dueSeq: (state.seq ?? 0) + steps,
+      label: describeChange(state, effect),
+    }
+  })
+  return next
+}
+
 /** Drops a scheduled change without applying it. */
 export function cancelPending(state: ProgramState, id: string): ProgramState {
   const next = structuredClone(state)

@@ -8,8 +8,10 @@ import {
   getPrescription,
   proposeChanges,
   pendingNotesFor,
+  pendingValueOf,
   resolveSchedule,
   scheduleChange,
+  updatePending,
 } from './engine'
 import { fieldsFor } from '../views/EditExerciseDialog'
 import { DAY_SEQUENCE } from './program'
@@ -352,5 +354,57 @@ describe('flagging queued edits in Settings', () => {
       'S1 base → 100',
       'S2 → 80',
     ])
+  })
+})
+
+describe('revisiting a queued change', () => {
+  const queued = () => {
+    const s = pushDay()
+    s.barbell['OHP'].s2 = 75 // what the program has stored today
+    return scheduleChange(s, {
+      id: 'w:S2:OHP',
+      label: 'OHP: S2 75 → 80',
+      effect: { target: 'barbell', id: 'OHP', field: 'S2', value: 80 },
+      schedule: 'next-month',
+    })
+  }
+
+  it('changes the number without disturbing the date', () => {
+    const s = updatePending(queued(), 'w:S2:OHP', { value: 90 })
+    const [c] = s.pending!
+    expect(pendingValueOf(c.effect)).toBe(90)
+    expect(c.due).toMatchObject({ month: 2, week: 1, dayIx: 0 })
+    expect(c.manual).toBe(true) // still yours
+  })
+
+  it('changes the date without disturbing the number', () => {
+    const s = updatePending(queued(), 'w:S2:OHP', { schedule: 'next-session' })
+    const [c] = s.pending!
+    expect(pendingValueOf(c.effect)).toBe(80)
+    expect(c.dueSeq).toBe((queued().seq ?? 0) + 1)
+  })
+
+  it('rewrites the label, so it never names a value that is not landing', () => {
+    const s = updatePending(queued(), 'w:S2:OHP', { value: 90 })
+    expect(s.pending![0].label).toBe('OHP: S2 75 → 90')
+  })
+
+  it('leaves other queued changes alone', () => {
+    let s = queued()
+    s = scheduleChange(s, {
+      id: 'hold:plank',
+      label: 'Plank: top set 30s → 45s',
+      effect: { target: 'hold', id: 'plank', topSeconds: 45 },
+      schedule: 'next-week',
+    })
+    const after = updatePending(s, 'w:S2:OHP', { value: 90 })
+    expect(after.pending!.find((c) => c.id === 'hold:plank')!.effect).toMatchObject({
+      topSeconds: 45,
+    })
+  })
+
+  it('applies nothing to the program until it comes due', () => {
+    const s = updatePending(queued(), 'w:S2:OHP', { value: 90 })
+    expect(s.barbell['OHP'].s2).toBe(75) // untouched until it lands
   })
 })

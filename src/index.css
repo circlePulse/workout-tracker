@@ -676,6 +676,9 @@ input[type='checkbox']:checked {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    /* So a queued-change chip can drop to its own line rather than becoming a
+       third column and being pushed out to the right by space-between. */
+    flex-wrap: wrap;
   }
 }
 
@@ -698,17 +701,27 @@ input[type='checkbox']:checked {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  width: 100%;
+  /* Its own full-width line under the inputs, in both row and column layouts. */
+  flex: 0 0 100%;
+  margin-top: -2px;
 }
 
 .pendingchip {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 8px;
+  padding: 4px 9px;
   border: 1px solid var(--red);
+  background: transparent;
+  color: var(--text);
   font-size: 11px;
   line-height: 1.4;
+  cursor: pointer;
+}
+
+.pendingchip:hover,
+.pendingchip:focus-visible {
+  background: color-mix(in srgb, var(--red) 16%, transparent);
 }
 
 /* The pencil says where this came from: you, not the program. */
@@ -724,6 +737,14 @@ input[type='checkbox']:checked {
   letter-spacing: 0.8px;
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
+}
+
+/* Apply-now and discard sit apart from the save/close pair: they end the
+   change rather than adjust it. */
+.dialogextra {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-dim);
 }
 
 .pendingwhen {

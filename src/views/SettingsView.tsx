@@ -12,6 +12,7 @@ import {
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import { PencilIcon } from '../components/Icons'
+import PendingChangeDialog from './PendingChangeDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
@@ -39,6 +40,7 @@ export default function SettingsView({
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [editingPending, setEditingPending] = useState<string | null>(null)
   const [resetting, setResetting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const fields = useFormFields()
@@ -102,11 +104,16 @@ export default function SettingsView({
     return (
       <div className="rowpending">
         {notes.map((n) => (
-          <span className="pendingchip" key={n.change.id} title={n.change.label}>
+          <button
+            className="pendingchip"
+            key={n.change.id}
+            title={`${n.change.label} — tap to change or discard`}
+            onClick={() => setEditingPending(n.change.id)}
+          >
             <PencilIcon size={11} />
             <b>{n.what}</b>
             <span className="pendingwhen">{n.when}</span>
-          </span>
+          </button>
         ))}
       </div>
     )
@@ -462,6 +469,20 @@ export default function SettingsView({
         )}
       </div>
       </div>
+
+      {editingPending &&
+        (() => {
+          const change = (state.pending ?? []).find((c) => c.id === editingPending)
+          if (!change) return null
+          return (
+            <PendingChangeDialog
+              state={state}
+              change={change}
+              onChange={onChange}
+              onClose={() => setEditingPending(null)}
+            />
+          )
+        })()}
 
       {confirmingReset && (
         <ConfirmDialog
