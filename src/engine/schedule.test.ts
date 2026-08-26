@@ -7,6 +7,7 @@ import {
   defaultState,
   getPrescription,
   proposeChanges,
+  pendingNotesFor,
   resolveSchedule,
   scheduleChange,
 } from './engine'
@@ -245,5 +246,80 @@ describe('editing a movement from its card', () => {
     const [weight] = fieldsFor(s, ex)
     expect(weight.id).toBe('w:S1:OHP')
     expect(weight.effect(120)).toEqual({ target: 'barbell', id: 'OHP', field: 'S1', value: 120 })
+  })
+})
+
+describe('flagging queued edits in Settings', () => {
+  const edit = (s: ProgramState, over: Partial<Parameters<typeof scheduleChange>[1]> = {}) =>
+    scheduleChange(s, {
+      id: 'w:S2:OHP',
+      label: 'OHP: S2 weight 75 → 80',
+      effect: { target: 'barbell', id: 'OHP', field: 'S2', value: 80 },
+      schedule: 'next-month',
+      ...over,
+    })
+
+  it('reports what a queued edit changes and when', () => {
+    const [note] = pendingNotesFor(edit(pushDay()), 'barbell', 'OHP')
+    expect(note.what).toBe('S2 → 80')
+    expect(note.when).toBe('Month 2 · Week 1 · TUE')
+  })
+
+  it('leaves out changes the program suggested', () => {
+    // Accepting a suggestion is the normal run of things; only edits you made
+    // by hand are worth flagging against the number they will replace.
+    const s = completeDay(pushDay(), asPrescribed(pushDay()), {
+      'push:lateral-raises': 'next-month',
+    })
+    expect(s.pending).toHaveLength(1)
+    expect(s.pending![0].manual).toBeFalsy()
+    expect(pendingNotesFor(s, 'accessory', 'lateral-raises')).toHaveLength(0)
+  })
+
+  it('only reports the movement asked about', () => {
+    const s = edit(pushDay())
+    expect(pendingNotesFor(s, 'barbell', 'Deadlift')).toHaveLength(0)
+    expect(pendingNotesFor(s, 'accessory', 'OHP')).toHaveLength(0)
+  })
+
+  it('names the rep scheme for a per-scheme weight', () => {
+    const s = scheduleChange(pushDay(), {
+      id: 'w:slot:RDL:MAINT:8',
+      label: 'RDL: save the ×8 weight 185 → 195',
+      effect: { target: 'barbell', id: 'RDL', field: 'slot', slotKey: 'MAINT:8', value: 195 },
+      schedule: 'next-session',
+    })
+    expect(pendingNotesFor(s, 'barbell', 'RDL')[0].what).toBe('MAINT ×8 → 195')
+  })
+
+  it('describes accessory and hold edits in their own terms', () => {
+    let s = scheduleChange(pushDay(), {
+      id: 'push:curls',
+      label: 'Regular Curls: top-set reps 8 → 11',
+      effect: { target: 'accessory', id: 'curls', topReps: 11 },
+      schedule: 'next-week',
+    })
+    s = scheduleChange(s, {
+      id: 'hold:plank',
+      label: 'Plank: top set 30s → 45s',
+      effect: { target: 'hold', id: 'plank', topSeconds: 45 },
+      schedule: 'next-week',
+    })
+    expect(pendingNotesFor(s, 'accessory', 'curls')[0].what).toBe('Top reps → 11')
+    expect(pendingNotesFor(s, 'hold', 'plank')[0].what).toBe('Top set → 45s')
+  })
+
+  it('lists several edits on one movement soonest first', () => {
+    let s = edit(pushDay(), { schedule: 'next-month' })
+    s = scheduleChange(s, {
+      id: 'w:S1:OHP',
+      label: 'OHP: S1 base 95 → 100',
+      effect: { target: 'barbell', id: 'OHP', field: 'S1', value: 100 },
+      schedule: 'next-session',
+    })
+    expect(pendingNotesFor(s, 'barbell', 'OHP').map((n) => n.what)).toEqual([
+      'S1 base → 100',
+      'S2 → 80',
+    ])
   })
 })

@@ -142,6 +142,13 @@ export interface PendingChange {
   due: { block: BlockId; month: number; week: number; dayIx: number }
   /** Completed-session count it becomes active at; survives a manual jump. */
   dueSeq: number
+  /**
+   * True when you queued this yourself from a card's pencil, rather than
+   * accepting something the program suggested. Only these are worth flagging in
+   * Settings — the program's own progressions are the normal run of things, and
+   * marking them would bury the one number you changed by hand.
+   */
+  manual?: boolean
   effect: ChangeEffect
 }
 

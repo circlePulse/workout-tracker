@@ -627,9 +627,61 @@ export function scheduleChange(
     schedule: change.schedule,
     due,
     dueSeq: (state.seq ?? 0) + steps,
+    // Yours, not the program's — this is what Settings flags.
+    manual: true,
     effect: change.effect,
   })
   return next
+}
+
+/**
+ * What a queued change will do to one row in Settings.
+ *
+ * Read off the effect rather than the stored label: the label is a sentence
+ * written when you accepted it ("Squat: S2 weight 155 → 185"), which is right
+ * for a list of changes and far too long to sit under a row of inputs.
+ */
+export interface PendingNote {
+  change: PendingChange
+  /** The field and its new value, e.g. "S2 → 185" or "Top set → 45s". */
+  what: string
+  /** Where it lands, e.g. "Month 2 · Week 1 · TUE". */
+  when: string
+}
+
+function describeEffect(effect: ChangeEffect): string {
+  if (effect.target === 'hold') return `Top set → ${effect.topSeconds}s`
+  if (effect.target === 'accessory') {
+    const parts: string[] = []
+    if (effect.weight !== undefined) parts.push(`Weight → ${effect.weight}`)
+    if (effect.topReps !== undefined) parts.push(`Top reps → ${effect.topReps}`)
+    return parts.join(' · ')
+  }
+  if (effect.field === 'slot') {
+    // slotKey is `${type}:${reps}` — the rep scheme is what makes it its own slot.
+    const [type, reps] = effect.slotKey.split(':')
+    return `${type} ×${reps} → ${effect.value}`
+  }
+  return `${effect.field === 'S1' ? 'S1 base' : effect.field === 'S2' ? 'S2' : 'Maintenance'} → ${effect.value}`
+}
+
+/**
+ * The changes you queued by hand against one movement, soonest first. Changes
+ * the program suggested are left out on purpose — see PendingChange.manual.
+ */
+export function pendingNotesFor(
+  state: ProgramState,
+  target: ChangeEffect['target'],
+  id: string,
+): PendingNote[] {
+  return (state.pending ?? [])
+    .filter((c) => c.manual && c.effect.target === target && c.effect.id === id)
+    .sort((a, b) => a.dueSeq - b.dueSeq)
+    .map((change) => ({
+      change,
+      what: describeEffect(change.effect),
+      when: describeDue(change.due),
+    }))
 }
 
 /** Drops a scheduled change without applying it. */

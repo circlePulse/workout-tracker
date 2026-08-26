@@ -691,6 +691,46 @@ input[type='checkbox']:checked {
 
 .settingsrow input { width: 64px; }
 
+/* A queued edit sits under the row it will change, so the number in the box and
+   the number replacing it are read together. Full width, because the row turns
+   into a two-column layout above 430px and this belongs under both halves. */
+.rowpending {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+}
+
+.pendingchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--red);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+/* The pencil says where this came from: you, not the program. */
+.pendingchip .icon {
+  color: var(--red);
+  margin: 0;
+  vertical-align: 0;
+}
+
+.pendingchip b {
+  font-family: var(--cond);
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.pendingwhen {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- charts ---------- */
 
 .chart {

@@ -4,12 +4,14 @@ import {
   applyPendingNow,
   cancelPending,
   describeDue,
+  pendingNotesFor,
   readWeight,
   s1LiftsOf,
   writeWeight,
 } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
+import { PencilIcon } from '../components/Icons'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
@@ -89,6 +91,27 @@ export default function SettingsView({
     if (v !== undefined) patch(fn)
   }
 
+  /**
+   * Changes you queued by hand against this movement. The program's own
+   * progressions are left out — they are the normal run of things, and marking
+   * every one of them would bury the number you actually changed.
+   */
+  const pendingNote = (target: 'barbell' | 'accessory' | 'hold', id: string) => {
+    const notes = pendingNotesFor(state, target, id)
+    if (notes.length === 0) return null
+    return (
+      <div className="rowpending">
+        {notes.map((n) => (
+          <span className="pendingchip" key={n.change.id} title={n.change.label}>
+            <PencilIcon size={11} />
+            <b>{n.what}</b>
+            <span className="pendingwhen">{n.when}</span>
+          </span>
+        ))}
+      </div>
+    )
+  }
+
   return (
     <>
       <div className="header">
@@ -161,6 +184,7 @@ export default function SettingsView({
                 />
               ))}
             </div>
+            {pendingNote('barbell', exercise)}
           </div>
         ))}
         <button className="updatebtn" onClick={() => commit([], 'Barbell weights')}>
@@ -202,6 +226,7 @@ export default function SettingsView({
                 onChange={onNum(`acc-i-${a.id}`, (s, v) => (s.accessories[a.id].increment = v))}
               />
             </div>
+            {pendingNote('accessory', a.id)}
           </div>
         ))}
         <button
@@ -232,6 +257,7 @@ export default function SettingsView({
                 onChange={onNum(`hold-s-${h.id}`, (s, v) => (s.holds[h.id].cleanStreak = v))}
               />
             </div>
+            {pendingNote('hold', h.id)}
           </div>
         ))}
         <button
