@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   allWeightFields,
   applyPendingNow,
@@ -11,7 +11,7 @@ import {
 } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
-import { PencilIcon } from '../components/Icons'
+import { CheckIcon, PencilIcon } from '../components/Icons'
 import PendingChangeDialog from './PendingChangeDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
@@ -41,6 +41,9 @@ export default function SettingsView({
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [editingPending, setEditingPending] = useState<string | null>(null)
+  const [saved, setSaved] = useState<string | null>(null)
+  const savedTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(savedTimer.current), [])
   const [resetting, setResetting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const fields = useFormFields()
@@ -79,7 +82,30 @@ export default function SettingsView({
       return
     }
     onChange(draft)
+    // Saving leaves every box reading what it already read, so say so.
+    setSaved(label)
+    window.clearTimeout(savedTimer.current)
+    savedTimer.current = window.setTimeout(() => setSaved(null), 1600)
   }
+
+  /**
+   * The button for a card that stages its edits. Confirms in place rather than
+   * with a toast — the thing you pressed is the thing that answers.
+   */
+  const updateButton = (label: string, required: string[], text: string) => (
+    <button
+      className={`updatebtn${saved === label ? ' saved' : ''}`}
+      onClick={() => commit(required, label)}
+    >
+      {saved === label ? (
+        <>
+          Saved <CheckIcon size={12} />
+        </>
+      ) : (
+        text
+      )}
+    </button>
+  )
 
   const patch = (fn: (s: ProgramState) => void) => {
     const next = structuredClone(state)
@@ -194,9 +220,7 @@ export default function SettingsView({
             {pendingNote('barbell', exercise)}
           </div>
         ))}
-        <button className="updatebtn" onClick={() => commit([], 'Barbell weights')}>
-          Update barbell weights
-        </button>
+        {updateButton('Barbell weights', [], 'Update barbell weights')}
         <div className="note">
           ★ = S1 lift in the active block. A ×N field is a weight for that rep scheme specifically —
           the program runs some lifts at two schemes in the same role, and a heavy triple isn't the
@@ -236,12 +260,11 @@ export default function SettingsView({
             {pendingNote('accessory', a.id)}
           </div>
         ))}
-        <button
-          className="updatebtn"
-          onClick={() => commit(ACCESSORIES.map((a) => `acc-r-${a.id}`), 'Accessories')}
-        >
-          Update accessories
-        </button>
+        {updateButton(
+          'Accessories',
+          ACCESSORIES.map((a) => `acc-r-${a.id}`),
+          'Update accessories',
+        )}
       </div>
 
       <div className="card">
@@ -267,12 +290,11 @@ export default function SettingsView({
             {pendingNote('hold', h.id)}
           </div>
         ))}
-        <button
-          className="updatebtn"
-          onClick={() => commit(HOLDS.map((h) => `hold-t-${h.id}`), 'Timed holds')}
-        >
-          Update timed holds
-        </button>
+        {updateButton(
+          'Timed holds',
+          HOLDS.map((h) => `hold-t-${h.id}`),
+          'Update timed holds',
+        )}
       </div>
 
       <div className="card">

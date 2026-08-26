@@ -680,6 +680,12 @@ input[type='checkbox']:checked {
        third column and being pushed out to the right by space-between. */
     flex-wrap: wrap;
   }
+
+  /* Under the inputs it describes, which are right-aligned at this width. In
+     the narrow layout everything stacks left, so this only applies here. */
+  .rowpending {
+    justify-content: flex-end;
+  }
 }
 
 .settingsrow .fields label {
@@ -827,6 +833,34 @@ input[type='checkbox']:checked {
   font-size: 13px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
+}
+
+/* Saving leaves the boxes reading exactly what they read a moment ago, so
+   without this the button looks inert. It flashes to the foreground colour and
+   settles back into the accent over about a second and a half. */
+.updatebtn.saved {
+  animation: savedflash 1.6s ease-out;
+}
+
+@keyframes savedflash {
+  0%,
+  25% {
+    background: var(--text);
+    border-color: var(--text);
+    color: var(--bg);
+  }
+  100% {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--on-accent);
+  }
+}
+
+/* The label still changes to "Saved", so the confirmation survives without it. */
+@media (prefers-reduced-motion: reduce) {
+  .updatebtn.saved {
+    animation: none;
+  }
 }
 
 input.invalid {
