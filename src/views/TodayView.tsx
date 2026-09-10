@@ -12,6 +12,7 @@ import FppCard from './FppCard'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
 import { CheckIcon, PencilIcon, RestoreIcon } from '../components/Icons'
+import { useWakeLock } from '../components/useWakeLock'
 import type {
   Acceptance,
   ChangeSchedule,
@@ -117,6 +118,10 @@ export default function TodayView({
     onRetest: (max: number) => void
   }
 }) {
+  // This view is mounted only while the Today tab is showing, so the screen
+  // stays awake for exactly as long as the workout is in front of you.
+  useWakeLock()
+
   const rx = useMemo(() => getPrescription(state), [state])
   const dayKey = `${rx.block}-${rx.month}-${rx.week}-${rx.dayLabel}`
 

@@ -65,6 +65,12 @@ suggestion falls back to the last weight logged for that exact slot shape (so a 
 its lighter 8s keep separate memories). Logging something different offers to save it — which means
 the program can be run entirely from the gym floor without opening Settings.
 
+**The screen stays awake on Today.** A phone propped against a rack locks itself somewhere between
+sets, and unlocking it with chalky hands to tick a box is friction worth removing. Today holds a
+screen wake lock for as long as it's the tab you're on. Leaving it releases the lock, and so does the
+browser whenever the page is hidden — locking the phone, taking a call — so it's re-taken on the way
+back. Where the API isn't there (older iOS, any origin that isn't HTTPS) nothing changes.
+
 **Your data lives on the server, not in the browser.** D1 is the system of
 record; `localStorage` is a cache so the app opens instantly and keeps working
 with no signal in a gym. Clearing it costs nothing — the next load re-fetches.
