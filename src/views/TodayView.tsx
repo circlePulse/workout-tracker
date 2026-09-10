@@ -11,7 +11,8 @@ import { todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
-import { CheckIcon, PencilIcon, RestoreIcon } from '../components/Icons'
+import { CheckIcon, PencilIcon, RestoreIcon, TurnIcon } from '../components/Icons'
+import { useWakeLock } from '../components/useWakeLock'
 import type {
   Acceptance,
   ChangeSchedule,
@@ -20,6 +21,7 @@ import type {
   PrescribedSet,
   ProgramState,
   SessionDraft,
+  Turn,
 } from '../engine/types'
 
 
@@ -72,6 +74,24 @@ function fillBlanks(
   }
 }
 
+// Spelled out rather than abbreviated. CW/CCW is one more thing to decode, and
+// the point of putting this on the row is that mid-set you shouldn't have to.
+const TURN_NAMES: Record<Turn, string> = {
+  cw: 'Clockwise',
+  ccw: 'Counter-clockwise',
+}
+
+/** Renders nothing for the exercises that don't walk a lap, which is most of them. */
+function TurnChip({ turn }: { turn: Turn | undefined }) {
+  if (!turn) return null
+  return (
+    <span className="setturn">
+      <TurnIcon turn={turn} />
+      {TURN_NAMES[turn]}
+    </span>
+  )
+}
+
 function sameAsSuggested(logged: LoggedExercise['sets'][number], suggested: PrescribedSet): boolean {
   return (
     (logged.weight ?? null) === suggested.weight &&
@@ -117,6 +137,10 @@ export default function TodayView({
     onRetest: (max: number) => void
   }
 }) {
+  // This view is mounted only while the Today tab is showing, so the screen
+  // stays awake for exactly as long as the workout is in front of you.
+  useWakeLock()
+
   const rx = useMemo(() => getPrescription(state), [state])
   const dayKey = `${rx.block}-${rx.month}-${rx.week}-${rx.dayLabel}`
 
@@ -324,6 +348,9 @@ export default function TodayView({
                   <span className="unit">sec</span>
                 </>
               )}
+              {/* Which way round this lap goes. Sits with the numbers rather
+                  than up in the card's flags, because it changes set to set. */}
+              <TurnChip turn={ex.sets[setIx]?.turn} />
               {rx.exercises[exIx]?.sets[setIx] && !sameAsSuggested(set, rx.exercises[exIx].sets[setIx]) && (
                 <button
                   className="resetset"

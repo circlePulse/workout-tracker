@@ -36,6 +36,12 @@ export interface HoldDef {
   id: string
   name: string
   sets: number // 4, descending 5 sec per set
+  /**
+   * Walked in a loop, turning the other way each set, so the same shoulder
+   * isn't on the inside of every turn. Which way any given set goes is the
+   * app's to work out — see `turnFor`.
+   */
+  alternatesTurn?: boolean
   note?: string
 }
 
@@ -180,10 +186,14 @@ export interface ProgramState {
 
 // ---------- prescriptions & logging ----------
 
+/** Which way round a lap is walked. Only set on holds that alternate. */
+export type Turn = 'cw' | 'ccw'
+
 export interface PrescribedSet {
   weight: number | null // null = not set yet (user must enter)
   reps?: number
   seconds?: number
+  turn?: Turn
 }
 
 export interface PrescribedExercise {
