@@ -204,7 +204,13 @@ export const ACCESSORIES: AccessoryDef[] = [
 export const HOLDS: HoldDef[] = [
   { id: 'deadhangs', name: 'Deadhangs', sets: 4, note: 'Most grip-limited hold — rest fully between sets.' },
   { id: 'plank', name: 'Plank', sets: 4 },
-  { id: 'carries', name: 'Farmer Carries', sets: 4, note: 'Real rest between sets (2–3 min).' },
+  {
+    id: 'carries',
+    name: 'Farmer Carries',
+    sets: 4,
+    alternatesTurn: true,
+    note: 'Real rest between sets (2–3 min).',
+  },
 ]
 
 // §4.1 Isolation/accessory schedule (ordered; order is meaningful)

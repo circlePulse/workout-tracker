@@ -29,6 +29,7 @@ import type {
   ProgramState,
   SessionLog,
   SetType,
+  Turn,
 } from './types'
 
 // ---------- state creation ----------
@@ -286,6 +287,21 @@ export function holdSetSeconds(topSeconds: number, sets: number): number[] {
   return Array.from({ length: sets }, (_, i) => Math.max(5, topSeconds - HOLD_SET_DROP * i))
 }
 
+/**
+ * Which way round set `index` is walked: the first set goes clockwise and every
+ * set after it turns the other way.
+ *
+ * Deliberately a function of the set number and nothing else. The alternative —
+ * remembering where the last session finished and carrying on from there — buys
+ * nothing, because these run four sets, so every session already comes out
+ * level at two turns each way. It would cost a field that has to sync, migrate
+ * and survive a half-finished session, to answer a question the set number
+ * already answers.
+ */
+export function turnFor(index: number): Turn {
+  return index % 2 === 0 ? 'cw' : 'ccw'
+}
+
 // Most recent weight logged at this rep scheme, so the app can suggest
 // something useful before anything is entered in Settings. Matching on reps
 // rather than sets×reps keeps a 3×6 and a 2×6 row sharing one memory while
@@ -405,7 +421,11 @@ export function getPrescription(state: ProgramState): DayPrescription {
         kind: 'hold',
         id,
         name: hDef.name,
-        sets: secs.map((s) => ({ weight: null, seconds: s })),
+        sets: secs.map((s, i) => ({
+          weight: null,
+          seconds: s,
+          turn: hDef.alternatesTurn ? turnFor(i) : undefined,
+        })),
         flags,
         // How you record a miss, which is otherwise invisible: the box is the
         // claim, and a set short of its time is what resets the streak.

@@ -385,6 +385,42 @@ input[type='checkbox']:checked {
   text-transform: uppercase;
 }
 
+/* Which way round this set's lap goes. Takes the row's own colour rather than
+   a fixed one, so it recedes with everything else once the set is ticked. It
+   sits after the units rather than before them, so the number boxes stay lined
+   up down the card whichever way the set turns. */
+.setturn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.setturn .icon {
+  margin: 0;
+  vertical-align: 0;
+}
+
+/* Below about 360px there isn't room for "Counter-clockwise" beside the time,
+   the reset chip and the checkbox. Rather than shrink it to something you have
+   to squint at mid-set, the row wraps and the turn takes a line of its own,
+   last, so the numbers and controls keep the arrangement they have everywhere
+   else. Nothing else in a set row needs this — they all fit at any width. */
+@media (max-width: 359px) {
+  .setrow {
+    flex-wrap: wrap;
+  }
+
+  .setturn {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
 .setrow input[type='checkbox'] {
   margin-left: auto;
 }

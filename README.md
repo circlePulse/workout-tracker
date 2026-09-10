@@ -65,6 +65,13 @@ suggestion falls back to the last weight logged for that exact slot shape (so a 
 its lighter 8s keep separate memories). Logging something different offers to save it — which means
 the program can be run entirely from the gym floor without opening Settings.
 
+**Farmer carries alternate direction, and each set says which way.** Set 1 goes clockwise and every
+set after it turns the other way, so the same shoulder isn't on the inside of every lap. Which way a
+set goes is derived from the set number rather than remembered: four sets means every session already
+comes out level at two turns each way, so carrying a direction between sessions would add a field to
+sync and migrate in order to answer a question the set number already answers. This is the app's own
+cue rather than a rule from `program_spec.md`.
+
 **The screen stays awake on Today.** A phone propped against a rack locks itself somewhere between
 sets, and unlocking it with chalky hands to tick a box is friction worth removing. Today holds a
 screen wake lock for as long as it's the tab you're on. Leaving it releases the lock, and so does the

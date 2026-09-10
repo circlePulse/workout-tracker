@@ -6,6 +6,8 @@
  * built from straight segments with square ends to match the theme.
  */
 
+import type { Turn } from '../engine/types'
+
 /** Tip at the bottom left, the way every edit pencil points. */
 export function PencilIcon({ size = 15 }: { size?: number }) {
   return (
@@ -73,6 +75,41 @@ export function RestoreIcon({ size = 13 }: { size?: number }) {
       */}
       <path d="M12 1.3 L7.2 6.1 L12 6.1 A8.2 8.2 0 1 1 3.8 14.3" />
       <path d="M7.2 6.1 L12 10.9" />
+    </svg>
+  )
+}
+
+/**
+ * Which way round a lap is walked — clockwise, or mirrored for the other way.
+ *
+ * Drawn deliberately unlike RestoreIcon, which can sit in the same row and is
+ * also a circular arrow: this one runs almost the whole way round and ends in a
+ * solid head rather than a flat chevron, so the two don't read as the same mark
+ * at a glance. The head is oversized on purpose — which way it points is the
+ * entire message, and it has to survive being read mid-set from arm's length.
+ *
+ * The arc ends at twelve o'clock, travelling straight right, and the head
+ * carries on in that direction from there.
+ */
+export function TurnIcon({ turn, size = 16 }: { turn: Turn; size?: number }) {
+  return (
+    <svg
+      className="icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.4}
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* Counter-clockwise is the exact mirror, so there's one drawing to keep
+          right and no chance of the pair drifting apart. */}
+      <g transform={turn === 'ccw' ? 'scale(-1 1) translate(-24 0)' : undefined}>
+        <path d="M17.63 8.75 A6.5 6.5 0 1 1 12 5.5" />
+        <path d="M12 2.5 L17.5 5.5 L12 8.5 Z" fill="currentColor" stroke="none" />
+      </g>
     </svg>
   )
 }

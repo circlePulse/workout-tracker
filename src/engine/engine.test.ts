@@ -8,6 +8,7 @@ import {
   getPrescription,
   holdSetSeconds,
   normalizeState,
+  turnFor,
   peekNext,
   proposeChanges,
   hasMultipleSchemes,
@@ -171,6 +172,43 @@ describe('double progression (§4.2)', () => {
   it('rep schemes render correctly', () => {
     expect(accessorySetReps(12, 4, 'descending')).toEqual([12, 11, 10, 9])
     expect(accessorySetReps(10, 4, 'flat')).toEqual([10, 10, 10, 10])
+  })
+})
+
+describe('which way round a carry is walked', () => {
+  const carriesOn = (dayIx: number) => {
+    const s = { ...defaultState('A'), dayIx }
+    return getPrescription(s).exercises.find((e) => e.id === 'carries')
+  }
+
+  it('starts clockwise and turns the other way each set', () => {
+    expect([0, 1, 2, 3].map(turnFor)).toEqual(['cw', 'ccw', 'cw', 'ccw'])
+  })
+
+  it('puts a turn on every carry set', () => {
+    const carries = carriesOn(1) // THU
+    expect(carries?.sets.map((set) => set.turn)).toEqual(['cw', 'ccw', 'cw', 'ccw'])
+  })
+
+  it('walks the same way round on both of its days', () => {
+    // The turn is the set number, not the day. SAT reads the same as THU, so
+    // there is nothing to remember between sessions.
+    expect(carriesOn(3)?.sets.map((set) => set.turn)) // SAT
+      .toEqual(carriesOn(1)?.sets.map((set) => set.turn))
+  })
+
+  it('comes out level, two turns each way', () => {
+    const turns = carriesOn(1)?.sets.map((set) => set.turn) ?? []
+    expect(turns.filter((t) => t === 'cw')).toHaveLength(2)
+    expect(turns.filter((t) => t === 'ccw')).toHaveLength(2)
+  })
+
+  it('leaves the holds that stay on the spot alone', () => {
+    const rx = getPrescription({ ...defaultState('A'), dayIx: 1 }) // THU: deadhangs, plank, carries
+    for (const id of ['deadhangs', 'plank']) {
+      const ex = rx.exercises.find((e) => e.id === id)
+      expect(ex?.sets.every((set) => set.turn === undefined)).toBe(true)
+    }
   })
 })
 
