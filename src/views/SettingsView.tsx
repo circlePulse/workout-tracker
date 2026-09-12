@@ -29,6 +29,8 @@ export default function SettingsView({
   testing,
   onEnableTestData,
   onRevertTestData,
+  win98,
+  onWin98,
 }: {
   state: ProgramState
   onChange: (s: ProgramState) => void
@@ -37,6 +39,8 @@ export default function SettingsView({
   testing: boolean
   onEnableTestData: () => void
   onRevertTestData: () => void
+  win98: boolean
+  onWin98: (on: boolean) => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
@@ -325,13 +329,35 @@ export default function SettingsView({
           <input
             type="checkbox"
             checked={state.plain ?? false}
-            onChange={(e) => patch((s) => (s.plain = e.target.checked))}
+            onChange={(e) => {
+              if (e.target.checked) onWin98(false)
+              patch((s) => (s.plain = e.target.checked))
+            }}
           />
           <span>
             Plain mode
             <span className="note">
               Turns the stylesheet off and hands the page to the browser. Everything still
               works; nothing is arranged.
+            </span>
+          </span>
+        </label>
+        <label className="plainrow">
+          <input
+            type="checkbox"
+            checked={win98}
+            onChange={(e) => {
+              // Plain mode switches the stylesheet off, which would take this
+              // with it, so only one costume at a time.
+              if (e.target.checked) patch((s) => (s.plain = false))
+              onWin98(e.target.checked)
+            }}
+          />
+          <span>
+            Windows 98
+            <span className="note">
+              Silver, bevelled and on a teal desktop. Stays on this device — it isn't part of
+              the program, so it doesn't follow you around.
             </span>
           </span>
         </label>

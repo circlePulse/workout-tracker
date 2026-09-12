@@ -289,3 +289,337 @@ export function applyPlain(on: boolean): void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) meta.content = on ? '#ffffff' : '#030303'
 }
+
+// ---------- Windows 98 ----------
+
+const WIN98_ID = 'win98-mode'
+
+/**
+ * A skin rather than a replacement. The app's stylesheet stays on and this
+ * layers over it, because almost everything Windows 98 needs is already a
+ * token here — the palette, the three faces, the two chart series. What's left
+ * is the part tokens can't express: the 3D bevels, which are four inset
+ * shadows deep, and title bars made out of headings the cards already have.
+ *
+ * Every rule is scoped to [data-win98], so turning it off is one attribute and
+ * nothing has to be undone.
+ */
+const WIN98_CSS = `
+/* Raised: light from the top left, shadow to the bottom right. Two rings of
+   each, which is what gives the era its particular chunkiness. */
+[data-win98] {
+  --w98-face: #c0c0c0;
+  --w98-raise: inset -1px -1px #0a0a0a, inset 1px 1px #ffffff,
+    inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+  --w98-sink: inset -1px -1px #ffffff, inset 1px 1px #0a0a0a,
+    inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+  --w98-title: linear-gradient(90deg, #000080, #1084d0);
+
+  --bg: #008080;
+  --text: #000000;
+  --muted: #3f3f3f;
+  --line: #808080;
+  --line-dim: #a8a8a8;
+  --series-2: #000080;
+  --series-3: #6a6a6a;
+  --head: Tahoma, 'MS Sans Serif', Verdana, Geneva, sans-serif;
+  --cond: Tahoma, 'MS Sans Serif', Verdana, Geneva, sans-serif;
+  --body: Tahoma, 'MS Sans Serif', Verdana, Geneva, sans-serif;
+  color-scheme: light;
+
+  /* applyAccent writes these three straight onto the element, which beats any
+     stylesheet — so they have to be taken by force. Navy is the whole point. */
+  --red: #000080 !important;
+  --on-accent: #ffffff !important;
+}
+
+[data-win98] body {
+  background: #008080;
+  font-size: 12px;
+}
+
+/* The app sets these uppercase with wide tracking. Nothing in 1998 did that. */
+[data-win98] h1,
+[data-win98] h2,
+[data-win98] h3,
+[data-win98] button,
+[data-win98] .badge,
+[data-win98] .sugglabel,
+[data-win98] .whenlabel,
+[data-win98] .accentname,
+[data-win98] .sheetsection,
+[data-win98] .plainrow,
+[data-win98] .tabs button,
+[data-win98] .pendingchip b,
+[data-win98] .pos,
+[data-win98] .syncbar,
+[data-win98] .unit,
+[data-win98] .setlabel,
+[data-win98] .rpe,
+[data-win98] .whendue,
+[data-win98] .setturn,
+[data-win98] .flag {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* These sit on the desktop rather than inside a window, and the palette that
+   makes silver readable makes teal unreadable. White, the way icon labels
+   always were. */
+[data-win98] .header h2,
+[data-win98] .header .pos,
+[data-win98] .syncbar,
+[data-win98] .syncbar span,
+[data-win98] .statline {
+  color: #ffffff;
+}
+
+[data-win98] .header {
+  border-bottom: 2px solid #ffffff;
+}
+
+/* ---- windows ---- */
+
+[data-win98] .card {
+  background: var(--w98-face);
+  border: none;
+  padding: 3px;
+  box-shadow: var(--w98-raise);
+}
+
+/* The heading each card already carries becomes its title bar. */
+/* Only headings that are the card's own first child. The pull-up card's
+   heading is nested beside its counter, so a title bar there would start
+   halfway across the window. It stays a plain group box. */
+[data-win98] .card > h3,
+[data-win98] .card > .titlerow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--w98-title);
+  color: #fff;
+  padding: 3px 4px;
+  margin: -3px -3px 5px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+[data-win98] .card .titlerow h3,
+[data-win98] .card > h3 {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Anything else riding in the title bar. The muted grey these use is fine on
+   silver and invisible on navy. */
+[data-win98] .card > .titlerow .rpe,
+[data-win98] .card > .titlerow .editbtn {
+  color: #fff;
+}
+
+/* Inside a card the body sits on the face, so it needs its own padding back. */
+[data-win98] .card > *:not(h3):not(.titlerow) {
+  padding-left: 3px;
+  padding-right: 3px;
+}
+
+/* ---- controls ---- */
+
+[data-win98] button {
+  background: var(--w98-face);
+  color: #000;
+  border: none;
+  padding: 4px 11px;
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 400;
+  box-shadow: var(--w98-raise);
+}
+
+[data-win98] button:active:not(:disabled) {
+  box-shadow: var(--w98-sink);
+  padding: 5px 10px 3px 12px;
+}
+
+[data-win98] button:disabled {
+  color: #808080;
+  text-shadow: 1px 1px #ffffff;
+}
+
+/* The default button wears a heavy outer ring, as it always did. */
+[data-win98] button.primary,
+[data-win98] .updatebtn {
+  background: var(--w98-face);
+  color: #000;
+  box-shadow: 0 0 0 1px #0a0a0a, var(--w98-raise);
+}
+
+[data-win98] button.primary:active,
+[data-win98] .updatebtn:active {
+  box-shadow: 0 0 0 1px #0a0a0a, var(--w98-sink);
+}
+
+[data-win98] .updatebtn.saved {
+  animation: none;
+  background: var(--w98-face);
+  color: #000;
+}
+
+[data-win98] input[type='number'],
+[data-win98] input[type='text'],
+[data-win98] input[type='password'],
+[data-win98] select {
+  background: #fff;
+  color: #000;
+  border: none;
+  padding: 3px 4px;
+  font-family: var(--body);
+  font-size: 12px;
+  box-shadow: var(--w98-sink);
+}
+
+/* White box, black tick — never a filled one. */
+[data-win98] input[type='checkbox'] {
+  width: 13px;
+  height: 13px;
+  background: #fff;
+  border: none;
+  box-shadow: var(--w98-sink);
+}
+
+[data-win98] input[type='checkbox']:checked {
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='4'%3E%3Cpath d='M4 12.5 L9.5 18 L20 6'/%3E%3C/svg%3E")
+    center / 9px 9px no-repeat;
+  box-shadow: var(--w98-sink);
+}
+
+/* ---- tab strip ---- */
+
+[data-win98] .tabs {
+  background: var(--w98-face);
+  border: none;
+  gap: 0;
+  padding: 3px 3px 0;
+  box-shadow: var(--w98-raise);
+}
+
+[data-win98] .tabs button {
+  background: var(--w98-face);
+  border: none;
+  margin-right: 2px;
+  padding: 4px 12px 5px;
+  box-shadow: inset 1px 1px #ffffff, inset -1px 0 #0a0a0a, inset -2px 0 #808080,
+    inset 0 2px #dfdfdf;
+}
+
+[data-win98] .tabs button.active {
+  font-weight: 700;
+  padding-bottom: 7px;
+  margin-bottom: -2px;
+  box-shadow: inset 1px 1px #ffffff, inset -1px 0 #0a0a0a, inset -2px 0 #808080,
+    inset 0 2px #dfdfdf;
+}
+
+/* ---- dialogs ---- */
+
+[data-win98] .overlay {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+[data-win98] .sheet {
+  background: var(--w98-face);
+  border: none;
+  border-top: none;
+  padding: 3px;
+  box-shadow: var(--w98-raise);
+}
+
+[data-win98] .sheet > h3 {
+  background: var(--w98-title);
+  color: #fff;
+  margin: 0 0 8px;
+  padding: 3px 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+[data-win98] .sheet > *:not(h3) {
+  padding-left: 3px;
+  padding-right: 3px;
+}
+
+/* ---- odds and ends ---- */
+
+[data-win98] .header {
+  border-bottom: 2px solid #808080;
+}
+
+[data-win98] .badge,
+[data-win98] .flag,
+[data-win98] .pendingchip {
+  background: var(--w98-face);
+  border: none;
+  color: #000;
+  box-shadow: var(--w98-raise);
+  padding: 2px 6px;
+}
+
+[data-win98] .completebar {
+  background: none;
+}
+
+[data-win98] .fpprungs .rung {
+  background: var(--w98-face);
+  border: none;
+  color: #000;
+  box-shadow: var(--w98-raise);
+}
+
+[data-win98] .fpprungs .rung.on {
+  color: #000;
+  box-shadow: var(--w98-sink);
+}
+
+[data-win98] .chartgrid { stroke: #808080; }
+[data-win98] .charttick { fill: #000; }
+
+[data-win98] .testbanner {
+  background: #ffffe1;
+  color: #000;
+  box-shadow: 0 0 0 1px #0a0a0a;
+}
+
+[data-win98] .testbanner button {
+  border: none;
+  color: #000;
+}
+`
+
+/**
+ * Puts the app in Windows 98 dress. The stylesheet is injected once and then
+ * only the attribute moves, so there is nothing to tear down.
+ */
+export function applyWin98(on: boolean): void {
+  let sheet = document.getElementById(WIN98_ID) as HTMLStyleElement | null
+  if (!sheet) {
+    sheet = document.createElement('style')
+    sheet.id = WIN98_ID
+    sheet.textContent = WIN98_CSS
+    document.head.append(sheet)
+  }
+  document.documentElement.toggleAttribute('data-win98', on)
+
+  // Three modes share this one meta, so switching off has to hand it back
+  // rather than assume the dark default. Plain mode's attribute is already set
+  // by the time this runs — its effect is declared first in App.
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+  if (meta) {
+    meta.content = on
+      ? '#008080'
+      : document.documentElement.hasAttribute('data-plain')
+        ? '#ffffff'
+        : '#030303'
+  }
+}

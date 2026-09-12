@@ -87,6 +87,29 @@ export function clearTestState() {
   localStorage.removeItem(TEST_KEY)
 }
 
+// ---------- Windows 98 mode ----------
+// Device-local and never synced. It is a costume, not part of the program, so
+// it has no business travelling to your other devices with your training data.
+
+const WIN98_KEY = 'workout-tracker-win98-v1'
+
+export function loadWin98(): boolean {
+  try {
+    return localStorage.getItem(WIN98_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function saveWin98(on: boolean) {
+  try {
+    if (on) localStorage.setItem(WIN98_KEY, '1')
+    else localStorage.removeItem(WIN98_KEY)
+  } catch {
+    // Non-fatal; the theme just won't survive a reload.
+  }
+}
+
 // ---------- portable backup ----------
 
 export function exportJson(state: ProgramState) {

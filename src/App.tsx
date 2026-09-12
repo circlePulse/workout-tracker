@@ -3,7 +3,8 @@ import { completeDay } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
-import { accentById, applyAccent, applyPlain } from './theme'
+import { accentById, applyAccent, applyPlain, applyWin98 } from './theme'
+import { loadWin98, saveWin98 } from './state/storage'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
@@ -42,6 +43,15 @@ export default function App() {
 
   const plain = state?.plain ?? false
   useEffect(() => applyPlain(plain), [plain])
+
+  // A costume, not part of the program: device-local, never synced, and kept
+  // out of ProgramState entirely. Plain mode switches the stylesheet off, which
+  // would take this with it, so the two are mutually exclusive in Settings.
+  const [win98, setWin98] = useState(loadWin98)
+  useEffect(() => {
+    applyWin98(win98 && !plain)
+    saveWin98(win98)
+  }, [win98, plain])
 
   if (!authed) return <LoginView onLogin={login} />
 
@@ -117,6 +127,8 @@ export default function App() {
           testing={testing}
           onEnableTestData={enableTestData}
           onRevertTestData={revertTestData}
+          win98={win98}
+          onWin98={setWin98}
         />
       )}
 
