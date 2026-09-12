@@ -500,26 +500,61 @@ const WIN98_CSS = `
 [data-win98] .tabs {
   background: var(--w98-face);
   border: none;
-  gap: 0;
-  padding: 3px 3px 0;
+  gap: 2px;
+  padding: 3px;
+  /* The app stretches these to the full height of the bar, which fights a
+     button that wants its own padding and left the active one hanging below. */
+  align-items: center;
   box-shadow: var(--w98-raise);
 }
 
+/* The wordmark is set in the display face at 2px tracking. Nothing in 1998
+   was, least of all a title bar. */
+[data-win98] .tabs .brand {
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #000;
+  gap: 6px;
+  padding: 0 4px;
+}
+
+[data-win98] .tabs .brand img {
+  width: 16px;
+  height: 16px;
+}
+
+/*
+ * Toolbar buttons rather than true tabs. A real tab control merges its active
+ * tab into the panel beneath it, and there is no panel here — the content sits
+ * straight on the desktop. Pressed-in says the same thing, and unlike a taller
+ * tab it cannot hang off the bottom of the bar.
+ *
+ * flex is deliberately left alone: the app gives these flex:1 on a phone and
+ * flex:0 0 auto on a desktop, and both are right.
+ */
 [data-win98] .tabs button {
-  background: var(--w98-face);
   border: none;
-  margin-right: 2px;
-  padding: 4px 12px 5px;
-  box-shadow: inset 1px 1px #ffffff, inset -1px 0 #0a0a0a, inset -2px 0 #808080,
-    inset 0 2px #dfdfdf;
+  margin: 0;
+  padding: 7px 14px;
+  font-size: 12px;
+  color: #000;
+  box-shadow: var(--w98-raise);
 }
 
 [data-win98] .tabs button.active {
   font-weight: 700;
-  padding-bottom: 7px;
-  margin-bottom: -2px;
-  box-shadow: inset 1px 1px #ffffff, inset -1px 0 #0a0a0a, inset -2px 0 #808080,
-    inset 0 2px #dfdfdf;
+  box-shadow: var(--w98-sink);
+}
+
+/* Thumbs need more than a mouse does, and the phone bar is the one you tap.
+   This lands the bar at the same height the app's own phone tabs are. */
+@media (pointer: coarse) {
+  [data-win98] .tabs button {
+    padding: 13px 14px;
+  }
 }
 
 /* ---- dialogs ---- */
