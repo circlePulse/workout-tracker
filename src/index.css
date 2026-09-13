@@ -555,15 +555,22 @@ input[type='checkbox']:checked {
   transform: scaleX(1);
 }
 
-/* A finished card's controls recede too. Still tappable — the count can be
-   corrected, the sets unmarked — just no longer asking for attention. The
-   pull-up card has always done this; the exercise cards were the gap, and it
-   only became obvious once a theme drew the button as something chunkier than
-   an outline. */
+/* The tally card's controls recede too. Still tappable — the count can be
+   corrected or pushed past the goal — just no longer asking for attention. */
 .fppcard.done button,
-.fppladder.done button,
-.card.done .cardactions button {
+.fppladder.done button {
   opacity: 0.45;
+}
+
+/*
+ * A finished card's own controls recede less far, because 0.45 is below what
+ * this app uses for disabled (0.5 on the sync button, 0.55 globally) and would
+ * claim the button can't be pressed. Unmarking is exactly what a finished card
+ * still offers. 0.7 reads as quiet rather than unavailable, and keeps the
+ * hierarchy honest: alive-but-quiet sits above disabled.
+ */
+.card.done .cardactions button {
+  opacity: 0.7;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1193,8 +1200,11 @@ button .icon {
   }
 }
 
+/* Same reasoning as the card's action button: still live — a lift you just
+   finished is a perfectly good one to schedule a change against — so it stays
+   above the level that means disabled. */
 .card.done .editbtn {
-  opacity: 0.45;
+  opacity: 0.7;
 }
 
 .editfield {
