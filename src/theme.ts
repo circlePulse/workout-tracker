@@ -448,9 +448,19 @@ const WIN98_CSS = `
   box-shadow: var(--w98-raise);
 }
 
+/*
+ * The bevel inverts and nothing else moves.
+ *
+ * A real 98 button also nudges its label a pixel down and right, which in CSS
+ * means adjusting padding — but padding here has to be written absolutely, and
+ * that replaces whatever each button already had. Buttons carry very different
+ * padding (a phone tab has 13px, a rung 9px, the sync button 5px), so a single
+ * absolute value shrank most of them on press, the phone tabs by 18px. There
+ * is no way to say "one pixel more than whatever you have", so the nudge goes
+ * and the size stays put.
+ */
 [data-win98] button:active:not(:disabled) {
   box-shadow: var(--w98-sink);
-  padding: 5px 10px 3px 12px;
 }
 
 [data-win98] button:disabled {
