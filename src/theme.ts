@@ -418,6 +418,17 @@ const WIN98_CSS = `
   color: #fff;
 }
 
+/*
+ * A finished card is an inactive window, and Windows 98 had a colour for
+ * exactly that: the caption gradient goes grey. It reads as dimmed the way the
+ * rest of a done card already does — everything else in one drops to 45%
+ * opacity — and it is the authentic pair to the navy, not an approximation.
+ */
+[data-win98] .card.done > .titlerow,
+[data-win98] .card.done > h3 {
+  background: linear-gradient(90deg, #808080, #b5b5b5);
+}
+
 /* Inside a card the body sits on the face, so it needs its own padding back. */
 [data-win98] .card > *:not(h3):not(.titlerow) {
   padding-left: 3px;
