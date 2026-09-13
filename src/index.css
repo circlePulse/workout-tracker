@@ -555,10 +555,14 @@ input[type='checkbox']:checked {
   transform: scaleX(1);
 }
 
-/* The tally card's controls recede too. Still tappable — the count can be
-   corrected or pushed past the goal — just no longer asking for attention. */
+/* A finished card's controls recede too. Still tappable — the count can be
+   corrected, the sets unmarked — just no longer asking for attention. The
+   pull-up card has always done this; the exercise cards were the gap, and it
+   only became obvious once a theme drew the button as something chunkier than
+   an outline. */
 .fppcard.done button,
-.fppladder.done button {
+.fppladder.done button,
+.card.done .cardactions button {
   opacity: 0.45;
 }
 
