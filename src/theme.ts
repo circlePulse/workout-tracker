@@ -446,6 +446,17 @@ const WIN98_CSS = `
   font-size: 12px;
   font-weight: 400;
   box-shadow: var(--w98-raise);
+  /*
+   * Zero duration, so nothing animates — this is a delay, not a movement.
+   *
+   * A button that ends up sunken because of the click — a tab becoming
+   * current, a ladder rung switching on — loses :active the instant the mouse
+   * comes up but doesn't gain its new class until React re-renders a frame
+   * later. For that one frame it pops back out, which is the flicker. Holding
+   * the old shadow for 90ms bridges the gap: the class lands well inside it and
+   * the swap never becomes visible.
+   */
+  transition: box-shadow 0s linear 90ms;
 }
 
 /*
@@ -461,6 +472,8 @@ const WIN98_CSS = `
  */
 [data-win98] button:active:not(:disabled) {
   box-shadow: var(--w98-sink);
+  /* Pressing has to read as instant; only the release is held. */
+  transition-delay: 0s;
 }
 
 [data-win98] button:disabled {
@@ -477,7 +490,7 @@ const WIN98_CSS = `
 }
 
 [data-win98] button.primary:active,
-[data-win98] .updatebtn:active {
+[data-win98] button.updatebtn:active {
   box-shadow: 0 0 0 1px #0a0a0a, var(--w98-sink);
 }
 
