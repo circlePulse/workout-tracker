@@ -411,10 +411,11 @@ const WIN98_CSS = `
   font-weight: 700;
 }
 
-/* Anything else riding in the title bar. The muted grey these use is fine on
-   silver and invisible on navy. */
-[data-win98] .card > .titlerow .rpe,
-[data-win98] .card > .titlerow .editbtn {
+/* RPE is bare text on the caption, and the muted grey it uses is fine on
+   silver but invisible on navy. The pencil beside it is not bare text — it is
+   a button with its own silver face, so it keeps the black every other button
+   label has. */
+[data-win98] .card > .titlerow .rpe {
   color: #fff;
 }
 
