@@ -747,6 +747,13 @@ input[type='checkbox']:checked {
 
 .settingsrow input { width: 64px; }
 
+/* Sits in the same row as the number fields and labels itself the same way, so
+   it reads as one more setting rather than a stray checkbox. */
+.holdfield input[type='checkbox'] {
+  width: 22px;
+  align-self: center;
+}
+
 /* A queued edit sits under the row it will change, so the number in the box and
    the number replacing it are read together. Full width, because the row turns
    into a two-column layout above 430px and this belongs under both halves. */

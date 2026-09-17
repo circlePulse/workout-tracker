@@ -64,6 +64,13 @@ export interface AccessoryState {
   weight: number
   topReps: number // current top-set rep target
   increment: number // lbs added when threshold is hit
+  /**
+   * Stop offering the weight jump — the dumbbells don't go any heavier yet.
+   * Reps keep climbing past the threshold while this is set, so the lift still
+   * progresses on the one axis the equipment allows. Clear it when the heavier
+   * pair arrives and the jump is offered at whatever rep count you reached.
+   */
+  holdWeight?: boolean
 }
 
 export interface HoldState {

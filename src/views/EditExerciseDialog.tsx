@@ -50,7 +50,9 @@ export function fieldsFor(state: ProgramState, ex: PrescribedExercise): Field[] 
       {
         key: 'reps',
         label: 'Top-set reps',
-        hint: `Weight goes up at ${def.threshold}. The other sets follow this one.`,
+        hint: st.holdWeight
+          ? `Weight is held, so reps climb past ${def.threshold}. The other sets follow this one.`
+          : `Weight goes up at ${def.threshold}. The other sets follow this one.`,
         current: st.topReps,
         id: `push:${ex.id}`,
         effect: (topReps) => ({ target: 'accessory', id: ex.id, topReps }),

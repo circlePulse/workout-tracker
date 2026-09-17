@@ -236,7 +236,9 @@ export default function SettingsView({
         <h3>Accessories</h3>
         <div className="note">
           Top reps = current top-set target. On hitting the threshold, weight increases by the
-          increment and reps reset automatically.
+          increment and reps reset automatically. <b>Hold wt</b> stops that jump being offered when
+          you have no heavier pair — reps keep climbing past the threshold instead, and the jump
+          comes back the moment you clear it.
         </div>
         {ACCESSORIES.map((a) => (
           <div className="settingsrow" key={a.id}>
@@ -260,6 +262,14 @@ export default function SettingsView({
                 invalid={fields.isInvalid(`acc-i-${a.id}`)}
                 onChange={onNum(`acc-i-${a.id}`, (s, v) => (s.accessories[a.id].increment = v))}
               />
+              <label className="holdfield" title="Keep adding reps, stop adding weight">
+                Hold wt
+                <input
+                  type="checkbox"
+                  checked={draft.accessories[a.id]?.holdWeight ?? false}
+                  onChange={(e) => edit((s) => (s.accessories[a.id].holdWeight = e.target.checked))}
+                />
+              </label>
             </div>
             {pendingNote('accessory', a.id)}
           </div>

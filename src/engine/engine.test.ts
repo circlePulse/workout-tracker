@@ -169,6 +169,57 @@ describe('double progression (§4.2)', () => {
     expect(s.accessories['lateral-raises'].topReps).toBe(12) // reset scheme top
   })
 
+  it('holds the weight jump when there is no heavier pair, and keeps pushing reps', () => {
+    // Declining the jump every week does not work: once the threshold is
+    // reached the threshold branch is the only one that fires, so the rep
+    // target freezes and the same proposal returns every push day.
+    let s = defaultState('A')
+    s.accessories['calf-raises'].weight = 40
+    s.accessories['calf-raises'].topReps = 14 // one push from the threshold of 15
+    s.accessories['calf-raises'].holdWeight = true
+
+    const logged = asPrescribed(s)
+    const ids = proposeChanges(s, logged).map((p) => p.id)
+    expect(ids).toContain('push:calf-raises')
+    expect(ids).not.toContain('threshold:calf-raises')
+
+    s = completeDay(s, logged)
+    expect(s.accessories['calf-raises'].weight).toBe(40) // unchanged
+    expect(s.accessories['calf-raises'].topReps).toBe(15) // straight past the threshold
+  })
+
+  it('keeps climbing reps well beyond the threshold while held', () => {
+    let s = defaultState('A')
+    s.accessories['calf-raises'].weight = 40
+    s.accessories['calf-raises'].topReps = 22
+    s.accessories['calf-raises'].holdWeight = true
+    s = completeDay(s, asPrescribed(s))
+    expect(s.accessories['calf-raises'].topReps).toBe(23)
+    expect(s.accessories['calf-raises'].weight).toBe(40)
+  })
+
+  it('offers the jump again as soon as the hold is cleared', () => {
+    let s = defaultState('A')
+    s.accessories['calf-raises'].weight = 40
+    s.accessories['calf-raises'].topReps = 22 // banked well past the threshold
+    s.accessories['calf-raises'].holdWeight = false // the heavier pair arrived
+    const ids = proposeChanges(s, asPrescribed(s)).map((p) => p.id)
+    expect(ids).toContain('threshold:calf-raises')
+
+    s = completeDay(s, asPrescribed(s))
+    expect(s.accessories['calf-raises'].weight).toBe(45)
+    expect(s.accessories['calf-raises'].topReps).toBe(10)
+  })
+
+  it('leaves every other accessory alone', () => {
+    let s = defaultState('A')
+    s.accessories['calf-raises'].holdWeight = true
+    s.accessories['lateral-raises'].weight = 15
+    s.accessories['lateral-raises'].topReps = 24 // at its own threshold
+    const ids = proposeChanges(s, asPrescribed(s)).map((p) => p.id)
+    expect(ids).toContain('threshold:lateral-raises')
+  })
+
   it('keeps a note that quotes a rep count honest', () => {
     // The flyes note repeats the threshold in prose, so moving the threshold
     // and forgetting the note leaves the card contradicting the rule. This

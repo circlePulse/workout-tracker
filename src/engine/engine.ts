@@ -864,7 +864,10 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       const pushedTarget = st.topReps + 1
       if (top?.done && (top.reps ?? 0) >= pushedTarget) {
         const earned = earnedTopReps(st.topReps, top.reps)
-        if (earned >= def.threshold) {
+        // Held: the jump is off the table, so reps carry on climbing instead.
+        // Without this the threshold branch is the only one that ever fires
+        // once you reach it, and declining it just freezes the rep target.
+        if (earned >= def.threshold && !st.holdWeight) {
           proposals.push({
             id: `threshold:${entry.id}`,
             kind: 'accessory-threshold',
@@ -1087,7 +1090,8 @@ export function completeDay(
       const pushedTarget = st.topReps + 1
       if (top?.done && (top.reps ?? 0) >= pushedTarget) {
         const earned = earnedTopReps(st.topReps, top.reps)
-        if (earned >= def.threshold) {
+        // Same gate as proposeChanges — held means reps, never weight.
+        if (earned >= def.threshold && !st.holdWeight) {
           route(`threshold:${entry.id}`, {
             target: 'accessory',
             id: entry.id,
