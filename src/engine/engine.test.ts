@@ -120,10 +120,10 @@ describe('double progression (§4.2)', () => {
   it('pushes reps on TUE and repeats the rest of the week', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    // TUE prescription shows pushed reps (13) with descending scheme
+    // TUE prescription shows pushed reps (13), flat across all four sets
     const tue = getPrescription(s)
     const lat = tue.exercises.find((e) => e.id === 'lateral-raises')!
-    expect(lat.sets.map((x) => x.reps)).toEqual([13, 12, 11, 10])
+    expect(lat.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
     expect(lat.flags).toContain('Push reps today')
     s = completeDay(s, asPrescribed(s)) // hit the push
     expect(s.accessories['lateral-raises'].topReps).toBe(13)
@@ -131,7 +131,7 @@ describe('double progression (§4.2)', () => {
     s = completeDay(s, asPrescribed(s)) // THU
     const fri = getPrescription(s)
     const latFri = fri.exercises.find((e) => e.id === 'lateral-raises')!
-    expect(latFri.sets.map((x) => x.reps)).toEqual([13, 12, 11, 10])
+    expect(latFri.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
   })
 
   it('does not advance reps when the push is missed', () => {
@@ -163,10 +163,29 @@ describe('double progression (§4.2)', () => {
   it('threshold hit increases weight and resets reps', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 19 // push to 20 = threshold
+    s.accessories['lateral-raises'].topReps = 24 // push to 25 = threshold
     s = completeDay(s, asPrescribed(s)) // TUE push hits 20
     expect(s.accessories['lateral-raises'].weight).toBe(20)
     expect(s.accessories['lateral-raises'].topReps).toBe(12) // reset scheme top
+  })
+
+  it('runs lateral raises flat, to 25', () => {
+    // The dumbbell step is 5lb — a third more load on a 15lb raise — so the
+    // runway to the jump is long on purpose.
+    const def = accessoryDef('lateral-raises')!
+    expect(def.scheme).toBe('flat')
+    expect(def.threshold).toBe(25)
+
+    let s = defaultState('A')
+    s.accessories['lateral-raises'].weight = 15
+    s.accessories['lateral-raises'].topReps = 24
+    const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
+    expect(lat.sets.map((x) => x.reps)).toEqual([25, 25, 25, 25])
+
+    // 25 earns the jump; 24 would not have.
+    s = completeDay(s, asPrescribed(s))
+    expect(s.accessories['lateral-raises'].weight).toBe(20)
+    expect(s.accessories['lateral-raises'].topReps).toBe(12)
   })
 
   it('rep schemes render correctly', () => {
@@ -385,12 +404,12 @@ describe('suggested changes (nothing is forced)', () => {
   it('declined threshold bump keeps weight and reps unchanged', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 19
+    s.accessories['lateral-raises'].topReps = 24
     const logged = asPrescribed(s)
     expect(proposeChanges(s, logged).some((p) => p.id === 'threshold:lateral-raises')).toBe(true)
     s = completeDay(s, logged, [])
     expect(s.accessories['lateral-raises'].weight).toBe(15)
-    expect(s.accessories['lateral-raises'].topReps).toBe(19)
+    expect(s.accessories['lateral-raises'].topReps).toBe(24) // declined, so untouched
   })
 
   it('declined hold bump keeps the streak banked and re-proposes next clean session', () => {

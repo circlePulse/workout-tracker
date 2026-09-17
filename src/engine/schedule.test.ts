@@ -113,7 +113,7 @@ describe('scheduled changes', () => {
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'next-week' })
     for (let i = 0; i < 4; i++) s = completeDay(s, asPrescribed(s), [])
     const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
-    expect(lat.sets.map((x) => x.reps)).toEqual([14, 13, 12, 11]) // 13 earned, pushed to 14
+    expect(lat.sets.map((x) => x.reps)).toEqual([14, 14, 14, 14]) // 13 earned, pushed to 14
   })
 
   it('does not re-offer a suggestion already queued unchanged', () => {
@@ -302,7 +302,7 @@ describe('flagging queued edits in Settings', () => {
 
   it('does not flag a threshold bump, which is the scheme, not you', () => {
     let s = pushDay()
-    s.accessories['lateral-raises'].topReps = 19 // one push from the threshold
+    s.accessories['lateral-raises'].topReps = 24 // one push from the threshold
     const next = completeDay(s, asPrescribed(s), { 'threshold:lateral-raises': 'next-month' })
     expect(next.pending![0].id).toBe('threshold:lateral-raises')
     expect(next.pending![0].manual).toBeFalsy()

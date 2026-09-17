@@ -134,9 +134,12 @@ export const ACCESSORIES: AccessoryDef[] = [
     id: 'lateral-raises',
     name: 'Lateral Raises',
     sets: 4,
-    scheme: 'descending',
+    scheme: 'flat',
     resetTopReps: 12,
-    threshold: 20,
+    // A long runway on purpose: the smallest dumbbell step is 5lb, which on a
+    // 15lb raise is a third more load. Banking reps to 25 first is what earns
+    // a jump that size on a small muscle.
+    threshold: 25,
     pushDay: 'TUE',
   },
   {
