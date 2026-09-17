@@ -158,9 +158,9 @@ export const ACCESSORIES: AccessoryDef[] = [
     sets: 4,
     scheme: 'flat',
     resetTopReps: 10,
-    threshold: 20,
+    threshold: 30,
     pushDay: 'TUE',
-    note: 'Set ends when shoulder blades roll off the bench or the bottom stretch loses control. Threshold credit requires 20 clean reps.',
+    note: 'Set ends when shoulder blades roll off the bench or the bottom stretch loses control. Threshold credit requires 30 clean reps.',
   },
   {
     id: 'calf-raises',

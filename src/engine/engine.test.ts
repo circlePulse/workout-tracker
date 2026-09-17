@@ -18,7 +18,7 @@ import {
   s1TargetRpe,
   s1Weight,
 } from './engine'
-import { DAY_SEQUENCE, HOLDS, accessoryDef } from './program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS, accessoryDef } from './program'
 import { startLadder } from './fpp'
 import type { LoggedExercise, ProgramState } from './types'
 
@@ -167,6 +167,33 @@ describe('double progression (§4.2)', () => {
     s = completeDay(s, asPrescribed(s)) // TUE push hits 20
     expect(s.accessories['lateral-raises'].weight).toBe(20)
     expect(s.accessories['lateral-raises'].topReps).toBe(12) // reset scheme top
+  })
+
+  it('keeps a note that quotes a rep count honest', () => {
+    // The flyes note repeats the threshold in prose, so moving the threshold
+    // and forgetting the note leaves the card contradicting the rule. This
+    // catches that rather than trusting anyone to remember.
+    for (const def of ACCESSORIES) {
+      const quoted = def.note?.match(/(\d+)\s+clean reps/)
+      if (quoted) {
+        expect(Number(quoted[1]), `${def.name} note vs threshold`).toBe(def.threshold)
+      }
+    }
+  })
+
+  it('takes dumbbell flyes to 30', () => {
+    const def = accessoryDef('flyes')!
+    expect(def.threshold).toBe(30)
+
+    let s = defaultState('A')
+    s.accessories['flyes'].weight = 20
+    s.accessories['flyes'].topReps = 29
+    const flyes = getPrescription(s).exercises.find((e) => e.id === 'flyes')!
+    expect(flyes.sets.map((x) => x.reps)).toEqual([30, 30, 30, 30])
+
+    s = completeDay(s, asPrescribed(s))
+    expect(s.accessories['flyes'].weight).toBe(25)
+    expect(s.accessories['flyes'].topReps).toBe(10)
   })
 
   it('runs lateral raises flat, to 25', () => {
