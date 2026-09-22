@@ -150,7 +150,7 @@ describe('double progression (§4.2)', () => {
     expect(accessoryDef('tricep-ext')!.pushDay).toBe('FRI')
     let s = defaultState('A')
     s.accessories['tricep-ext'].weight = 20
-    s = completeDay(s, asPrescribed(s)) // TUE (no tricep)
+    s = completeDay(s, asPrescribed(s)) // TUE (tricep at prescribed reps, no push)
     s = completeDay(s, asPrescribed(s)) // THU
     const fri = getPrescription(s)
     const tri = fri.exercises.find((e) => e.id === 'tricep-ext')!

@@ -218,7 +218,7 @@ export const HOLDS: HoldDef[] = [
 
 // §4.1 Isolation/accessory schedule (ordered; order is meaningful)
 export const ISOLATION_SCHEDULE: Record<DayLabel, string[]> = {
-  TUE: ['lateral-raises', 'curls', 'flyes', 'calf-raises', 'wrist-ext', 'wrist-curls'],
+  TUE: ['lateral-raises', 'curls', 'flyes', 'calf-raises', 'wrist-ext', 'wrist-curls', 'tricep-ext'],
   THU: ['deadhangs', 'plank', 'carries'],
   FRI: ['lateral-raises', 'curls', 'tricep-ext', 'wrist-ext', 'wrist-curls'],
   SAT: ['flyes', 'calf-raises', 'carries'],
