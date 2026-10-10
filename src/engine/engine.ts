@@ -13,7 +13,10 @@ import {
   S1_WEEKLY_JUMP,
   accessoryDef,
   barbellDayFor,
+  dayTitle,
   holdDef,
+  isRestDay,
+  restNoteFor,
 } from './program'
 import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay } from './fpp'
 import type {
@@ -90,16 +93,51 @@ function foldPerDayHolds(raw: ProgramState['holds'] | undefined): ProgramState['
 }
 
 // Fills in fields added after a state was saved, so old exports keep loading.
+/**
+ * The sequence this program's `dayIx` was written against before rest days
+ * became positions of their own.
+ */
+const PRE_REST_SEQUENCE: DayLabel[] = ['TUE', 'THU', 'FRI', 'SAT', 'SUN']
+
+export const SCHEDULE_VERSION = 2
+
+/**
+ * Re-reads a stored position through the sequence it was written against.
+ *
+ * Inserting the rest days moved every position after the first along, so a
+ * bare index no longer means what it meant when it was saved — a 1 was
+ * Thursday and is now the Wednesday rest day. Translating through the label
+ * rather than adding an offset keeps this correct whatever the sequence does
+ * next, and it is why the labels themselves were left alone.
+ */
+function liftDayIx(dayIx: number): number {
+  const label = PRE_REST_SEQUENCE[dayIx]
+  if (label === undefined) return 0
+  const moved = DAY_SEQUENCE.indexOf(label)
+  return moved < 0 ? 0 : moved
+}
+
 export function normalizeState(raw: ProgramState): ProgramState {
   const base = defaultState(raw.block ?? 'A')
+  // Done once, marked, and never repeated: a program already carrying the
+  // current version is a position that has been moved, not one still to move.
+  const lifting = raw.scheduleVersion !== SCHEDULE_VERSION
+  const movePosition = (dayIx: number) => (lifting ? liftDayIx(dayIx) : dayIx)
   return {
     ...raw,
+    dayIx: movePosition(raw.dayIx ?? 0),
+    scheduleVersion: SCHEDULE_VERSION,
     holds: foldPerDayHolds(raw.holds),
     fpp: { ...base.fpp, ...(raw.fpp ?? {}) },
     fppLog: raw.fppLog ?? [],
     fppLadderLog: raw.fppLadderLog ?? [],
     draft: raw.draft ?? null,
-    pending: raw.pending ?? [],
+    // A queued change names the position it comes due at, so it moves with
+    // everything else. Its dueSeq is a count of completed sessions rather than
+    // a position, so it is left as it was.
+    pending: (raw.pending ?? []).map((c) =>
+      lifting ? { ...c, due: { ...c.due, dayIx: movePosition(c.due.dayIx) } } : c,
+    ),
     // Programs saved before scheduling existed get a counter that matches the
     // sessions they have already logged, so a change scheduled now lands right.
     seq: raw.seq ?? raw.history?.length ?? 0,
@@ -326,6 +364,23 @@ export function lastLoggedWeight(
 
 export function getPrescription(state: ProgramState): DayPrescription {
   const label = currentDayLabel(state)
+  const position = {
+    block: state.block,
+    month: state.month,
+    week: state.week,
+    dayLabel: label,
+    title: dayTitle(state.block, label),
+    dayNumber: DAY_SEQUENCE.indexOf(label) + 1,
+    cycleLength: DAY_SEQUENCE.length,
+  }
+
+  // A rest day prescribes nothing at all — not a lighter session, not the
+  // pull-up ladder. Completing it is the only thing it asks for, and that is
+  // what moves the program on.
+  if (isRestDay(label)) {
+    return { ...position, rest: true, restNote: restNoteFor(label), exercises: [] }
+  }
+
   const exercises: PrescribedExercise[] = []
 
   // Barbell portion (none on FRI)
@@ -436,7 +491,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
     }
   }
 
-  return { block: state.block, month: state.month, week: state.week, dayLabel: label, exercises }
+  return { ...position, rest: false, exercises }
 }
 
 // ---------- state advancement (§6.3) ----------
@@ -557,9 +612,9 @@ export function resolveSchedule(
   return { steps, due: p }
 }
 
-/** e.g. "Month 2 · Week 1 · Tuesday" — what a pending change is waiting for. */
+/** e.g. "Month 2 · Week 1 · Day 1" — what a pending change is waiting for. */
 export function describeDue(due: Position): string {
-  return `Month ${due.month} · Week ${due.week} · ${DAY_SEQUENCE[due.dayIx]}`
+  return `Month ${due.month} · Week ${due.week} · Day ${due.dayIx + 1}`
 }
 
 function samePosition(a: Position, b: Position): boolean {
@@ -802,7 +857,8 @@ export function applyPendingNow(state: ProgramState, id: string): ProgramState {
 // What completing today would do — shown to the user before anything is applied.
 export function peekNext(state: ProgramState) {
   const next = advancePosition(state)
-  return { ...next, dayLabel: DAY_SEQUENCE[next.dayIx] }
+  const dayLabel = DAY_SEQUENCE[next.dayIx]
+  return { ...next, dayLabel, title: dayTitle(next.block, dayLabel), rest: isRestDay(dayLabel) }
 }
 
 // First weight actually logged on a completed set.

@@ -1,4 +1,5 @@
-import { completeDay, defaultState, getPrescription, logFppSingle } from './engine'
+import { completeDay, currentDayLabel, defaultState, getPrescription, logFppSingle } from './engine'
+import { DAY_SEQUENCE, isRestDay } from './program'
 import type { LoggedExercise, ProgramState } from './types'
 
 // Sample data for trying the app out. Rather than hand-writing session logs,
@@ -7,10 +8,6 @@ import type { LoggedExercise, ProgramState } from './types'
 // progressions, thresholds and hold streaks are genuine rather than plausible.
 
 const DAY_MS = 24 * 60 * 60 * 1000
-
-// Real gaps between sessions in the fixed sequence, so timestamps land on
-// believable weekdays: TUE→THU is two days, SUN→TUE is two, the rest one.
-const DAYS_UNTIL_NEXT = [2, 1, 1, 1, 2]
 
 function logAsPrescribed(state: ProgramState): LoggedExercise[] {
   return getPrescription(state).exercises.map((ex) => ({
@@ -54,13 +51,19 @@ export function generateTestState(weeks = 6, now = Date.now()): ProgramState {
   state.holds.plank.topSeconds = 60
   state.holds.carries.topSeconds = 45
 
-  let ts = now - weeks * 7 * DAY_MS
-  for (let session = 0; session < weeks * 5; session++) {
-    const dayIx = state.dayIx
+  let ts = now - weeks * DAY_SEQUENCE.length * DAY_MS
+  // The rest days are positions of their own now, so the cycle is seven
+  // consecutive days and every step is one. This used to need a table of gaps
+  // purely because the rest days were missing from the sequence.
+  for (let session = 0; session < weeks * DAY_SEQUENCE.length; session++) {
+    const resting = isRestDay(currentDayLabel(state))
     // Accepting every proposal keeps the sample moving, which is the point of it.
     state = completeDay(state, logAsPrescribed(state), undefined, ts)
-    for (let i = 0; i < 4; i++) state = logFppSingle(state, ts + i * 2 * 60 * 60 * 1000)
-    ts += DAYS_UNTIL_NEXT[dayIx] * DAY_MS
+    // Nothing is logged on a rest day, pull-ups included.
+    if (!resting) {
+      for (let i = 0; i < 4; i++) state = logFppSingle(state, ts + i * 2 * 60 * 60 * 1000)
+    }
+    ts += DAY_MS
   }
 
   return state

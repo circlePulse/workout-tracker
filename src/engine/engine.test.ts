@@ -20,7 +20,7 @@ import {
 } from './engine'
 import { ACCESSORIES, DAY_SEQUENCE, HOLDS, accessoryDef } from './program'
 import { startLadder } from './fpp'
-import type { LoggedExercise, ProgramState } from './types'
+import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
 // Log "as prescribed" for the current day
 function asPrescribed(state: ProgramState): LoggedExercise[] {
@@ -37,6 +37,34 @@ function asPrescribed(state: ProgramState): LoggedExercise[] {
     })),
   }))
 }
+
+/**
+ * Completes days as prescribed until the program is sitting on `label`.
+ *
+ * Tests used to count completeDay calls to get somewhere, which meant adding
+ * the two rest days to the sequence silently moved every one of them a day or
+ * two off. Saying which position you want survives the sequence changing again.
+ */
+function advanceTo(state: ProgramState, label: DayLabel, accepted: string[] = []): ProgramState {
+  let s = state
+  for (let i = 0; i <= DAY_SEQUENCE.length * 2; i++) {
+    if (currentDayLabel(s) === label) return s
+    s = completeDay(s, asPrescribed(s), accepted)
+  }
+  throw new Error(`never reached ${label}`)
+}
+
+/** Moves the pointer to `label` without logging anything on the way. */
+function skipTo(state: ProgramState, label: DayLabel): ProgramState {
+  let s = state
+  for (let i = 0; i <= DAY_SEQUENCE.length * 2; i++) {
+    if (currentDayLabel(s) === label) return s
+    s = completeDay(s, [], [])
+  }
+  throw new Error(`never reached ${label}`)
+}
+
+const dayIxOf = (label: DayLabel): number => DAY_SEQUENCE.indexOf(label)
 
 function completeWeeks(state: ProgramState, weeks: number): ProgramState {
   let s = state
@@ -83,19 +111,43 @@ describe('S1 wave (§3.1)', () => {
 })
 
 describe('sequence pointer', () => {
-  it('advances TUE→THU→FRI→SAT→SUN then wraps to next week', () => {
+  it('runs the seven positions in order, rest days included, then wraps', () => {
     let s = defaultState('A')
-    expect(currentDayLabel(s)).toBe('TUE')
-    s = completeDay(s, asPrescribed(s))
-    expect(currentDayLabel(s)).toBe('THU')
-    s = completeDay(s, asPrescribed(s))
-    s = completeDay(s, asPrescribed(s))
-    s = completeDay(s, asPrescribed(s))
-    expect(currentDayLabel(s)).toBe('SUN')
+    const walked: string[] = [currentDayLabel(s)]
+    for (let i = 1; i < DAY_SEQUENCE.length; i++) {
+      s = completeDay(s, asPrescribed(s))
+      walked.push(currentDayLabel(s))
+    }
+    expect(walked).toEqual(['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON'])
     expect(s.week).toBe(1)
+    // The rest days are part of the pass, so a week is seven completions.
     s = completeDay(s, asPrescribed(s))
     expect(currentDayLabel(s)).toBe('TUE')
     expect(s.week).toBe(2)
+  })
+
+  it('prescribes nothing on a rest day', () => {
+    const s = { ...defaultState('A'), dayIx: dayIxOf('WED') }
+    const rx = getPrescription(s)
+    expect(rx.rest).toBe(true)
+    expect(rx.exercises).toEqual([])
+    expect(rx.title).toBe('Rest')
+    expect(rx.restNote).toBeTruthy()
+  })
+
+  it('names a training day by what it is rather than by a weekday', () => {
+    const rx = getPrescription(defaultState('A'))
+    expect(rx.title).toBe('OHP Focus + Row Working')
+    expect(rx.dayNumber).toBe(1)
+    expect(rx.cycleLength).toBe(7)
+  })
+
+  it('still moves the program on when a rest day is completed', () => {
+    let s = { ...defaultState('A'), dayIx: dayIxOf('WED') }
+    s = completeDay(s, [], [])
+    expect(currentDayLabel(s)).toBe('THU')
+    // Logged as a session so the rest is on the record, with nothing in it.
+    expect(s.history[s.history.length - 1].exercises).toEqual([])
   })
 
   it('does not advance without completion (pause semantics)', () => {
@@ -128,7 +180,7 @@ describe('double progression (§4.2)', () => {
     s = completeDay(s, asPrescribed(s)) // hit the push
     expect(s.accessories['lateral-raises'].topReps).toBe(13)
     // FRI repeats 13
-    s = completeDay(s, asPrescribed(s)) // THU
+    s = advanceTo(s, 'FRI')
     const fri = getPrescription(s)
     const latFri = fri.exercises.find((e) => e.id === 'lateral-raises')!
     expect(latFri.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
@@ -151,7 +203,7 @@ describe('double progression (§4.2)', () => {
     let s = defaultState('A')
     s.accessories['tricep-ext'].weight = 20
     s = completeDay(s, asPrescribed(s)) // TUE (tricep at prescribed reps, no push)
-    s = completeDay(s, asPrescribed(s)) // THU
+    s = advanceTo(s, 'FRI')
     const fri = getPrescription(s)
     const tri = fri.exercises.find((e) => e.id === 'tricep-ext')!
     expect(tri.flags).toContain('Push reps today')
@@ -273,8 +325,8 @@ describe('double progression (§4.2)', () => {
 })
 
 describe('which way round a carry is walked', () => {
-  const carriesOn = (dayIx: number) => {
-    const s = { ...defaultState('A'), dayIx }
+  const carriesOn = (label: DayLabel) => {
+    const s = { ...defaultState('A'), dayIx: dayIxOf(label) }
     return getPrescription(s).exercises.find((e) => e.id === 'carries')
   }
 
@@ -283,29 +335,102 @@ describe('which way round a carry is walked', () => {
   })
 
   it('puts a turn on every carry set', () => {
-    const carries = carriesOn(1) // THU
+    const carries = carriesOn('THU')
     expect(carries?.sets.map((set) => set.turn)).toEqual(['cw', 'ccw', 'cw', 'ccw'])
   })
 
   it('walks the same way round on both of its days', () => {
     // The turn is the set number, not the day. SAT reads the same as THU, so
     // there is nothing to remember between sessions.
-    expect(carriesOn(3)?.sets.map((set) => set.turn)) // SAT
-      .toEqual(carriesOn(1)?.sets.map((set) => set.turn))
+    expect(carriesOn('SAT')?.sets.map((set) => set.turn)).toEqual(
+      carriesOn('THU')?.sets.map((set) => set.turn),
+    )
   })
 
   it('comes out level, two turns each way', () => {
-    const turns = carriesOn(1)?.sets.map((set) => set.turn) ?? []
+    const turns = carriesOn('THU')?.sets.map((set) => set.turn) ?? []
     expect(turns.filter((t) => t === 'cw')).toHaveLength(2)
     expect(turns.filter((t) => t === 'ccw')).toHaveLength(2)
   })
 
   it('leaves the holds that stay on the spot alone', () => {
-    const rx = getPrescription({ ...defaultState('A'), dayIx: 1 }) // THU: deadhangs, plank, carries
+    const rx = getPrescription({ ...defaultState('A'), dayIx: dayIxOf('THU') }) // deadhangs, plank, carries
     for (const id of ['deadhangs', 'plank']) {
       const ex = rx.exercises.find((e) => e.id === id)
       expect(ex?.sets.every((set) => set.turn === undefined)).toBe(true)
     }
+  })
+})
+
+describe('moving a program onto the seven-position cycle', () => {
+  // What a program saved before the rest days existed looks like: five
+  // positions, no marker.
+  const saved = (dayIx: number, extra: Partial<ProgramState> = {}) =>
+    ({ ...defaultState('A'), dayIx, scheduleVersion: undefined, ...extra }) as ProgramState
+
+  it('keeps every stored position pointing at the same session', () => {
+    const was: [number, DayLabel][] = [
+      [0, 'TUE'],
+      [1, 'THU'],
+      [2, 'FRI'],
+      [3, 'SAT'],
+      [4, 'SUN'],
+    ]
+    for (const [oldIx, label] of was) {
+      expect(currentDayLabel(normalizeState(saved(oldIx))), `old ${oldIx}`).toBe(label)
+    }
+  })
+
+  it('does not move a program that has already been moved', () => {
+    const once = normalizeState(saved(1))
+    expect(currentDayLabel(once)).toBe('THU')
+    // Normalising runs on every load, so this has to be idempotent — a second
+    // pass must not shunt Thursday along to Friday.
+    expect(currentDayLabel(normalizeState(once))).toBe('THU')
+    expect(currentDayLabel(normalizeState(normalizeState(once)))).toBe('THU')
+  })
+
+  it('moves the position a queued change is waiting for', () => {
+    const due = { block: 'A' as const, month: 2, week: 1, dayIx: 3 } // was SAT
+    const s = normalizeState(
+      saved(0, {
+        pending: [
+          {
+            id: 'push:lateral-raises',
+            label: 'Lateral Raises: top-set reps 12 → 13',
+            schedule: 'next-week',
+            due,
+            dueSeq: 9,
+            effect: { target: 'accessory', id: 'lateral-raises', topReps: 13 },
+          },
+        ],
+      }),
+    )
+    expect(DAY_SEQUENCE[s.pending![0].due.dayIx]).toBe('SAT')
+    // dueSeq counts completed sessions rather than naming a position, so it is
+    // left exactly as it was.
+    expect(s.pending![0].dueSeq).toBe(9)
+  })
+
+  it('leaves a session in progress attached to the day it was started on', () => {
+    // The draft is matched by block-month-week-label, and the labels did not
+    // change — which is the whole reason they were left alone. A program
+    // migrated mid-session has to come back to the same half-filled day.
+    const draft = {
+      dayKey: 'A-1-1-THU',
+      exercises: [
+        { kind: 'hold' as const, id: 'plank', sets: [{ seconds: 60, done: true }] },
+      ],
+      rungs: {},
+    }
+    const s = normalizeState(saved(1, { draft }))
+    const rx = getPrescription(s)
+    expect(`${rx.block}-${rx.month}-${rx.week}-${rx.dayLabel}`).toBe('A-1-1-THU')
+    expect(s.draft).toEqual(draft)
+  })
+
+  it('reads a position it cannot account for as the start of the cycle', () => {
+    expect(currentDayLabel(normalizeState(saved(99)))).toBe('TUE')
   })
 })
 
@@ -345,7 +470,7 @@ describe('timed holds (§4.3)', () => {
     let s = defaultState('A')
     s.holds['plank'].topSeconds = 30
     // Plank appears THU and SUN
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     s = completeDay(s, asPrescribed(s)) // THU (clean 1)
     expect(s.holds['plank'].cleanStreak).toBe(1)
     s = completeDay(s, asPrescribed(s)) // FRI
@@ -358,7 +483,7 @@ describe('timed holds (§4.3)', () => {
   it('a dropped set breaks the streak', () => {
     let s = defaultState('A')
     s.holds['plank'].cleanStreak = 1
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank'
         ? { ...e, sets: e.sets.map((set, i) => (i === 3 ? { ...set, done: false } : set)) }
@@ -374,7 +499,7 @@ describe('timed holds (§4.3)', () => {
     // let an 8-second plank bank a clean session toward +5s.
     let s = defaultState('A')
     s.holds['plank'].topSeconds = 30
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank' ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 8 })) } : e,
     )
@@ -385,7 +510,7 @@ describe('timed holds (§4.3)', () => {
   it('counts a set held past its target', () => {
     let s = defaultState('A')
     s.holds['plank'].topSeconds = 30
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank'
         ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: (set.seconds ?? 0) + 4 })) }
@@ -398,7 +523,7 @@ describe('timed holds (§4.3)', () => {
   it('breaks the streak when only the last, shortest set comes up short', () => {
     let s = defaultState('A')
     s.holds['plank'].topSeconds = 30
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'plank'
         ? { ...e, sets: e.sets.map((set, i) => (i === 3 ? { ...set, seconds: 11 } : set)) }
@@ -414,7 +539,7 @@ describe('timed holds (§4.3)', () => {
     // carrying an excuse was a patch rather than a rule.
     let s = defaultState('A')
     s.holds['carries'].cleanStreak = 1
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'carries'
         ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 5, gripFatigue: true })) }
@@ -428,7 +553,7 @@ describe('timed holds (§4.3)', () => {
   it('breaks the streak on a dropped carry set, tag or no tag', () => {
     let s = defaultState('A')
     s.holds['carries'].cleanStreak = 1
-    s = completeDay(s, asPrescribed(s)) // TUE
+    s = advanceTo(s, 'THU')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'carries'
         ? {
@@ -447,7 +572,7 @@ describe('timed holds (§4.3)', () => {
   it('grip-fatigue tag does NOT protect carries on SAT', () => {
     let s = defaultState('A')
     s.holds['carries'].cleanStreak = 1
-    for (let i = 0; i < 3; i++) s = completeDay(s, asPrescribed(s)) // TUE,THU,FRI
+    s = advanceTo(s, 'SAT')
     expect(currentDayLabel(s)).toBe('SAT')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'carries'
@@ -493,14 +618,13 @@ describe('suggested changes (nothing is forced)', () => {
   it('declined hold bump keeps the streak banked and re-proposes next clean session', () => {
     let s = defaultState('A')
     s.holds['plank'].cleanStreak = 1
-    s = completeDay(s, asPrescribed(s), []) // TUE (no plank)
+    s = advanceTo(s, 'THU') // plank doesn't run before this
     const thuLog = asPrescribed(s)
     expect(proposeChanges(s, thuLog).some((p) => p.id === 'hold:plank')).toBe(true)
     s = completeDay(s, thuLog, []) // decline the +5s
     expect(s.holds['plank'].topSeconds).toBe(30)
     expect(s.holds['plank'].cleanStreak).toBe(2) // banked, not lost
-    s = completeDay(s, asPrescribed(s), []) // FRI
-    s = completeDay(s, asPrescribed(s), []) // SAT
+    s = advanceTo(s, 'SUN') // the next day plank runs
     const sunLog = asPrescribed(s)
     expect(proposeChanges(s, sunLog).some((p) => p.id === 'hold:plank')).toBe(true) // re-proposed
     s = completeDay(s, sunLog, ['hold:plank'])
@@ -513,12 +637,15 @@ describe('suggested changes (nothing is forced)', () => {
     s.barbell['OHP'].s1Base = 140
     s.barbell['Deadlift'].s1Base = 300
     s = completeWeeks(s, 4 - 1) // through week 3
-    for (let i = 0; i < DAY_SEQUENCE.length - 1; i++) s = completeDay(s, asPrescribed(s)) // to SUN of week 4
-    const sunLog = asPrescribed(s)
-    const props = proposeChanges(s, sunLog)
+    // The month rolls when the cycle's last position is finished, and that is
+    // now the closing rest day rather than Sunday — the bump is offered there.
+    s = advanceTo(s, 'MON')
+    const lastLog = asPrescribed(s)
+    expect(lastLog).toEqual([])
+    const props = proposeChanges(s, lastLog)
     expect(props.some((p) => p.id === 's1:OHP')).toBe(true)
     expect(props.some((p) => p.id === 's1:Deadlift')).toBe(true)
-    s = completeDay(s, sunLog, ['s1:OHP']) // accept OHP, decline Deadlift
+    s = completeDay(s, lastLog, ['s1:OHP']) // accept OHP, decline Deadlift
     expect(s.month).toBe(2)
     expect(s.barbell['OHP'].s1Base).toBe(145)
     expect(s.barbell['Deadlift'].s1Base).toBe(300)
@@ -527,7 +654,10 @@ describe('suggested changes (nothing is forced)', () => {
   it('peekNext reports the position completing today would reach', () => {
     const s = defaultState('A')
     const n = peekNext(s)
-    expect(n.dayLabel).toBe('THU')
+    // The rest day is a position of its own, so it is what comes next.
+    expect(n.dayLabel).toBe('WED')
+    expect(n.rest).toBe(true)
+    expect(n.title).toBe('Rest')
     expect(n.week).toBe(1)
     expect(n.blockSwitched).toBe(false)
   })
@@ -564,9 +694,7 @@ describe('lifts run at more than one rep scheme', () => {
     expect(tuesday.sets[0].reps).toBe(4)
     expect(tuesday.sets[0].weight).toBe(175) // no ×4 override, so the role weight
 
-    let sat = s
-    for (let i = 0; i < 3; i++) sat = completeDay(sat, [], [])
-    expect(currentDayLabel(sat)).toBe('SAT')
+    const sat = skipTo(s, 'SAT')
     const saturday = getPrescription(sat).exercises.find((e) => e.id === 'Bench Press')!
     expect(saturday.sets[0].reps).toBe(2)
     expect(saturday.sets[0].weight).toBe(195) // the ×2 override wins
@@ -594,7 +722,7 @@ describe('lifts run at more than one rep scheme', () => {
     expect(s.barbell['Bench Press'].slots).toEqual({ 'MAINT:4': 175 })
 
     // Saturday's 2×2 logged at 195 — must not disturb the ×4 weight
-    for (let i = 0; i < 2; i++) s = completeDay(s, [], [])
+    s = skipTo(s, 'SAT')
     const satLog = [
       { kind: 'barbell' as const, id: 'Bench Press', type: 'MAINT' as const, sets: [{ weight: 195, reps: 2, done: true }] },
     ]
@@ -638,7 +766,8 @@ describe('weight suggestions (log anything, save if you want)', () => {
     let s = defaultState('A')
     expect(getPrescription(s).exercises.find((e) => e.id === 'OHP' && e.type === 'S2')!.sets[0].weight).toBeNull()
     s = completeDay(s, logWith(s, 'OHP', 'S2', 115), []) // decline saving it
-    // Thursday also runs OHP 3×4 S2 — the same slot shape
+    // The next day that runs OHP 3×4 S2 — the same slot shape
+    s = advanceTo(s, 'THU')
     const thu = getPrescription(s).exercises.find((e) => e.id === 'OHP' && e.type === 'S2')!
     expect(thu.sets[0].weight).toBe(115)
     expect(thu.weightSource).toBe('history')
@@ -646,7 +775,7 @@ describe('weight suggestions (log anything, save if you want)', () => {
 
   it('keeps same-exercise slots of different shapes apart', () => {
     let s = defaultState('A')
-    for (let i = 0; i < 3; i++) s = completeDay(s, asPrescribed(s), []) // to SAT
+    s = advanceTo(s, 'SAT')
     expect(currentDayLabel(s)).toBe('SAT')
     // Saturday runs RDL as a 1×3 and a 2×8 — log them at different weights
     const logged = asPrescribed(s).map((e) =>
@@ -655,7 +784,7 @@ describe('weight suggestions (log anything, save if you want)', () => {
         : e,
     )
     s = completeDay(s, logged, [])
-    for (let i = 0; i < 4; i++) s = completeDay(s, asPrescribed(s), []) // back to SAT
+    s = advanceTo(s, 'SAT') // back round to it
     const rx = getPrescription(s).exercises.filter((e) => e.id === 'RDL')
     expect(rx[0].sets[0].weight).toBe(245) // the 1×3
     expect(rx[1].sets[0].weight).toBe(185) // the 2×8
@@ -682,7 +811,7 @@ describe('weight suggestions (log anything, save if you want)', () => {
 
   it('does not guess a stored weight when one role is logged at two weights', () => {
     let s = defaultState('A')
-    for (let i = 0; i < 3; i++) s = completeDay(s, asPrescribed(s), [])
+    s = advanceTo(s, 'SAT')
     const logged = asPrescribed(s).map((e) =>
       e.id === 'RDL' ? { ...e, sets: e.sets.map((set) => ({ ...set, weight: e.sets.length === 1 ? 245 : 185 })) } : e,
     )
@@ -810,8 +939,7 @@ describe('prescription content (§6.1)', () => {
 
   it('FRI has no barbell work', () => {
     let s = defaultState('A')
-    s = completeDay(s, asPrescribed(s)) // TUE
-    s = completeDay(s, asPrescribed(s)) // THU
+    s = advanceTo(s, 'FRI')
     const rx = getPrescription(s)
     expect(rx.dayLabel).toBe('FRI')
     expect(rx.exercises.every((e) => e.kind !== 'barbell')).toBe(true)
@@ -820,10 +948,8 @@ describe('prescription content (§6.1)', () => {
   it('Row S1 is a triple', () => {
     let s = defaultState('A')
     s.barbell['Barbell Row'] = { s1Base: 155, s2: 135 }
-    s = completeDay(s, asPrescribed(s))
-    s = completeDay(s, asPrescribed(s))
-    s = completeDay(s, asPrescribed(s))
-    const rx = getPrescription(s) // SAT
+    s = advanceTo(s, 'SAT')
+    const rx = getPrescription(s)
     const rowS1 = rx.exercises.find((e) => e.kind === 'barbell' && e.type === 'S1')!
     expect(rowS1.name).toBe('Barbell Row')
     expect(rowS1.sets[0].reps).toBe(3)

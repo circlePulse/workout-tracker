@@ -1,5 +1,11 @@
 export type BlockId = 'A' | 'B'
-export type DayLabel = 'TUE' | 'THU' | 'FRI' | 'SAT' | 'SUN'
+/**
+ * A position in the cycle. The identifiers are the weekday abbreviations the
+ * program was first written with and they stay that way on purpose: every
+ * logged session and every in-progress draft is keyed by them. What the app
+ * *shows* is a description of the session, not a weekday — see `dayTitle`.
+ */
+export type DayLabel = 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN' | 'MON'
 export type SetType = 'S1' | 'S2' | 'MAINT'
 /** Accent colour, chosen in Settings. Rides with the program so it syncs. */
 export type AccentId = 'signal' | 'safety' | 'amber'
@@ -184,6 +190,12 @@ export interface ProgramState {
   pending?: PendingChange[]
   /** Sessions completed. Orders scheduled changes; no program rule reads it. */
   seq?: number
+  /**
+   * Which shape of DAY_SEQUENCE this program's `dayIx` was written against.
+   * Absent means the original five positions, with the two rest days implied
+   * by the gaps between them rather than being positions of their own.
+   */
+  scheduleVersion?: number
   /** Chosen accent. Cosmetic — no program rule reads it. */
   accent?: AccentId
   /** Styling off entirely. Cosmetic — no program rule reads it. */
@@ -222,6 +234,13 @@ export interface DayPrescription {
   month: number
   week: number
   dayLabel: DayLabel
+  /** What this session is, e.g. "Deadlift Focus + OHP Working". */
+  title: string
+  /** 1-based position in the cycle, for "Day 3 of 7". */
+  dayNumber: number
+  cycleLength: number
+  /** A rest day prescribes nothing; finishing it is what moves the program on. */
+  rest: boolean
   restNote?: string
   exercises: PrescribedExercise[]
 }
