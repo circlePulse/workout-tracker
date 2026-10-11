@@ -21,7 +21,14 @@ export interface BarbellSlot {
 
 export interface BarbellDay {
   label: DayLabel
+  /** The spec's own heading for this day, transcribed. Not displayed. */
   title: string
+  /**
+   * What the app calls the day. Short on purpose: the cards underneath already
+   * list every exercise in the session, so the heading only has to give the day
+   * an identity, and the spec's full heading wrapped to two lines on a phone.
+   */
+  shortTitle: string
   slots: BarbellSlot[]
 }
 

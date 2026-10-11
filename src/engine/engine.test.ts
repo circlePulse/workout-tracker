@@ -18,7 +18,7 @@ import {
   s1TargetRpe,
   s1Weight,
 } from './engine'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, accessoryDef } from './program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS, accessoryDef, dayTitle } from './program'
 import { startLadder } from './fpp'
 import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
@@ -137,9 +137,22 @@ describe('sequence pointer', () => {
 
   it('names a training day by what it is rather than by a weekday', () => {
     const rx = getPrescription(defaultState('A'))
-    expect(rx.title).toBe('OHP Focus + Row Working')
+    expect(rx.title).toBe('OHP Focus')
     expect(rx.dayNumber).toBe(1)
     expect(rx.cycleLength).toBe(7)
+  })
+
+  it('keeps every day name short enough for one line on a phone', () => {
+    // The spec's own headings are kept on BarbellDay.title, and they are what
+    // the heading showed first — "Deadlift Focus + OHP Working" wrapped to two
+    // lines at 390px. The cards underneath already list the whole session, so
+    // the heading only has to identify the day. This stops it creeping back.
+    for (const block of ['A', 'B'] as const) {
+      for (const label of DAY_SEQUENCE) {
+        const name = dayTitle(block, label)
+        expect(name.length, `Block ${block} ${label}: "${name}"`).toBeLessThanOrEqual(16)
+      }
+    }
   })
 
   it('still moves the program on when a rest day is completed', () => {
