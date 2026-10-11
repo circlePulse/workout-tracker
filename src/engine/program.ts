@@ -33,7 +33,7 @@ export function isRestDay(label: DayLabel): boolean {
  * behind — which is what turned one missed session into a missed week.
  */
 const UNTITLED_DAYS: Partial<Record<DayLabel, string>> = {
-  FRI: 'Arms & Forearms',
+  FRI: 'Arms',
   WED: 'Rest',
   MON: 'Rest',
 }
@@ -48,7 +48,7 @@ const REST_NOTES: Partial<Record<DayLabel, string>> = {
 }
 
 export function dayTitle(block: BlockId, label: DayLabel): string {
-  return barbellDayFor(block, label)?.title ?? UNTITLED_DAYS[label] ?? label
+  return barbellDayFor(block, label)?.shortTitle ?? UNTITLED_DAYS[label] ?? label
 }
 
 export function restNoteFor(label: DayLabel): string | undefined {
@@ -66,6 +66,7 @@ const BLOCK_A: BarbellDay[] = [
   {
     label: 'TUE',
     title: 'OHP Focus + Row Working',
+    shortTitle: 'OHP Focus',
     slots: [
       { exercise: 'OHP', sets: 1, reps: 2, type: 'S1' },
       { exercise: 'OHP', sets: 3, reps: 4, type: 'S2' },
@@ -77,6 +78,7 @@ const BLOCK_A: BarbellDay[] = [
   {
     label: 'THU',
     title: 'Deadlift Focus + OHP Working',
+    shortTitle: 'Deadlift Focus',
     slots: [
       { exercise: 'Deadlift', sets: 1, reps: 2, type: 'S1' },
       { exercise: 'Deadlift', sets: 3, reps: 4, type: 'S2' },
@@ -88,6 +90,7 @@ const BLOCK_A: BarbellDay[] = [
   {
     label: 'SAT',
     title: 'Row Focus + Deadlift',
+    shortTitle: 'Row Focus',
     slots: [
       { exercise: 'Barbell Row', sets: 1, reps: 3, type: 'S1' },
       { exercise: 'Barbell Row', sets: 3, reps: 6, type: 'S2' },
@@ -99,6 +102,7 @@ const BLOCK_A: BarbellDay[] = [
   {
     label: 'SUN',
     title: 'OHP Working + Rows',
+    shortTitle: 'OHP Volume',
     slots: [
       { exercise: 'OHP', sets: 3, reps: 4, type: 'S2' },
       { exercise: 'Barbell Row', sets: 3, reps: 6, type: 'S2' },
@@ -113,6 +117,7 @@ const BLOCK_B: BarbellDay[] = [
   {
     label: 'TUE',
     title: 'Bench Focus + Zercher Working',
+    shortTitle: 'Bench Focus',
     slots: [
       { exercise: 'Bench Press', sets: 1, reps: 2, type: 'S1' },
       { exercise: 'Bench Press', sets: 3, reps: 4, type: 'S2' },
@@ -124,6 +129,7 @@ const BLOCK_B: BarbellDay[] = [
   {
     label: 'THU',
     title: 'Squat/Bench Working + OHP',
+    shortTitle: 'Squat & Bench',
     slots: [
       { exercise: 'RDL', sets: 1, reps: 3, type: 'MAINT' },
       { exercise: 'RDL', sets: 2, reps: 8, type: 'MAINT' },
@@ -135,6 +141,7 @@ const BLOCK_B: BarbellDay[] = [
   {
     label: 'SAT',
     title: 'Squat Focus + OHP + Rows',
+    shortTitle: 'Squat Focus',
     slots: [
       { exercise: 'Squat', sets: 1, reps: 2, type: 'S1' },
       { exercise: 'Squat', sets: 2, reps: 4, type: 'S2' },
@@ -146,6 +153,7 @@ const BLOCK_B: BarbellDay[] = [
   {
     label: 'SUN',
     title: 'Bench Working + Deadlift',
+    shortTitle: 'Bench Volume',
     slots: [
       { exercise: 'Bench Press', sets: 3, reps: 4, type: 'S2' },
       { exercise: 'Deadlift', sets: 1, reps: 2, type: 'MAINT' },
