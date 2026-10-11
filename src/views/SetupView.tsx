@@ -3,7 +3,7 @@ import { defaultState, readWeight, weightFieldsFor, writeWeight } from '../engin
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, ladderFor, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import { useFormFields } from '../components/useFormFields'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS, isRestDay } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 
 const STEP_TITLES = ['Choose block', 'Program position', 'Barbell weights', 'Accessories', 'Holds & pull-ups']
@@ -136,7 +136,8 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
               <select value={draft.dayIx} onChange={(e) => patch((s) => (s.dayIx = Number(e.target.value)))}>
                 {DAY_SEQUENCE.map((d: DayLabel, i: number) => (
                   <option key={d} value={i}>
-                    {d}
+                    Day {i + 1}
+                    {isRestDay(d) ? ' (rest)' : ''}
                   </option>
                 ))}
               </select>

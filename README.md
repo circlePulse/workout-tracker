@@ -51,9 +51,22 @@ covered by tests that pin the spec's tables verbatim.
 
 ## Design decisions worth knowing
 
-**The program never reads the calendar.** Day labels (TUE/THU/FRI/SAT/SUN) are positions in a fixed
-sequence, not real weekdays. Nothing advances until you complete a day, so skipping a week just
-pauses the program. Timestamps on logs are for history display only — no rule depends on them.
+**The program never reads the calendar.** A cycle is seven positions you advance by finishing one,
+never by the clock — five training days and two rest days. Nothing moves until you complete a day,
+so skipping a week just pauses the program, and you pick it up where you left it rather than behind.
+Timestamps on logs are for history display only; no rule depends on them.
+
+Sessions are named for what they are — "Deadlift Focus + OHP Working", "Arms & Forearms" — rather
+than for weekdays. The internal identifiers are still weekday abbreviations, because every logged
+session and in-progress draft is keyed by them, but nothing shows them to you. Labelling position
+three "Thursday" meant opening the app on a Saturday read as being two days behind, which is how one
+missed session turned into a missed week.
+
+**Rest is a position, not a gap.** The two rest days used to be implied by the days missing from the
+sequence; they are now days you finish like any other, with nothing on them. That makes a rest day
+something you notice taking, and it makes a program week seven completions rather than five — so the
+S1 wave advances at the rate a real week does. It also means a month rolls over on the closing rest
+day, which is where the monthly S1 bump is offered.
 
 **Nothing is applied silently.** Completing a day produces *proposals* (rep pushes, threshold weight
 bumps, hold increases, monthly S1 base bumps) that you accept or decline individually. Declining

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { generateTestState } from './testData'
 import { prSeries, s1GapSeries, tonnageSeries } from './trends'
+import { DAY_SEQUENCE } from './program'
 
 describe('generated test data', () => {
   const state = generateTestState(6)
 
-  it('logs a session for every day of every week', () => {
-    expect(state.history).toHaveLength(6 * 5)
+  it('logs a session for every position of every cycle, rest days included', () => {
+    expect(state.history).toHaveLength(6 * DAY_SEQUENCE.length)
   })
 
   it('lands in the past, in order', () => {

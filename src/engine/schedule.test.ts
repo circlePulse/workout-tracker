@@ -15,7 +15,7 @@ import {
 } from './engine'
 import { fieldsFor } from '../views/EditExerciseDialog'
 import { DAY_SEQUENCE } from './program'
-import type { LoggedExercise, ProgramState } from './types'
+import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
 function asPrescribed(state: ProgramState): LoggedExercise[] {
   return getPrescription(state).exercises.map((ex) => ({
@@ -40,44 +40,63 @@ function pushDay(): ProgramState {
 
 const topReps = (s: ProgramState) => s.accessories['lateral-raises'].topReps
 
+const dayIxOf = (label: DayLabel): number => DAY_SEQUENCE.indexOf(label)
+
+/** Completes days as prescribed until the program is sitting on `label`. */
+function advanceTo(state: ProgramState, label: DayLabel): ProgramState {
+  let s = state
+  for (let i = 0; i <= DAY_SEQUENCE.length * 2; i++) {
+    if (currentDayLabel(s) === label) return s
+    s = completeDay(s, asPrescribed(s), [])
+  }
+  throw new Error(`never reached ${label}`)
+}
+
+/** One full pass through the sequence, from wherever the program is sitting. */
+function completeCycle(state: ProgramState): ProgramState {
+  let s = state
+  for (let i = 0; i < DAY_SEQUENCE.length - 1; i++) s = completeDay(s, asPrescribed(s), [])
+  return s
+}
+
 describe('resolveSchedule (§ calendar-free)', () => {
-  const at = (week: number, dayIx: number) => ({ block: 'A' as const, month: 1, week, dayIx })
+  const at = (week: number, label: DayLabel) => ({ block: 'A' as const, month: 1, week, dayIx: dayIxOf(label) })
 
   it('counts a week as one pass through the day sequence', () => {
     // Tuesday of week 1 → Tuesday of week 2 is the whole sequence.
-    expect(resolveSchedule(at(1, 0), 'next-week')).toMatchObject({
+    expect(resolveSchedule(at(1, 'TUE'), 'next-week')).toMatchObject({
       steps: DAY_SEQUENCE.length,
       due: { week: 2, dayIx: 0 },
     })
-    // From Sunday it is the very next session.
-    expect(resolveSchedule(at(1, 4), 'next-week')).toMatchObject({ steps: 1, due: { week: 2, dayIx: 0 } })
+    // From the last position in the cycle it is the very next session.
+    expect(resolveSchedule(at(1, 'MON'), 'next-week')).toMatchObject({ steps: 1, due: { week: 2, dayIx: 0 } })
   })
 
-  it('lands the same weekday a week or a month on', () => {
-    expect(resolveSchedule(at(1, 2), 'same-day-next-week')).toMatchObject({
-      steps: 5,
-      due: { week: 2, dayIx: 2 },
+  it('lands the same position a week or a month on', () => {
+    expect(resolveSchedule(at(1, 'FRI'), 'same-day-next-week')).toMatchObject({
+      steps: DAY_SEQUENCE.length,
+      due: { week: 2, dayIx: dayIxOf('FRI') },
     })
-    expect(resolveSchedule(at(2, 3), 'same-day-next-month')).toMatchObject({
-      steps: 20,
-      due: { month: 2, week: 2, dayIx: 3 },
+    expect(resolveSchedule(at(2, 'SAT'), 'same-day-next-month')).toMatchObject({
+      steps: DAY_SEQUENCE.length * 4,
+      due: { month: 2, week: 2, dayIx: dayIxOf('SAT') },
     })
   })
 
   it('finds the first day of the next month from anywhere in this one', () => {
-    expect(resolveSchedule(at(3, 2), 'next-month')).toMatchObject({
+    expect(resolveSchedule(at(3, 'FRI'), 'next-month')).toMatchObject({
       due: { month: 2, week: 1, dayIx: 0 },
     })
   })
 
   it('carries the block transition past Month 4', () => {
-    expect(resolveSchedule({ block: 'A', month: 4, week: 4, dayIx: 3 }, 'next-week')).toMatchObject({
+    expect(resolveSchedule({ block: 'A', month: 4, week: 4, dayIx: dayIxOf('SAT') }, 'next-week')).toMatchObject({
       due: { block: 'B', month: 1, week: 1, dayIx: 0 },
     })
   })
 
   it('is a no-op for "now"', () => {
-    expect(resolveSchedule(at(2, 1), 'now')).toEqual({ steps: 0, due: at(2, 1) })
+    expect(resolveSchedule(at(2, 'WED'), 'now')).toEqual({ steps: 0, due: at(2, 'WED') })
   })
 })
 
@@ -96,12 +115,11 @@ describe('scheduled changes', () => {
     expect(s.pending).toHaveLength(1)
     expect(s.pending![0]).toMatchObject({ schedule: 'next-week', due: { week: 2, dayIx: 0 } })
 
-    // THU, FRI, SAT, SUN — nothing changes on the way there.
-    for (let i = 0; i < 3; i++) {
-      s = completeDay(s, asPrescribed(s), [])
+    // Nothing changes on the way round the rest of the cycle.
+    while (currentDayLabel(s) !== 'TUE') {
       expect(topReps(s)).toBe(12)
+      s = completeDay(s, asPrescribed(s), [])
     }
-    s = completeDay(s, asPrescribed(s), []) // SUN done → week 2 TUE
     expect(currentDayLabel(s)).toBe('TUE')
     expect(s.week).toBe(2)
     expect(topReps(s)).toBe(13)
@@ -111,7 +129,7 @@ describe('scheduled changes', () => {
   it('shows the new target in the prescription the day it lands', () => {
     let s = pushDay()
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'next-week' })
-    for (let i = 0; i < 4; i++) s = completeDay(s, asPrescribed(s), [])
+    s = completeCycle(s)
     const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
     expect(lat.sets.map((x) => x.reps)).toEqual([14, 14, 14, 14]) // 13 earned, pushed to 14
   })
@@ -120,7 +138,7 @@ describe('scheduled changes', () => {
     let s = pushDay()
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-month' })
     // Come back around to the next push day with the same work logged.
-    for (let i = 0; i < 4; i++) s = completeDay(s, asPrescribed(s), [])
+    s = completeCycle(s)
     const ids = proposeChanges(s, asPrescribed(s)).map((p) => p.id)
     expect(ids).not.toContain('push:lateral-raises')
   })
@@ -128,7 +146,7 @@ describe('scheduled changes', () => {
   it('re-offers it when the session earns something different', () => {
     let s = pushDay()
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-month' })
-    for (let i = 0; i < 4; i++) s = completeDay(s, asPrescribed(s), [])
+    s = completeCycle(s)
     // A bigger top set than the queued change would apply.
     const logged = asPrescribed(s).map((e) =>
       e.id === 'lateral-raises'
@@ -146,8 +164,8 @@ describe('scheduled changes', () => {
   it('spends a hold streak when the bump is deferred, so it is not earned twice', () => {
     let s = defaultState('A')
     s.holds['plank'].cleanStreak = 1
-    s = completeDay(s, asPrescribed(s), []) // TUE
-    s = completeDay(s, asPrescribed(s), { 'hold:plank': 'next-month' }) // THU, 2nd clean
+    s = advanceTo(s, 'THU')
+    s = completeDay(s, asPrescribed(s), { 'hold:plank': 'next-month' }) // 2nd clean
     expect(s.holds['plank'].topSeconds).toBe(30) // not yet
     expect(s.holds['plank'].cleanStreak).toBe(0) // but banked and spent
     expect(s.pending!.some((c) => c.id === 'hold:plank')).toBe(true)
@@ -167,9 +185,9 @@ describe('scheduled changes', () => {
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-week' })
     // Jump the pointer clean past the position it was queued for.
     s = { ...s, month: 3, week: 1, dayIx: 0 }
-    for (let i = 0; i < 4; i++) s = completeDay(s, asPrescribed(s), [])
+    s = completeCycle(s)
     // The position it was waiting for is long gone, so the session count is
-    // what lands it: five sessions from where it was accepted.
+    // what lands it: one full cycle from where it was accepted.
     expect(topReps(s)).toBe(13)
     expect(s.pending).toHaveLength(0)
   })
@@ -178,7 +196,7 @@ describe('scheduled changes', () => {
     let s = pushDay()
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-week' })
     const due = s.pending![0].dueSeq
-    expect(due).toBe(s.seq! + 4) // 5 sessions from acceptance, 1 already logged
+    expect(due).toBe(s.seq! + DAY_SEQUENCE.length - 1) // one cycle on, 1 already logged
   })
 })
 
@@ -264,7 +282,7 @@ describe('flagging queued edits in Settings', () => {
   it('reports what a queued edit changes and when', () => {
     const [note] = pendingNotesFor(edit(pushDay()), 'barbell', 'OHP')
     expect(note.what).toBe('S2 → 80')
-    expect(note.when).toBe('Month 2 · Week 1 · TUE')
+    expect(note.when).toBe('Month 2 · Week 1 · Day 1')
   })
 
   it('leaves out the progression scheme running itself', () => {
@@ -283,7 +301,7 @@ describe('flagging queued edits in Settings', () => {
     // you, not from the progression scheme, so it gets flagged.
     let s = pushDay()
     s.barbell['Barbell Row'].s2 = 85
-    s = completeDay(s, asPrescribed(s), []) // TUE, no rows
+    s = advanceTo(s, 'THU') // the next day that runs rows
     const logged = asPrescribed(s).map((e) =>
       e.id === 'Barbell Row' && e.type === 'S2'
         ? { ...e, sets: e.sets.map((set) => ({ ...set, weight: 75 })) }
