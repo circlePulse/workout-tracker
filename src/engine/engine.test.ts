@@ -111,35 +111,26 @@ describe('S1 wave (§3.1)', () => {
 })
 
 describe('sequence pointer', () => {
-  it('runs the seven positions in order, rest days included, then wraps', () => {
+  it('runs the five training days in order, then wraps', () => {
     let s = defaultState('A')
     const walked: string[] = [currentDayLabel(s)]
     for (let i = 1; i < DAY_SEQUENCE.length; i++) {
       s = completeDay(s, asPrescribed(s))
       walked.push(currentDayLabel(s))
     }
-    expect(walked).toEqual(['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON'])
+    // No rest positions: rest is Tuesday and Thursday on the calendar.
+    expect(walked).toEqual(['TUE', 'THU', 'FRI', 'SAT', 'SUN'])
     expect(s.week).toBe(1)
-    // The rest days are part of the pass, so a week is seven completions.
     s = completeDay(s, asPrescribed(s))
     expect(currentDayLabel(s)).toBe('TUE')
     expect(s.week).toBe(2)
-  })
-
-  it('prescribes nothing on a rest day', () => {
-    const s = { ...defaultState('A'), dayIx: dayIxOf('WED') }
-    const rx = getPrescription(s)
-    expect(rx.rest).toBe(true)
-    expect(rx.exercises).toEqual([])
-    expect(rx.title).toBe('Rest')
-    expect(rx.restNote).toBeTruthy()
   })
 
   it('names a training day by what it is rather than by a weekday', () => {
     const rx = getPrescription(defaultState('A'))
     expect(rx.title).toBe('OHP Focus')
     expect(rx.dayNumber).toBe(1)
-    expect(rx.cycleLength).toBe(7)
+    expect(rx.cycleLength).toBe(5)
   })
 
   it('keeps every day name short enough for one line on a phone', () => {
@@ -155,12 +146,10 @@ describe('sequence pointer', () => {
     }
   })
 
-  it('still moves the program on when a rest day is completed', () => {
-    let s = { ...defaultState('A'), dayIx: dayIxOf('WED') }
-    s = completeDay(s, [], [])
-    expect(currentDayLabel(s)).toBe('THU')
-    // Logged as a session so the rest is on the record, with nothing in it.
-    expect(s.history[s.history.length - 1].exercises).toEqual([])
+  it('still names a rest day logged while rest days were positions', () => {
+    // They are in the history, so the history needs something to call them.
+    expect(dayTitle('A', 'WED')).toBe('Rest')
+    expect(dayTitle('B', 'MON')).toBe('Rest')
   })
 
   it('does not advance without completion (pause semantics)', () => {
@@ -375,75 +364,104 @@ describe('which way round a carry is walked', () => {
   })
 })
 
-describe('moving a program onto the seven-position cycle', () => {
-  // What a program saved before the rest days existed looks like: five
-  // positions, no marker.
-  const saved = (dayIx: number, extra: Partial<ProgramState> = {}) =>
+describe('moving a program between shapes of the cycle', () => {
+  // Version 1: the original five days, no marker.
+  const v1 = (dayIx: number, extra: Partial<ProgramState> = {}) =>
     ({ ...defaultState('A'), dayIx, scheduleVersion: undefined, ...extra }) as ProgramState
+  // Version 2: seven positions, rest days in them.
+  const V2: DayLabel[] = ['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON']
+  const v2 = (label: DayLabel, extra: Partial<ProgramState> = {}) =>
+    ({ ...defaultState('A'), dayIx: V2.indexOf(label), scheduleVersion: 2, ...extra }) as ProgramState
 
-  it('keeps every stored position pointing at the same session', () => {
-    const was: [number, DayLabel][] = [
-      [0, 'TUE'],
-      [1, 'THU'],
-      [2, 'FRI'],
-      [3, 'SAT'],
-      [4, 'SUN'],
-    ]
-    for (const [oldIx, label] of was) {
-      expect(currentDayLabel(normalizeState(saved(oldIx))), `old ${oldIx}`).toBe(label)
+  it('leaves a program from before rest days pointing at the same session', () => {
+    // Version 1 and the current sequence are the same five days.
+    for (const [oldIx, label] of [[0, 'TUE'], [1, 'THU'], [2, 'FRI'], [3, 'SAT'], [4, 'SUN']] as const) {
+      expect(currentDayLabel(normalizeState(v1(oldIx))), `v1 ${oldIx}`).toBe(label)
     }
   })
 
+  it('keeps every training day from the seven-position cycle on the same session', () => {
+    for (const label of ['TUE', 'THU', 'FRI', 'SAT', 'SUN'] as const) {
+      const s = normalizeState(v2(label, { week: 2 }))
+      expect(currentDayLabel(s), label).toBe(label)
+      expect(s.week).toBe(2)
+    }
+  })
+
+  it('moves a program sitting on the mid-week rest day on to the next session', () => {
+    const s = normalizeState(v2('WED', { week: 3 }))
+    expect(currentDayLabel(s)).toBe('THU')
+    expect(s.week).toBe(3)
+  })
+
+  it('moves a program sitting on the closing rest day into the next week', () => {
+    // Monday closed the week, so what comes after it is next week's first day,
+    // not this week's — landing on this week's would repeat a whole week.
+    const s = normalizeState(v2('MON', { month: 2, week: 2 }))
+    expect(currentDayLabel(s)).toBe('TUE')
+    expect(s.month).toBe(2)
+    expect(s.week).toBe(3)
+  })
+
+  it('rolls the month and the block when the closing rest day ended them', () => {
+    expect(normalizeState(v2('MON', { month: 1, week: 4 }))).toMatchObject({ month: 2, week: 1, dayIx: 0 })
+    expect(normalizeState(v2('MON', { month: 4, week: 4 }))).toMatchObject({ block: 'B', month: 1, week: 1, dayIx: 0 })
+  })
+
   it('does not move a program that has already been moved', () => {
-    const once = normalizeState(saved(1))
+    const once = normalizeState(v2('WED'))
     expect(currentDayLabel(once)).toBe('THU')
     // Normalising runs on every load, so this has to be idempotent — a second
     // pass must not shunt Thursday along to Friday.
     expect(currentDayLabel(normalizeState(once))).toBe('THU')
     expect(currentDayLabel(normalizeState(normalizeState(once)))).toBe('THU')
+    expect(once.scheduleVersion).toBe(3)
   })
 
   it('moves the position a queued change is waiting for', () => {
-    const due = { block: 'A' as const, month: 2, week: 1, dayIx: 3 } // was SAT
-    const s = normalizeState(
-      saved(0, {
-        pending: [
-          {
-            id: 'push:lateral-raises',
-            label: 'Lateral Raises: top-set reps 12 → 13',
-            schedule: 'next-week',
-            due,
-            dueSeq: 9,
-            effect: { target: 'accessory', id: 'lateral-raises', topReps: 13 },
-          },
-        ],
-      }),
-    )
-    expect(DAY_SEQUENCE[s.pending![0].due.dayIx]).toBe('SAT')
+    const change = (due: { block: 'A'; month: number; week: number; dayIx: number }) => ({
+      id: 'push:lateral-raises',
+      label: 'Lateral Raises: top-set reps 12 → 13',
+      schedule: 'next-week' as const,
+      due,
+      dueSeq: 9,
+      effect: { target: 'accessory' as const, id: 'lateral-raises', topReps: 13 },
+    })
+    const sat = normalizeState(v2('TUE', { pending: [change({ block: 'A', month: 2, week: 1, dayIx: V2.indexOf('SAT') })] }))
+    expect(DAY_SEQUENCE[sat.pending![0].due.dayIx]).toBe('SAT')
     // dueSeq counts completed sessions rather than naming a position, so it is
     // left exactly as it was.
-    expect(s.pending![0].dueSeq).toBe(9)
+    expect(sat.pending![0].dueSeq).toBe(9)
+
+    const wed = normalizeState(v2('TUE', { pending: [change({ block: 'A', month: 2, week: 1, dayIx: V2.indexOf('WED') })] }))
+    expect(wed.pending![0].due).toMatchObject({ week: 1, dayIx: dayIxOf('THU') })
   })
 
   it('leaves a session in progress attached to the day it was started on', () => {
     // The draft is matched by block-month-week-label, and the labels did not
-    // change — which is the whole reason they were left alone. A program
-    // migrated mid-session has to come back to the same half-filled day.
+    // change — which is the whole reason they were left alone.
     const draft = {
       dayKey: 'A-1-1-THU',
-      exercises: [
-        { kind: 'hold' as const, id: 'plank', sets: [{ seconds: 60, done: true }] },
-      ],
+      exercises: [{ kind: 'hold' as const, id: 'plank', sets: [{ seconds: 60, done: true }] }],
       rungs: {},
     }
-    const s = normalizeState(saved(1, { draft }))
+    const s = normalizeState(v2('THU', { draft }))
     const rx = getPrescription(s)
     expect(`${rx.block}-${rx.month}-${rx.week}-${rx.dayLabel}`).toBe('A-1-1-THU')
     expect(s.draft).toEqual(draft)
   })
 
   it('reads a position it cannot account for as the start of the cycle', () => {
-    expect(currentDayLabel(normalizeState(saved(99)))).toBe('TUE')
+    expect(currentDayLabel(normalizeState(v1(99)))).toBe('TUE')
+  })
+
+  it('stamps a new program with the current version', () => {
+    expect(defaultState('A').scheduleVersion).toBe(3)
+  })
+
+  it('leaves alone a version it has never heard of', () => {
+    const future = { ...defaultState('A'), dayIx: 3, scheduleVersion: 99 } as ProgramState
+    expect(normalizeState(future)).toMatchObject({ dayIx: 3, scheduleVersion: 99 })
   })
 })
 
@@ -650,11 +668,9 @@ describe('suggested changes (nothing is forced)', () => {
     s.barbell['OHP'].s1Base = 140
     s.barbell['Deadlift'].s1Base = 300
     s = completeWeeks(s, 4 - 1) // through week 3
-    // The month rolls when the cycle's last position is finished, and that is
-    // now the closing rest day rather than Sunday — the bump is offered there.
-    s = advanceTo(s, 'MON')
+    // The month rolls when the cycle's last day is finished.
+    s = advanceTo(s, 'SUN')
     const lastLog = asPrescribed(s)
-    expect(lastLog).toEqual([])
     const props = proposeChanges(s, lastLog)
     expect(props.some((p) => p.id === 's1:OHP')).toBe(true)
     expect(props.some((p) => p.id === 's1:Deadlift')).toBe(true)
@@ -667,10 +683,8 @@ describe('suggested changes (nothing is forced)', () => {
   it('peekNext reports the position completing today would reach', () => {
     const s = defaultState('A')
     const n = peekNext(s)
-    // The rest day is a position of its own, so it is what comes next.
-    expect(n.dayLabel).toBe('WED')
-    expect(n.rest).toBe(true)
-    expect(n.title).toBe('Rest')
+    expect(n.dayLabel).toBe('THU')
+    expect(n.title).toBe('Deadlift Focus')
     expect(n.week).toBe(1)
     expect(n.blockSwitched).toBe(false)
   })

@@ -160,8 +160,6 @@ export default function TodayView({
 
   /** The ladder as a logged entry, so it rides along with everything else. */
   const fppEntry = (): LoggedExercise[] => {
-    // A rest day logs nothing, so the ladder does not advance on one either.
-    if (rx.rest) return []
     if (state.fpp.mode !== 'ladder' || !state.fpp.table) return []
     return [
       {
@@ -261,14 +259,6 @@ export default function TodayView({
         </div>
       </div>
 
-      {/* The header already says Rest; this is just the reason for it. */}
-      {rx.rest && rx.restNote && (
-        <div className="card restday">
-          <div className="note">{rx.restNote}</div>
-        </div>
-      )}
-
-      {!rx.rest && (
       <FppCard
         state={state}
         rungs={rungs}
@@ -279,7 +269,6 @@ export default function TodayView({
         onGraduate={fpp.onGraduate}
         onRetest={fpp.onRetest}
       />
-      )}
 
       <div className="cardgrid">
       {rx.exercises.map((ex, exIx) => {
@@ -391,7 +380,7 @@ export default function TodayView({
         <button className="primary" onClick={openConfirm}>
           {/* The header names the session; repeating it here only made the
               bar wrap to two lines on a phone. */}
-          {rx.rest ? 'Rest day taken' : `Finish day (${doneCount}/${totalSets} sets)`}
+          Finish day ({doneCount}/{totalSets} sets)
         </button>
       </div>
 
@@ -412,7 +401,7 @@ export default function TodayView({
       {confirming && (
         <div className="overlay" onClick={() => setConfirming(false)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
-            <h3>{rx.rest ? 'Log this rest day?' : `Finish ${rx.title}?`}</h3>
+            <h3>Finish {rx.title}?</h3>
             <div className="note">
               Next up: {nxt.title} — Block {nxt.block} · Month {nxt.month} · Week {nxt.week}
               {nxt.blockSwitched && ' (block transition!)'}

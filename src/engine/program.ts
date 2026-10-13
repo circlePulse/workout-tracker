@@ -1,36 +1,29 @@
 import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef } from './types'
 
-// Program day sequence within a week. MON/WED are untracked rest days; the
-// program never reads the calendar. (Push-ups are deliberately out of scope —
-// tracked outside this app.)
 /**
- * The cycle, in order. Seven positions: five training days and the two rest
- * days that were previously only implied by the gaps between them.
+ * The cycle, in order: five training days. (Push-ups are deliberately out of
+ * scope — tracked outside this app.)
  *
- * Making rest a position you finish rather than a gap you fall into is the
- * point — a rest day you have to tick is one you notice taking. It also makes
- * a program "week" seven completions instead of five, so the S1 wave advances
- * at the rate a real week does rather than whenever five sessions happen to
- * add up.
+ * Rest is not in here. Tuesday and Thursday are days training cannot happen at
+ * all, so rest belongs to the calendar rather than to the program. Rest
+ * positions were tried, and with a fixed calendar they work against you: once
+ * a missed day slides the cycle against the week, the app puts a rest day on a
+ * day you could train, you take it, and you take Tuesday and Thursday as well.
+ *
+ * The program still never reads the calendar. Nothing moves until a day is
+ * finished, so a missed day is a pause, not a gap to make up.
  */
-export const DAY_SEQUENCE: DayLabel[] = ['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON']
-
-/** Positions that prescribe nothing. */
-export const REST_DAYS: readonly DayLabel[] = ['WED', 'MON']
-
-export function isRestDay(label: DayLabel): boolean {
-  return REST_DAYS.includes(label)
-}
+export const DAY_SEQUENCE: DayLabel[] = ['TUE', 'THU', 'FRI', 'SAT', 'SUN']
 
 /**
- * What each position is called. Barbell days carry their own title in the
- * block table; these cover the two rest days and the one training day with no
- * barbell work in it.
+ * What each day is called. Barbell days carry their own name in the block
+ * table; this covers the day with no barbell work in it, plus the two retired
+ * rest positions — no longer in the cycle, but sessions logged on them while
+ * they were are still in the history and still need a name there.
  *
- * Deliberately not weekday names. The sequence is a cycle you advance by
- * finishing a day, never by the calendar, and labelling position three
- * "Thursday" meant that opening the app on a Saturday read as being two days
- * behind — which is what turned one missed session into a missed week.
+ * Deliberately not weekday names. Labelling the second session "Thursday" meant
+ * that opening the app on a Saturday read as being two days behind — which is
+ * what turned one missed session into a missed week.
  */
 const UNTITLED_DAYS: Partial<Record<DayLabel, string>> = {
   FRI: 'Arms',
@@ -38,21 +31,8 @@ const UNTITLED_DAYS: Partial<Record<DayLabel, string>> = {
   MON: 'Rest',
 }
 
-const REST_NOTES: Partial<Record<DayLabel, string>> = {
-  WED:
-    'Nothing today. This sits between the two heaviest pressing days on purpose — ' +
-    'taking it is what makes the next one worth doing.',
-  MON:
-    'Nothing today. Four training days run back to back before this one, so it is ' +
-    'carrying the whole cycle. Finish it to roll into the next week.',
-}
-
 export function dayTitle(block: BlockId, label: DayLabel): string {
   return barbellDayFor(block, label)?.shortTitle ?? UNTITLED_DAYS[label] ?? label
-}
-
-export function restNoteFor(label: DayLabel): string | undefined {
-  return REST_NOTES[label]
 }
 
 export const S1_WEEKLY_JUMP = 5 // lbs per week within a month
@@ -281,6 +261,7 @@ export const ISOLATION_SCHEDULE: Record<DayLabel, string[]> = {
   FRI: ['lateral-raises', 'curls', 'tricep-ext', 'wrist-ext', 'wrist-curls'],
   SAT: ['flyes', 'calf-raises', 'carries'],
   SUN: ['lateral-raises', 'tricep-ext', 'plank', 'deadhangs'],
+  // Retired rest positions; kept only because the record is keyed by every label.
   WED: [],
   MON: [],
 }

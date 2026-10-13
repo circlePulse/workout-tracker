@@ -4,6 +4,9 @@ export type BlockId = 'A' | 'B'
  * program was first written with and they stay that way on purpose: every
  * logged session and every in-progress draft is keyed by them. What the app
  * *shows* is a description of the session, not a weekday — see `dayTitle`.
+ *
+ * WED and MON were rest positions for a while and are no longer in the cycle.
+ * They stay in the type because sessions logged on them are in the history.
  */
 export type DayLabel = 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT' | 'SUN' | 'MON'
 export type SetType = 'S1' | 'S2' | 'MAINT'
@@ -198,9 +201,9 @@ export interface ProgramState {
   /** Sessions completed. Orders scheduled changes; no program rule reads it. */
   seq?: number
   /**
-   * Which shape of DAY_SEQUENCE this program's `dayIx` was written against.
-   * Absent means the original five positions, with the two rest days implied
-   * by the gaps between them rather than being positions of their own.
+   * Which shape of DAY_SEQUENCE this program's positions were written against:
+   * absent means the original five training days, 2 the seven-position cycle
+   * with rest days in it, 3 back to five. See SEQUENCE_BY_VERSION.
    */
   scheduleVersion?: number
   /** Chosen accent. Cosmetic — no program rule reads it. */
@@ -243,11 +246,9 @@ export interface DayPrescription {
   dayLabel: DayLabel
   /** What this session is, e.g. "Deadlift Focus + OHP Working". */
   title: string
-  /** 1-based position in the cycle, for "Day 3 of 7". */
+  /** 1-based position in the cycle, for "Day 3 of 5". */
   dayNumber: number
   cycleLength: number
-  /** A rest day prescribes nothing; finishing it is what moves the program on. */
-  rest: boolean
   restNote?: string
   exercises: PrescribedExercise[]
 }
