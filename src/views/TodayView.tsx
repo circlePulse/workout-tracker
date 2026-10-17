@@ -7,7 +7,7 @@ import {
   proposeChanges,
   resolveSchedule,
 } from '../engine/engine'
-import { todaysLadder } from '../engine/fpp'
+import { pullUpSets, todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
@@ -222,8 +222,11 @@ export default function TodayView({
     })
   }
 
-  const doneCount = draft.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0)
-  const totalSets = draft.reduce((n, ex) => n + ex.sets.length, 0)
+  // Pull-ups count as sets alongside everything else — on the pull-ups-only day
+  // they are the whole session, and leaving them out read as 0/0.
+  const pulls = pullUpSets(state.fpp, rungs, singles)
+  const doneCount = draft.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0) + pulls.done
+  const totalSets = draft.reduce((n, ex) => n + ex.sets.length, 0) + pulls.total
 
   const [confirming, setConfirming] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)

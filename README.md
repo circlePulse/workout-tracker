@@ -56,7 +56,7 @@ one, never by the clock. Nothing moves until you complete a day, so skipping a w
 program, and you pick it up where you left it rather than behind. Timestamps on logs are for history
 display only; no rule depends on them.
 
-Sessions are named for what they are — "Deadlift Focus", "OHP Volume", "Arms" — rather than for
+Sessions are named for what they are — "Deadlift Focus", "OHP Volume", "Pull-ups" — rather than for
 weekdays. The internal identifiers are still weekday abbreviations, because every logged session and
 in-progress draft is keyed by them, but nothing shows them to you. Labelling the second session
 "Thursday" meant opening the app on a Saturday read as being two days behind, which is how one missed
@@ -67,6 +67,14 @@ happen, so they are the rest days, and the five sessions fall Wed, Fri, Sat, Sun
 rest positions for a while; with fixed rest days they work against you, because once a missed day
 slides the cycle against the week the app puts a rest day on a day you could train, and you take that
 as well as Tuesday and Thursday. Sessions logged on those rest positions are still in the history.
+
+**Four lifting days and a pull-ups day.** The third session used to be an Arms day — no barbell
+work, just five accessories. It is pull-ups only now, so lifting fits in four sessions while the
+pull-up ladder (or greased singles) keeps running all five. Its accessories moved rather than went:
+every movement still runs as often in a week as before, nothing lands twice in one session, and no
+barbell session moved, so the gaps between heavy days are unchanged. Pull-ups count toward the set
+total at the bottom of Today like everything else — on the pull-ups day they are the whole session.
+Old Arms sessions are still called Arms in the history.
 
 The order still protects the heavy days while the cycle lines up with the week: OHP Volume falls on
 Monday and OHP Focus on Wednesday, with Tuesday between them (Bench Volume and Bench Focus in Block B).

@@ -3,6 +3,7 @@ import { defaultState } from './engine'
 import {
   FPP_RUN_DAYS,
   TABLE_3RM,
+  TABLE_3RM_DAYS,
   backOffWeek,
   completeFppDay,
   cyclesDone,
@@ -11,9 +12,11 @@ import {
   ladder5RM,
   ladderFor,
   programFor,
+  pullUpSets,
   setFppMode,
   startLadder,
 } from './fpp'
+import type { FppState, FppTable } from './types'
 
 // Every day of the 5RM table exactly as printed in Pavel's "The Fighter Pullup".
 // The implementation generates these; this pins the generator to the source.
@@ -164,5 +167,44 @@ describe('running the ladder', () => {
     s = graduateTo5RM(s)
     expect(s.fpp).toMatchObject({ table: '5RM', day: 1, startDay: 1 })
     expect(ladderFor(s.fpp.table!, s.fpp.day)).toEqual([5, 4, 3, 2, 1])
+  })
+})
+
+describe('pull-ups as sets in the session total', () => {
+  const singles = (goal: number): FppState => ({ mode: 'singles', goal, day: 1, startDay: 1 })
+  const ladder = (table: FppTable, day: number, startDay = 1): FppState => ({
+    mode: 'ladder',
+    goal: 5,
+    table,
+    day,
+    startDay,
+  })
+
+  it('counts each single toward the day\'s goal', () => {
+    expect(pullUpSets(singles(5), {}, 0)).toEqual({ done: 0, total: 5 })
+    expect(pullUpSets(singles(5), {}, 3)).toEqual({ done: 3, total: 5 })
+  })
+
+  it('does not count singles past the goal as more than a finished day', () => {
+    expect(pullUpSets(singles(5), {}, 8)).toEqual({ done: 5, total: 5 })
+  })
+
+  it('counts each ladder rung as a set, ticked or not', () => {
+    // 3RM Day 1 is 3·2·1·1.
+    expect(pullUpSets(ladder('3RM', 1), {}, 0)).toEqual({ done: 0, total: 4 })
+    expect(pullUpSets(ladder('3RM', 1), { 0: true, 2: true }, 0)).toEqual({ done: 2, total: 4 })
+  })
+
+  it('counts nothing on a ladder rest day', () => {
+    expect(ladderFor('3RM', 6)).toBe('off')
+    expect(pullUpSets(ladder('3RM', 6), {}, 0)).toEqual({ done: 0, total: 0 })
+  })
+
+  it('counts nothing once a run is finished and waiting on a retest', () => {
+    expect(pullUpSets(ladder('3RM', TABLE_3RM_DAYS + 1), {}, 0)).toEqual({ done: 0, total: 0 })
+  })
+
+  it('counts nothing for a ladder with no table yet', () => {
+    expect(pullUpSets({ mode: 'ladder', goal: 5, day: 1, startDay: 1 }, {}, 0)).toEqual({ done: 0, total: 0 })
   })
 })

@@ -628,6 +628,18 @@ export function resolveSchedule(
   return { steps, due: p }
 }
 
+/**
+ * What a logged session was. Sessions name themselves from the day they were
+ * logged. Older ones are named from their label, which is right for every label
+ * except FRI: it was the Arms day before it was pull-ups only, so a Friday with
+ * any lifting in it was an Arms session.
+ */
+export function sessionTitle(session: SessionLog): string {
+  if (session.title) return session.title
+  if (session.dayLabel === 'FRI' && session.exercises.some((e) => e.kind !== 'fpp')) return 'Arms'
+  return dayTitle(session.block, session.dayLabel)
+}
+
 /** e.g. "Month 2 · Week 1 · Day 1" — what a pending change is waiting for. */
 export function describeDue(due: Position): string {
   return `Month ${due.month} · Week ${due.week} · Day ${due.dayIx + 1}`
@@ -1142,6 +1154,7 @@ export function completeDay(
     month: state.month,
     week: state.week,
     dayLabel: label,
+    title: dayTitle(state.block, label),
     exercises: logged,
   }
   next.history.push(log)
