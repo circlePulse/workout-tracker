@@ -13,12 +13,13 @@ import {
   proposeChanges,
   hasMultipleSchemes,
   readWeight,
+  sessionTitle,
   weightFieldsFor,
   s1LiftsOf,
   s1TargetRpe,
   s1Weight,
 } from './engine'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, accessoryDef, dayTitle } from './program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS, ISOLATION_SCHEDULE, accessoryDef, dayTitle } from './program'
 import { startLadder } from './fpp'
 import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
@@ -181,11 +182,12 @@ describe('double progression (§4.2)', () => {
     expect(lat.flags).toContain('Push reps today')
     s = completeDay(s, asPrescribed(s)) // hit the push
     expect(s.accessories['lateral-raises'].topReps).toBe(13)
-    // FRI repeats 13
-    s = advanceTo(s, 'FRI')
-    const fri = getPrescription(s)
-    const latFri = fri.exercises.find((e) => e.id === 'lateral-raises')!
-    expect(latFri.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
+    // The next day lateral raises run repeats 13 rather than pushing again
+    s = advanceTo(s, 'THU')
+    const thu = getPrescription(s)
+    const latThu = thu.exercises.find((e) => e.id === 'lateral-raises')!
+    expect(latThu.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
+    expect(latThu.flags).not.toContain('Push reps today')
   })
 
   it('does not advance reps when the push is missed', () => {
@@ -200,14 +202,15 @@ describe('double progression (§4.2)', () => {
     expect(s.accessories['lateral-raises'].topReps).toBe(12)
   })
 
-  it('tricep extensions push on FRI, not TUE', () => {
-    expect(accessoryDef('tricep-ext')!.pushDay).toBe('FRI')
+  it('tricep extensions push on THU, not TUE', () => {
+    // FRI until it became the pull-ups day; THU is the next session they run in.
+    expect(accessoryDef('tricep-ext')!.pushDay).toBe('THU')
     let s = defaultState('A')
     s.accessories['tricep-ext'].weight = 20
     s = completeDay(s, asPrescribed(s)) // TUE (tricep at prescribed reps, no push)
-    s = advanceTo(s, 'FRI')
-    const fri = getPrescription(s)
-    const tri = fri.exercises.find((e) => e.id === 'tricep-ext')!
+    s = advanceTo(s, 'THU')
+    const thu = getPrescription(s)
+    const tri = thu.exercises.find((e) => e.id === 'tricep-ext')!
     expect(tri.flags).toContain('Push reps today')
     expect(tri.sets.map((x) => x.reps)).toEqual([11, 11, 11, 11]) // flat scheme
     s = completeDay(s, asPrescribed(s))
@@ -361,6 +364,83 @@ describe('which way round a carry is walked', () => {
       const ex = rx.exercises.find((e) => e.id === id)
       expect(ex?.sets.every((set) => set.turn === undefined)).toBe(true)
     }
+  })
+})
+
+describe('four lifting days and a pull-ups day', () => {
+  const at = (label: DayLabel) => getPrescription({ ...defaultState('A'), dayIx: dayIxOf(label) })
+
+  it('prescribes nothing on Friday but the pull-ups that ride with every session', () => {
+    for (const block of ['A', 'B'] as const) {
+      const rx = getPrescription({ ...defaultState(block), dayIx: dayIxOf('FRI') })
+      expect(rx.exercises).toEqual([])
+      expect(rx.title).toBe('Pull-ups')
+    }
+  })
+
+  it('runs every accessory as often in a week as it did with an Arms day', () => {
+    // Weekly frequency is the volume that matters for these, so moving them off
+    // Friday must not quietly drop a session of anything.
+    const perWeek = new Map<string, number>()
+    for (const label of DAY_SEQUENCE) {
+      for (const id of ISOLATION_SCHEDULE[label]) perWeek.set(id, (perWeek.get(id) ?? 0) + 1)
+    }
+    expect(Object.fromEntries(perWeek)).toEqual({
+      'lateral-raises': 3,
+      'tricep-ext': 3,
+      curls: 2,
+      flyes: 2,
+      'calf-raises': 2,
+      'wrist-ext': 2,
+      'wrist-curls': 2,
+      deadhangs: 2,
+      plank: 2,
+      carries: 2,
+    })
+  })
+
+  it('never puts the same movement in a session twice', () => {
+    for (const label of DAY_SEQUENCE) {
+      const ids = ISOLATION_SCHEDULE[label]
+      expect(new Set(ids).size, label).toBe(ids.length)
+    }
+  })
+
+  it('keeps wrist work off the day that already loads grip hardest', () => {
+    // Thursday already has deadlifts (or RDLs), deadhangs and carries.
+    expect(ISOLATION_SCHEDULE.THU).not.toContain('wrist-ext')
+    expect(ISOLATION_SCHEDULE.THU).not.toContain('wrist-curls')
+    // And on Sunday it comes after the deadhangs, not before them.
+    const sun = ISOLATION_SCHEDULE.SUN
+    expect(sun.indexOf('wrist-ext')).toBeGreaterThan(sun.indexOf('deadhangs'))
+  })
+
+  it('leaves every barbell session exactly where it was', () => {
+    expect(at('TUE').exercises.filter((e) => e.kind === 'barbell').map((e) => e.name)).toContain('OHP')
+    expect(at('THU').exercises.some((e) => e.kind === 'barbell' && e.name === 'Deadlift')).toBe(true)
+  })
+
+  it('names a session by what it was when it was logged', () => {
+    let s = { ...defaultState('A'), dayIx: dayIxOf('FRI') }
+    s = completeDay(s, [], [])
+    expect(sessionTitle(s.history[s.history.length - 1])).toBe('Pull-ups')
+  })
+
+  it('still calls an Arms day an Arms day in the history', () => {
+    // Logged before sessions recorded their name, on a FRI that had lifting in it.
+    const old = {
+      ts: 0,
+      block: 'A' as const,
+      month: 1,
+      week: 1,
+      dayLabel: 'FRI' as const,
+      exercises: [{ kind: 'accessory' as const, id: 'curls', sets: [{ reps: 10, done: true }] }],
+    }
+    expect(sessionTitle(old)).toBe('Arms')
+    // An old FRI with nothing but pull-ups in it gets today's name.
+    expect(sessionTitle({ ...old, exercises: [{ kind: 'fpp' as const, id: 'pull-ups', sets: [] }] })).toBe('Pull-ups')
+    // Other labels are unaffected.
+    expect(sessionTitle({ ...old, dayLabel: 'THU', exercises: [] })).toBe('Deadlift Focus')
   })
 })
 

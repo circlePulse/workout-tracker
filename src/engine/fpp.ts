@@ -85,6 +85,30 @@ export function todaysLadder(fpp: FppState): number[] | 'off' | null {
   return ladderFor(fpp.table, fpp.day)
 }
 
+/**
+ * The day's pull-ups as sets, so they count in the session total with
+ * everything else rather than sitting beside it.
+ *
+ * A ladder rung is a set. In singles mode each single is one, up to the day's
+ * goal — extras beyond it are logged but don't make the day more than
+ * complete. A ladder rest day, a finished run waiting on a retest, or a ladder
+ * with no table yet has nothing to do, so it contributes nothing either way.
+ */
+export function pullUpSets(
+  fpp: FppState,
+  rungs: Record<number, boolean>,
+  singles: number,
+): { done: number; total: number } {
+  if (fpp.mode === 'singles') {
+    const total = Math.max(0, fpp.goal)
+    return { done: Math.min(Math.max(0, singles), total), total }
+  }
+  if (isRunComplete(fpp)) return { done: 0, total: 0 }
+  const ladder = todaysLadder(fpp)
+  if (!Array.isArray(ladder)) return { done: 0, total: 0 }
+  return { done: ladder.filter((_, i) => rungs[i]).length, total: ladder.length }
+}
+
 // The 3RM table graduates to the 5RM program; the 5RM table runs five cycles
 // before the doc's "take two or three days off and then test yourself".
 export function isRunComplete(fpp: FppState): boolean {

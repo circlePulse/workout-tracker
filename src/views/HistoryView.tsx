@@ -1,4 +1,5 @@
-import { accessoryDef, dayTitle, holdDef } from '../engine/program'
+import { accessoryDef, holdDef } from '../engine/program'
+import { sessionTitle } from '../engine/engine'
 import type { LoggedExercise, ProgramState } from '../engine/types'
 
 function exerciseName(ex: LoggedExercise): string {
@@ -32,7 +33,7 @@ export default function HistoryView({ state }: { state: ProgramState }) {
         <div className="card" key={sessions.length - i}>
           <div className="titlerow">
             <h3>
-              {dayTitle(s.block, s.dayLabel)} — Block {s.block} · M{s.month} · W{s.week}
+              {sessionTitle(s)} — Block {s.block} · M{s.month} · W{s.week}
             </h3>
             <span className="when">{new Date(s.ts).toLocaleDateString()}</span>
           </div>

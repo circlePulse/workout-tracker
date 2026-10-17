@@ -26,7 +26,7 @@ export const DAY_SEQUENCE: DayLabel[] = ['TUE', 'THU', 'FRI', 'SAT', 'SUN']
  * what turned one missed session into a missed week.
  */
 const UNTITLED_DAYS: Partial<Record<DayLabel, string>> = {
-  FRI: 'Arms',
+  FRI: 'Pull-ups',
   WED: 'Rest',
   MON: 'Rest',
 }
@@ -216,7 +216,10 @@ export const ACCESSORIES: AccessoryDef[] = [
     scheme: 'flat',
     resetTopReps: 10,
     threshold: 20,
-    pushDay: 'FRI',
+    // Was FRI, the Arms day. That day is pull-ups only now, so the push moved to
+    // the next session tricep extensions run in — still not TUE, where every
+    // other accessory pushes.
+    pushDay: 'THU',
     note: 'Seated, one DB, two hands. Elbow flare ends the set; upper arms vertical and still. First set light as a feeler; never grind at low reps.',
   },
   {
@@ -255,12 +258,25 @@ export const HOLDS: HoldDef[] = [
 ]
 
 // §4.1 Isolation/accessory schedule (ordered; order is meaningful)
+//
+// Friday was the Arms day — no barbell work, just these five accessories. It is
+// pull-ups only now, so lifting fits in four sessions while the pull-up ladder
+// keeps running five. Its accessories moved rather than went: every movement
+// still runs as often in a week as it did (lateral raises and tricep extensions
+// three times, the rest twice), and nothing lands twice in one session.
+//
+// Where each went is about what the day already asks of you. Lateral raises and
+// tricep extensions joined the Thursday press work. Curls joined the rowing on
+// Saturday. Wrist work went to Sunday, the lightest day, and after the deadhangs
+// rather than before — they are the most grip-limited hold, and pre-tiring the
+// forearms would cost them more than it costs the wrist work to go last.
+// Thursday, the day with the most grip work already, got none.
 export const ISOLATION_SCHEDULE: Record<DayLabel, string[]> = {
   TUE: ['lateral-raises', 'curls', 'flyes', 'calf-raises', 'wrist-ext', 'wrist-curls', 'tricep-ext'],
-  THU: ['deadhangs', 'plank', 'carries'],
-  FRI: ['lateral-raises', 'curls', 'tricep-ext', 'wrist-ext', 'wrist-curls'],
-  SAT: ['flyes', 'calf-raises', 'carries'],
-  SUN: ['lateral-raises', 'tricep-ext', 'plank', 'deadhangs'],
+  THU: ['lateral-raises', 'tricep-ext', 'deadhangs', 'plank', 'carries'],
+  FRI: [],
+  SAT: ['curls', 'flyes', 'calf-raises', 'carries'],
+  SUN: ['lateral-raises', 'tricep-ext', 'plank', 'deadhangs', 'wrist-ext', 'wrist-curls'],
   // Retired rest positions; kept only because the record is keyed by every label.
   WED: [],
   MON: [],

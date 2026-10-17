@@ -44,7 +44,7 @@ export interface AccessoryDef {
   scheme: RepScheme
   resetTopReps: number // top-set reps at a fresh weight
   threshold: number // top-set reps that trigger a weight increase
-  pushDay: DayLabel // TUE for all except tricep ext (FRI)
+  pushDay: DayLabel // TUE for all except tricep ext (THU)
   note?: string
 }
 
@@ -280,5 +280,12 @@ export interface SessionLog {
   month: number
   week: number
   dayLabel: DayLabel
+  /**
+   * What the day was called when it was logged. Kept because a label's name
+   * can change under it — FRI was the Arms day before it was pull-ups only —
+   * and history should say what the session was, not what the slot is now.
+   * Absent on sessions logged before this was recorded; see sessionTitle.
+   */
+  title?: string
   exercises: LoggedExercise[]
 }
