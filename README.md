@@ -51,22 +51,27 @@ covered by tests that pin the spec's tables verbatim.
 
 ## Design decisions worth knowing
 
-**The program never reads the calendar.** A cycle is seven positions you advance by finishing one,
-never by the clock — five training days and two rest days. Nothing moves until you complete a day,
-so skipping a week just pauses the program, and you pick it up where you left it rather than behind.
-Timestamps on logs are for history display only; no rule depends on them.
+**The program never reads the calendar.** A cycle is five training days you advance by finishing
+one, never by the clock. Nothing moves until you complete a day, so skipping a week just pauses the
+program, and you pick it up where you left it rather than behind. Timestamps on logs are for history
+display only; no rule depends on them.
 
-Sessions are named for what they are — "Deadlift Focus + OHP Working", "Arms & Forearms" — rather
-than for weekdays. The internal identifiers are still weekday abbreviations, because every logged
-session and in-progress draft is keyed by them, but nothing shows them to you. Labelling position
-three "Thursday" meant opening the app on a Saturday read as being two days behind, which is how one
-missed session turned into a missed week.
+Sessions are named for what they are — "Deadlift Focus", "OHP Volume", "Arms" — rather than for
+weekdays. The internal identifiers are still weekday abbreviations, because every logged session and
+in-progress draft is keyed by them, but nothing shows them to you. Labelling the second session
+"Thursday" meant opening the app on a Saturday read as being two days behind, which is how one missed
+session turned into a missed week.
 
-**Rest is a position, not a gap.** The two rest days used to be implied by the days missing from the
-sequence; they are now days you finish like any other, with nothing on them. That makes a rest day
-something you notice taking, and it makes a program week seven completions rather than five — so the
-S1 wave advances at the rate a real week does. It also means a month rolls over on the closing rest
-day, which is where the monthly S1 bump is offered.
+**Rest lives on the calendar, not in the program.** Tuesday and Thursday are days training can't
+happen, so they are the rest days, and the five sessions fall Wed, Fri, Sat, Sun, Mon. The cycle had
+rest positions for a while; with fixed rest days they work against you, because once a missed day
+slides the cycle against the week the app puts a rest day on a day you could train, and you take that
+as well as Tuesday and Thursday. Sessions logged on those rest positions are still in the history.
+
+The order still protects the heavy days while the cycle lines up with the week: OHP Volume falls on
+Monday and OHP Focus on Wednesday, with Tuesday between them (Bench Volume and Bench Focus in Block B).
+A missed day shifts that alignment; if it leaves a Volume day directly before its Focus day, jumping
+the pointer in Settings puts it back.
 
 **Nothing is applied silently.** Completing a day produces *proposals* (rep pushes, threshold weight
 bumps, hold increases, monthly S1 base bumps) that you accept or decline individually. Declining

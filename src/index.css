@@ -404,17 +404,6 @@ input[type='checkbox']:checked {
   text-transform: uppercase;
 }
 
-/* A rest day is the one card on the screen, and it should look like a full
-   stop rather than an exercise you forgot to fill in — no inputs, no checkbox,
-   nothing to do but acknowledge it. */
-.card.restday {
-  border-color: var(--line-dim);
-}
-
-.card.restday .note {
-  margin: 0;
-}
-
 /* Which way round this set's lap goes. Takes the row's own colour rather than
    a fixed one, so it recedes with everything else once the set is ticked. It
    sits after the units rather than before them, so the number boxes stay lined

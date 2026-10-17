@@ -6,7 +6,7 @@ import { DAY_SEQUENCE } from './program'
 describe('generated test data', () => {
   const state = generateTestState(6)
 
-  it('logs a session for every position of every cycle, rest days included', () => {
+  it('logs a session for every day of every cycle', () => {
     expect(state.history).toHaveLength(6 * DAY_SEQUENCE.length)
   })
 

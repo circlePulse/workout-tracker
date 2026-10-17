@@ -15,7 +15,7 @@ import { CheckIcon, PencilIcon } from '../components/Icons'
 import PendingChangeDialog from './PendingChangeDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, isRestDay } from '../engine/program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
 import { ACCENTS } from '../theme'
@@ -191,7 +191,6 @@ export default function SettingsView({
               {DAY_SEQUENCE.map((d: DayLabel, i: number) => (
                 <option key={d} value={i}>
                   Day {i + 1}
-                  {isRestDay(d) ? ' (rest)' : ''}
                 </option>
               ))}
             </select>

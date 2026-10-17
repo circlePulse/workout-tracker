@@ -69,7 +69,7 @@ describe('resolveSchedule (§ calendar-free)', () => {
       due: { week: 2, dayIx: 0 },
     })
     // From the last position in the cycle it is the very next session.
-    expect(resolveSchedule(at(1, 'MON'), 'next-week')).toMatchObject({ steps: 1, due: { week: 2, dayIx: 0 } })
+    expect(resolveSchedule(at(1, 'SUN'), 'next-week')).toMatchObject({ steps: 1, due: { week: 2, dayIx: 0 } })
   })
 
   it('lands the same position a week or a month on', () => {
@@ -96,7 +96,7 @@ describe('resolveSchedule (§ calendar-free)', () => {
   })
 
   it('is a no-op for "now"', () => {
-    expect(resolveSchedule(at(2, 'WED'), 'now')).toEqual({ steps: 0, due: at(2, 'WED') })
+    expect(resolveSchedule(at(2, 'THU'), 'now')).toEqual({ steps: 0, due: at(2, 'THU') })
   })
 })
 
