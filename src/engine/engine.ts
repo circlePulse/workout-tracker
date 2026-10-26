@@ -16,7 +16,7 @@ import {
   dayTitle,
   holdDef,
 } from './program'
-import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay } from './fpp'
+import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay, todaysLadder } from './fpp'
 import type {
   Acceptance,
   BlockId,
@@ -166,6 +166,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
     seq: raw.seq ?? raw.history?.length ?? 0,
     accent: raw.accent ?? 'signal',
     plain: raw.plain ?? false,
+    mainPaused: raw.mainPaused ?? false,
     history: raw.history ?? [],
   }
 }
@@ -451,13 +452,14 @@ export function getPrescription(state: ProgramState): DayPrescription {
     const aDef = accessoryDef(id)
     if (aDef) {
       const st = state.accessories[id]
-      const isPush = aDef.pushDay === label
+      // Paused, every day is a repeat day: the push is the progression.
+      const isPush = aDef.pushDay === label && !state.mainPaused
       const targetTop = st.topReps + (isPush ? 1 : 0)
       const reps = accessorySetReps(targetTop, aDef.sets, aDef.scheme)
       const flags: string[] = []
       if (isPush) flags.push('Push reps today')
       else flags.push(`Repeat this week's reps`)
-      if (targetTop >= aDef.threshold) {
+      if (targetTop >= aDef.threshold && !state.mainPaused) {
         flags.push(`Threshold: ${aDef.threshold} clean top-set reps → +${st.increment} lbs, reset to ${aDef.resetTopReps}`)
       }
       let weight: number | null = st.weight > 0 ? st.weight : null
@@ -485,7 +487,10 @@ export function getPrescription(state: ProgramState): DayPrescription {
       const st = state.holds[id]
       const secs = holdSetSeconds(st.topSeconds, hDef.sets)
       const flags: string[] = [
-        `Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`,
+        // Paused, the streak is frozen, so promising +5s would be a lie.
+        ...(state.mainPaused
+          ? []
+          : [`Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`]),
         'Eyes off the timer',
       ]
       exercises.push({
@@ -559,6 +564,44 @@ export function advancePosition(p: Position): Position & { monthRolled: boolean;
     }
   }
   return { block, month, week, dayIx, monthRolled, blockSwitched }
+}
+
+/**
+ * Where finishing today's session takes the program. With the main program
+ * paused the day still moves on, but the week does not: the last day of the
+ * cycle wraps back to the first day of the same week, so the S1 wave and
+ * everything keyed to the week stays where it is for as long as the pause does.
+ */
+export function stepPosition(state: ProgramState): Position & { monthRolled: boolean; blockSwitched: boolean } {
+  if (!state.mainPaused) return advancePosition(state)
+  return {
+    block: state.block,
+    month: state.month,
+    week: state.week,
+    dayIx: (state.dayIx + 1) % DAY_SEQUENCE.length,
+    monthRolled: false,
+    blockSwitched: false,
+  }
+}
+
+/** Progression the main program does on its own — what pausing it stops. */
+const MAIN_PROGRESSION: ReadonlySet<ProposalKind> = new Set([
+  'accessory-push',
+  'accessory-threshold',
+  'hold-progress',
+  's1-monthly-bump',
+])
+
+/** Whether a pause holds this proposal back. */
+function heldByPause(state: ProgramState, p: Proposal): boolean {
+  if (state.mainPaused && MAIN_PROGRESSION.has(p.kind)) return true
+  if (state.fpp.paused) {
+    if (p.kind === 'fpp-backoff') return true
+    // A rest day on the ladder still passes, or a ladder paused on one would
+    // never prescribe a pull-up again. Working days are what the pause holds.
+    if (p.kind === 'fpp-advance' && todaysLadder(state.fpp) !== 'off') return true
+  }
+  return false
 }
 
 // ---------- scheduled changes ----------
@@ -884,7 +927,7 @@ export function applyPendingNow(state: ProgramState, id: string): ProgramState {
 
 // What completing today would do — shown to the user before anything is applied.
 export function peekNext(state: ProgramState) {
-  const next = advancePosition(state)
+  const next = stepPosition(state)
   const dayLabel = DAY_SEQUENCE[next.dayIx]
   return { ...next, dayLabel, title: dayTitle(next.block, dayLabel) }
 }
@@ -1049,7 +1092,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
     }
   }
 
-  const next = advancePosition(state)
+  const next = stepPosition(state)
   if (next.monthRolled) {
     for (const lift of s1LiftsOf(state.block)) {
       const base = state.barbell[lift]?.s1Base
@@ -1070,6 +1113,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
   const queued = new Set((state.pending ?? []).map((c) => `${c.id}\u0000${c.label}`))
   const seen = new Set<string>()
   return proposals.filter((p) => {
+    if (heldByPause(state, p)) return false
     if (seen.has(p.id) || queued.has(`${p.id}\u0000${p.label}`)) return false
     seen.add(p.id)
     return true
@@ -1105,9 +1149,13 @@ export function completeDay(
   const schedules: Record<string, ChangeSchedule> = Array.isArray(acceptedIds)
     ? Object.fromEntries(acceptedIds.map((id) => [id, 'now' as const]))
     : (acceptedIds ?? Object.fromEntries(proposals.map((p) => [p.id, 'now' as const])))
-  const accepted = new Set(Object.keys(schedules))
   const labels = new Map(proposals.map((p) => [p.id, p.label]))
   const kinds = new Map(proposals.map((p) => [p.id, p.kind]))
+  // Only what was offered can be accepted. Without this an id passed in for a
+  // change that was never proposed — one a pause is holding back, say — would
+  // still be applied, because the routing below works the change out afresh.
+  for (const id of Object.keys(schedules)) if (!kinds.has(id)) delete schedules[id]
+  const accepted = new Set(Object.keys(schedules))
   const next: ProgramState = structuredClone(state)
 
   /**
@@ -1217,6 +1265,8 @@ export function completeDay(
       const def = holdDef(entry.id)
       const st = next.holds[entry.id]
       if (!def || !st) continue
+      // Paused, a streak neither builds nor breaks; it is waiting for you.
+      if (state.mainPaused) continue
       // Targets read from the pre-session state, which is what was on the card.
       const targets = holdSetSeconds(state.holds[entry.id].topSeconds, def.sets)
       if (isCleanHoldSession(entry, targets)) {
@@ -1255,7 +1305,7 @@ export function completeDay(
   }
 
   // Advance the sequence pointer. Nothing here reads the calendar.
-  const pos = advancePosition(state)
+  const pos = stepPosition(state)
   next.block = pos.block
   next.month = pos.month
   next.week = pos.week

@@ -81,6 +81,14 @@ Monday and OHP Focus on Wednesday, with Tuesday between them (Bench Volume and B
 A missed day shifts that alignment; if it leaves a Volume day directly before its Focus day, jumping
 the pointer in Settings puts it back.
 
+**Progression can be paused — the main program and the pull-up ladder separately.** Pausing the
+main program keeps days coming round in order but stops the week turning over, so the S1 wave stays
+on the same week and the progression scheme offers nothing: no rep pushes, threshold bumps, hold
+increases or monthly bumps, and hold streaks wait where they are. Offers to save a weight you actually
+lifted still come, since that number is yours. Pausing the ladder holds it on its current day,
+neither advancing nor backing off, though ladder rest days still pass. Either pause is marked on
+Today, so it can't be left on by accident.
+
 **Nothing is applied silently.** Completing a day produces *proposals* (rep pushes, threshold weight
 bumps, hold increases, monthly S1 base bumps) that you accept or decline individually. Declining
 loses nothing: a declined suggestion is re-offered the next time it's earned.

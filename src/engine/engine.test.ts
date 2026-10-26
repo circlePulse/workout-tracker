@@ -444,6 +444,137 @@ describe('four lifting days and a pull-ups day', () => {
   })
 })
 
+describe('pausing the main program', () => {
+  const paused = (extra: Partial<ProgramState> = {}) => ({ ...defaultState('A'), mainPaused: true, ...extra }) as ProgramState
+  const cycle = (state: ProgramState) => {
+    let s = state
+    for (let i = 0; i < DAY_SEQUENCE.length; i++) s = completeDay(s, asPrescribed(s))
+    return s
+  }
+
+  it('cycles the days but never turns the week over', () => {
+    let s = paused({ month: 2, week: 3 })
+    s = cycle(s)
+    expect(currentDayLabel(s)).toBe('TUE')
+    expect(s).toMatchObject({ month: 2, week: 3 })
+    for (let i = 0; i < 5; i++) s = cycle(s)
+    expect(s).toMatchObject({ block: 'A', month: 2, week: 3 })
+  })
+
+  it('keeps the S1 weight where the week puts it', () => {
+    let s = paused({ week: 2 })
+    s.barbell['OHP'].s1Base = 140
+    const ohpS1 = (st: ProgramState) => getPrescription(st).exercises.find((e) => e.id === 'OHP' && e.type === 'S1')!
+    expect(ohpS1(s).sets[0].weight).toBe(145)
+    s = cycle(cycle(s))
+    expect(ohpS1(s).sets[0].weight).toBe(145)
+  })
+
+  it('never rolls the month, so never offers the monthly bump', () => {
+    const s = paused({ week: 4, dayIx: dayIxOf('SUN') })
+    s.barbell['OHP'].s1Base = 140
+    expect(peekNext(s)).toMatchObject({ week: 4, monthRolled: false })
+    expect(proposeChanges(s, asPrescribed(s)).some((p) => p.kind === 's1-monthly-bump')).toBe(false)
+    expect(completeDay(s, asPrescribed(s))).toMatchObject({ month: 1, week: 4 })
+  })
+
+  it('prescribes no rep push, and offers none', () => {
+    const s = paused()
+    s.accessories['lateral-raises'].weight = 15
+    const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
+    expect(lat.flags).not.toContain('Push reps today')
+    expect(lat.sets.map((x) => x.reps)).toEqual([12, 12, 12, 12])
+    // Even beating the old push target earns nothing while paused.
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'lateral-raises' ? { ...e, sets: e.sets.map((set) => ({ ...set, reps: 14 })) } : e,
+    )
+    expect(proposeChanges(s, logged).some((p) => p.kind === 'accessory-push')).toBe(false)
+    expect(completeDay(s, logged).accessories['lateral-raises'].topReps).toBe(12)
+  })
+
+  it('does not apply a held change even if it is passed in as accepted', () => {
+    const s = paused()
+    s.accessories['lateral-raises'].weight = 15
+    const next = completeDay(s, asPrescribed(s), ['push:lateral-raises'])
+    expect(next.accessories['lateral-raises'].topReps).toBe(12)
+  })
+
+  it('freezes hold streaks — a clean session does not build one, a short one does not break it', () => {
+    let s = paused()
+    s.holds['plank'].cleanStreak = 1
+    s = advanceTo(s, 'THU')
+    s = completeDay(s, asPrescribed(s))
+    expect(s.holds['plank'].cleanStreak).toBe(1)
+    const short = (st: ProgramState) =>
+      asPrescribed(st).map((e) => (e.id === 'plank' ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 3 })) } : e))
+    s = advanceTo(s, 'SUN')
+    s = completeDay(s, short(s))
+    expect(s.holds['plank'].cleanStreak).toBe(1)
+    expect(getPrescription(advanceTo(s, 'THU')).exercises.find((e) => e.id === 'plank')!.flags.join()).not.toContain('streak')
+  })
+
+  it('still offers to save a weight you actually lifted', () => {
+    const s = paused()
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'OHP' && e.type === 'S2' ? { ...e, sets: e.sets.map((set) => ({ ...set, weight: 115 })) } : e,
+    )
+    const p = proposeChanges(s, logged).find((x) => x.id === 'w:S2:OHP')
+    expect(p?.kind).toBe('weight-update')
+    expect(completeDay(s, logged, ['w:S2:OHP']).barbell['OHP'].s2).toBe(115)
+  })
+
+  it('picks up exactly where it stopped when resumed', () => {
+    let s = paused({ week: 2 })
+    s = cycle(cycle(s))
+    expect(s.week).toBe(2)
+    s = { ...s, mainPaused: false }
+    s = cycle(s)
+    expect(s.week).toBe(3)
+  })
+
+  it('leaves the pull-up ladder running', () => {
+    const s = paused({ fpp: { mode: 'ladder', goal: 5, table: '3RM', day: 1, startDay: 1 } })
+    const rungs = { kind: 'fpp' as const, id: 'pull-ups', sets: [3, 2, 1, 1].map((reps) => ({ reps, done: true })) }
+    expect(proposeChanges(s, [rungs]).some((p) => p.id === 'fpp:advance')).toBe(true)
+    expect(completeDay(s, [rungs]).fpp.day).toBe(2)
+  })
+})
+
+describe('pausing the pull-up ladder', () => {
+  const ladder = (day: number) =>
+    ({ ...defaultState('A'), fpp: { mode: 'ladder', goal: 5, table: '3RM', day, startDay: 1, paused: true } }) as ProgramState
+  const rungs = (reps: number[], done = true) => ({
+    kind: 'fpp' as const,
+    id: 'pull-ups',
+    sets: reps.map((r) => ({ reps: r, done })),
+  })
+
+  it('holds the day when every rung is done', () => {
+    const s = ladder(1)
+    expect(proposeChanges(s, [rungs([3, 2, 1, 1])]).some((p) => p.id.startsWith('fpp:'))).toBe(false)
+    expect(completeDay(s, [rungs([3, 2, 1, 1])]).fpp.day).toBe(1)
+  })
+
+  it('does not back off when rungs are left undone', () => {
+    const s = ladder(9)
+    expect(completeDay(s, [rungs([4, 3, 3, 2, 1], false)]).fpp.day).toBe(9)
+  })
+
+  it('still lets a ladder rest day pass, so a pause never leaves you with no pull-ups', () => {
+    const s = ladder(6) // 3RM Day 6 is off
+    expect(proposeChanges(s, [rungs([])]).some((p) => p.id === 'fpp:advance')).toBe(true)
+    expect(completeDay(s, [rungs([])]).fpp.day).toBe(7)
+  })
+
+  it('leaves the main program progressing', () => {
+    let s = ladder(1)
+    s.accessories['lateral-raises'].weight = 15
+    expect(proposeChanges(s, asPrescribed(s)).some((p) => p.id === 'push:lateral-raises')).toBe(true)
+    s = { ...s, dayIx: dayIxOf('SUN') }
+    expect(completeDay(s, asPrescribed(s)).week).toBe(2)
+  })
+})
+
 describe('moving a program between shapes of the cycle', () => {
   // Version 1: the original five days, no marker.
   const v1 = (dayIx: number, extra: Partial<ProgramState> = {}) =>

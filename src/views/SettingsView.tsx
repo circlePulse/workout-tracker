@@ -196,6 +196,22 @@ export default function SettingsView({
             </select>
           </div>
         </div>
+        <label className="plainrow">
+          <input
+            type="checkbox"
+            checked={state.mainPaused ?? false}
+            onChange={(e) => patch((s) => (s.mainPaused = e.target.checked))}
+          />
+          <span>
+            Pause progression
+            <span className="note">
+              Days still come round in order, but the week never turns over — the S1 wave stays on
+              Week {state.week}, and no rep pushes, threshold bumps, hold increases or monthly bumps
+              are offered. Hold streaks wait where they are. Saving a weight you actually lifted is
+              still offered, and changes you have already scheduled still land.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="card">
@@ -412,6 +428,21 @@ export default function SettingsView({
             </select>
           </div>
         </div>
+        <label className="plainrow">
+          <input
+            type="checkbox"
+            checked={state.fpp.paused ?? false}
+            onChange={(e) => patch((s) => (s.fpp.paused = e.target.checked))}
+          />
+          <span>
+            Pause the ladder
+            <span className="note">
+              Holds the ladder on the day it is on — finishing a session neither moves it on nor
+              backs it off. Ladder rest days still pass. Greased singles have no progression of
+              their own, so this only matters on the ladder. Separate from the main program.
+            </span>
+          </span>
+        </label>
         {state.fpp.mode === 'singles' ? (
           <div className="settingsrow">
             <span>Daily singles goal</span>

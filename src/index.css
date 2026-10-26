@@ -193,6 +193,21 @@ input[type='checkbox']:checked {
   white-space: nowrap;
 }
 
+/* Set like the flags on a card — the same red, the same small capitals — since
+   it is the same kind of thing: a standing condition on what the day asks. */
+.pausenote {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--red);
+  margin: -4px 2px 12px;
+}
+
+.pausenote.inline {
+  margin: 0 4px 0 0;
+}
+
 .card {
   background: transparent;
   border: 1px solid var(--line);

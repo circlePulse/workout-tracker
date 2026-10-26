@@ -262,6 +262,12 @@ export default function TodayView({
         </div>
       </div>
 
+      {/* A pause is easy to forget once it is on, and it changes what every card
+          asks of you, so it is stated up front rather than left in Settings. */}
+      {state.mainPaused && (
+        <div className="pausenote">Progression paused · Week {rx.week} repeats</div>
+      )}
+
       <FppCard
         state={state}
         rungs={rungs}
