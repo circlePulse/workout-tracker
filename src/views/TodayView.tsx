@@ -472,9 +472,14 @@ export default function TodayView({
                 </label>
               </div>
             ))}
+            {/* Cancel sits where it does on every other sheet, so the third
+                answer gets a row of its own rather than squeezing in beside it. */}
+            <div className="cardactions dialogextra">
+              <button onClick={() => setSheet('finish')}>Finish anyway</button>
+            </div>
             <div className="sheetnav">
-              <button className="subtle" onClick={() => setSheet('finish')}>
-                Finish anyway
+              <button className="subtle" onClick={() => setSheet(null)}>
+                Cancel
               </button>
               <button className="primary" onClick={confirmPullUpsOnly}>
                 Pull-ups only
