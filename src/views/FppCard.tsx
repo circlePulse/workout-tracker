@@ -120,10 +120,17 @@ export default function FppCard({
               </button>
             ))}
           </div>
-          <div className="note">
-            Tick each rung as you do it. The ladder moves on when you complete the session — and
-            backs off a week if the day was left unfinished.
-          </div>
+          {fpp.paused ? (
+            <div className="note">
+              <span className="pausenote inline">Ladder paused</span> Tick each rung as you do it.
+              Day {fpp.day} repeats until you resume the ladder in Settings.
+            </div>
+          ) : (
+            <div className="note">
+              Tick each rung as you do it. The ladder moves on when you complete the session — and
+              backs off a week if the day was left unfinished.
+            </div>
+          )}
         </>
       )}
     </div>

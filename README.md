@@ -51,35 +51,52 @@ covered by tests that pin the spec's tables verbatim.
 
 ## Design decisions worth knowing
 
-**The program never reads the calendar.** A cycle is five training days you advance by finishing
+**The program never reads the calendar.** A cycle is four training days you advance by finishing
 one, never by the clock. Nothing moves until you complete a day, so skipping a week just pauses the
 program, and you pick it up where you left it rather than behind. Timestamps on logs are for history
 display only; no rule depends on them.
 
-Sessions are named for what they are — "Deadlift Focus", "OHP Volume", "Pull-ups" — rather than for
+Sessions are named for what they are — "Deadlift Focus", "OHP Volume", "Row Focus" — rather than for
 weekdays. The internal identifiers are still weekday abbreviations, because every logged session and
 in-progress draft is keyed by them, but nothing shows them to you. Labelling the second session
 "Thursday" meant opening the app on a Saturday read as being two days behind, which is how one missed
 session turned into a missed week.
 
 **Rest lives on the calendar, not in the program.** Tuesday and Thursday are days training can't
-happen, so they are the rest days, and the five sessions fall Wed, Fri, Sat, Sun, Mon. The cycle had
+happen, so they are the rest days, and the four sessions fall on four of the other five. The cycle had
 rest positions for a while; with fixed rest days they work against you, because once a missed day
 slides the cycle against the week the app puts a rest day on a day you could train, and you take that
 as well as Tuesday and Thursday. Sessions logged on those rest positions are still in the history.
 
-**Four lifting days and a pull-ups day.** The third session used to be an Arms day — no barbell
-work, just five accessories. It is pull-ups only now, so lifting fits in four sessions while the
-pull-up ladder (or greased singles) keeps running all five. Its accessories moved rather than went:
-every movement still runs as often in a week as before, nothing lands twice in one session, and no
-barbell session moved, so the gaps between heavy days are unchanged. Pull-ups count toward the set
-total at the bottom of Today like everything else — on the pull-ups day they are the whole session.
-Old Arms sessions are still called Arms in the history.
+**Four lifting days.** The third session used to be an Arms day — no barbell work, just five
+accessories — so it is the one that went. Its accessories moved rather than went: every movement
+still runs as often in a week as before, nothing lands twice in one session, and no barbell session
+moved, so the gaps between heavy days are unchanged. Old Arms sessions are still called Arms in the
+history.
 
-The order still protects the heavy days while the cycle lines up with the week: OHP Volume falls on
-Monday and OHP Focus on Wednesday, with Tuesday between them (Bench Volume and Bench Focus in Block B).
-A missed day shifts that alignment; if it leaves a Volume day directly before its Focus day, jumping
-the pointer in Settings puts it back.
+**Pull-ups-only days happen when they happen.** For a while the Arms slot was a pull-ups day, but
+days with room for nothing except pull-ups don't arrive on a schedule, so a fixed slot was always in
+the wrong place. Instead, finishing with pull-ups done and no other set ticked asks whether it was
+only pull-ups today. Say yes and the pull-ups are logged the way any finish logs them — singles to
+the log, the ladder moved on if every rung was done, or a back-off offered (which you can decline)
+if only some were — and nothing else moves: the same lifting session is still next, nothing
+scheduled for a later session lands early, and hold streaks, rep targets and weights are untouched.
+History lists the day as "Pull-ups only". Tick one set of anything else and Finish is the usual
+finish, as is **Finish anyway** on the pull-ups question. Pull-ups count toward the set total at the
+bottom of Today like everything else.
+
+The order still protects the heavy days while the cycle lines up with the week: OHP Volume is the
+last session before Tuesday and OHP Focus the first after it, so at least Tuesday falls between them
+(Bench Volume and Bench Focus in Block B). A missed day shifts that alignment; if it leaves a Volume
+day directly before its Focus day, jumping the pointer in Settings puts it back.
+
+**Progression can be paused — the main program and the pull-up ladder separately.** Pausing the
+main program keeps days coming round in order but stops the week turning over, so the S1 wave stays
+on the same week and the progression scheme offers nothing: no rep pushes, threshold bumps, hold
+increases or monthly bumps, and hold streaks wait where they are. Offers to save a weight you actually
+lifted still come, since that number is yours. Pausing the ladder holds it on its current day,
+neither advancing nor backing off, though ladder rest days still pass. Either pause is marked on
+Today, so it can't be left on by accident.
 
 **Nothing is applied silently.** Completing a day produces *proposals* (rep pushes, threshold weight
 bumps, hold increases, monthly S1 base bumps) that you accept or decline individually. Declining

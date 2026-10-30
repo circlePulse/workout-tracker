@@ -8,6 +8,7 @@ import {
   HOLD_PROGRESS_INCREMENT,
   HOLD_SET_DROP,
   ISOLATION_SCHEDULE,
+  PULL_UPS_ONLY,
   RACK_SETTINGS,
   S1_MONTHLY_JUMP,
   S1_WEEKLY_JUMP,
@@ -16,7 +17,7 @@ import {
   dayTitle,
   holdDef,
 } from './program'
-import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay } from './fpp'
+import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay, todaysLadder } from './fpp'
 import type {
   Acceptance,
   BlockId,
@@ -97,15 +98,23 @@ function foldPerDayHolds(raw: ProgramState['holds'] | undefined): ProgramState['
 /**
  * Every shape the day sequence has had, by the version a program records.
  * Absent (version 1) is the original five days; 2 was seven positions with the
- * rest days in them; 3 is five again, now that rest lives on the calendar.
+ * rest days in them; 3 was five again, rest on the calendar and Friday as the
+ * pull-ups day; 4 is the four lifting days, with pull-ups-only days taken
+ * whenever they happen rather than in a slot of their own.
  */
 const SEQUENCE_BY_VERSION: Record<number, DayLabel[]> = {
   1: ['TUE', 'THU', 'FRI', 'SAT', 'SUN'],
   2: ['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON'],
-  3: DAY_SEQUENCE,
+  3: ['TUE', 'THU', 'FRI', 'SAT', 'SUN'],
+  4: DAY_SEQUENCE,
 }
 
-export const SCHEDULE_VERSION = 3
+export const SCHEDULE_VERSION = 4
+
+/** How a session in progress is matched to the day it belongs to. */
+export function draftKey(p: Pick<Position, 'block' | 'month' | 'week'>, label: DayLabel): string {
+  return `${p.block}-${p.month}-${p.week}-${label}`
+}
 
 /**
  * Re-reads a stored position through the sequence it was written against.
@@ -142,12 +151,22 @@ export function normalizeState(raw: ProgramState): ProgramState {
   const from = SEQUENCE_BY_VERSION[raw.scheduleVersion ?? 1]
   const lifting = raw.scheduleVersion !== SCHEDULE_VERSION && from !== undefined
   const move = (p: Position): Position => (lifting ? liftPosition(p, from) : p)
-  const here = move({
+  const was: Position = {
     block: raw.block ?? 'A',
     month: raw.month ?? 1,
     week: raw.week ?? 1,
     dayIx: raw.dayIx ?? 0,
-  })
+  }
+  const here = move(was)
+  // A session in progress on a position that stopped existing goes with the
+  // program to where it lands — pull-ups already ticked on the old Friday slot
+  // turn up on the next lifting day rather than vanishing. On a position that
+  // still exists the key comes out the same, so this changes nothing.
+  let draft = raw.draft ?? null
+  const wasLabel = lifting ? from[was.dayIx] : undefined
+  if (draft && wasLabel && draft.dayKey === draftKey(was, wasLabel)) {
+    draft = { ...draft, dayKey: draftKey(here, DAY_SEQUENCE[here.dayIx]) }
+  }
   return {
     ...raw,
     ...here,
@@ -156,7 +175,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
     fpp: { ...base.fpp, ...(raw.fpp ?? {}) },
     fppLog: raw.fppLog ?? [],
     fppLadderLog: raw.fppLadderLog ?? [],
-    draft: raw.draft ?? null,
+    draft,
     // A queued change names the position it comes due at, so it moves with
     // everything else. Its dueSeq is a count of completed sessions rather than
     // a position, so it is left as it was.
@@ -166,6 +185,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
     seq: raw.seq ?? raw.history?.length ?? 0,
     accent: raw.accent ?? 'signal',
     plain: raw.plain ?? false,
+    mainPaused: raw.mainPaused ?? false,
     history: raw.history ?? [],
   }
 }
@@ -451,13 +471,14 @@ export function getPrescription(state: ProgramState): DayPrescription {
     const aDef = accessoryDef(id)
     if (aDef) {
       const st = state.accessories[id]
-      const isPush = aDef.pushDay === label
+      // Paused, every day is a repeat day: the push is the progression.
+      const isPush = aDef.pushDay === label && !state.mainPaused
       const targetTop = st.topReps + (isPush ? 1 : 0)
       const reps = accessorySetReps(targetTop, aDef.sets, aDef.scheme)
       const flags: string[] = []
       if (isPush) flags.push('Push reps today')
       else flags.push(`Repeat this week's reps`)
-      if (targetTop >= aDef.threshold) {
+      if (targetTop >= aDef.threshold && !state.mainPaused) {
         flags.push(`Threshold: ${aDef.threshold} clean top-set reps → +${st.increment} lbs, reset to ${aDef.resetTopReps}`)
       }
       let weight: number | null = st.weight > 0 ? st.weight : null
@@ -485,7 +506,10 @@ export function getPrescription(state: ProgramState): DayPrescription {
       const st = state.holds[id]
       const secs = holdSetSeconds(st.topSeconds, hDef.sets)
       const flags: string[] = [
-        `Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`,
+        // Paused, the streak is frozen, so promising +5s would be a lie.
+        ...(state.mainPaused
+          ? []
+          : [`Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`]),
         'Eyes off the timer',
       ]
       exercises.push({
@@ -559,6 +583,44 @@ export function advancePosition(p: Position): Position & { monthRolled: boolean;
     }
   }
   return { block, month, week, dayIx, monthRolled, blockSwitched }
+}
+
+/**
+ * Where finishing today's session takes the program. With the main program
+ * paused the day still moves on, but the week does not: the last day of the
+ * cycle wraps back to the first day of the same week, so the S1 wave and
+ * everything keyed to the week stays where it is for as long as the pause does.
+ */
+export function stepPosition(state: ProgramState): Position & { monthRolled: boolean; blockSwitched: boolean } {
+  if (!state.mainPaused) return advancePosition(state)
+  return {
+    block: state.block,
+    month: state.month,
+    week: state.week,
+    dayIx: (state.dayIx + 1) % DAY_SEQUENCE.length,
+    monthRolled: false,
+    blockSwitched: false,
+  }
+}
+
+/** Progression the main program does on its own — what pausing it stops. */
+const MAIN_PROGRESSION: ReadonlySet<ProposalKind> = new Set([
+  'accessory-push',
+  'accessory-threshold',
+  'hold-progress',
+  's1-monthly-bump',
+])
+
+/** Whether a pause holds this proposal back. */
+function heldByPause(state: ProgramState, p: Proposal): boolean {
+  if (state.mainPaused && MAIN_PROGRESSION.has(p.kind)) return true
+  if (state.fpp.paused) {
+    if (p.kind === 'fpp-backoff') return true
+    // A rest day on the ladder still passes, or a ladder paused on one would
+    // never prescribe a pull-up again. Working days are what the pause holds.
+    if (p.kind === 'fpp-advance' && todaysLadder(state.fpp) !== 'off') return true
+  }
+  return false
 }
 
 // ---------- scheduled changes ----------
@@ -884,7 +946,7 @@ export function applyPendingNow(state: ProgramState, id: string): ProgramState {
 
 // What completing today would do — shown to the user before anything is applied.
 export function peekNext(state: ProgramState) {
-  const next = advancePosition(state)
+  const next = stepPosition(state)
   const dayLabel = DAY_SEQUENCE[next.dayIx]
   return { ...next, dayLabel, title: dayTitle(next.block, dayLabel) }
 }
@@ -1024,32 +1086,9 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
     }
   }
 
-  // The pull-up ladder rides along with the session rather than advancing on a
-  // button of its own — finishing the day's rungs moves it on, and coming up
-  // short is the document's "snag", which backs off a week (§ Fighter Pullup).
-  for (const entry of logged) {
-    if (entry.kind !== 'fpp') continue
-    if (state.fpp.mode !== 'ladder' || !state.fpp.table) continue
-    const everyRung = entry.sets.every((s) => s.done)
-    if (everyRung) {
-      proposals.push({
-        id: 'fpp:advance',
-        kind: 'fpp-advance',
-        label: entry.sets.length
-          ? `Pull-ups: ladder Day ${state.fpp.day} done → Day ${state.fpp.day + 1}`
-          : `Pull-ups: rest day → Day ${state.fpp.day + 1}`,
-      })
-    } else {
-      const target = Math.max(1, state.fpp.day - FPP_CYCLE_DAYS)
-      proposals.push({
-        id: 'fpp:backoff',
-        kind: 'fpp-backoff',
-        label: `Pull-ups: Day ${state.fpp.day} unfinished → back off a week to Day ${target}`,
-      })
-    }
-  }
+  proposals.push(...ladderProposals(state, logged))
 
-  const next = advancePosition(state)
+  const next = stepPosition(state)
   if (next.monthRolled) {
     for (const lift of s1LiftsOf(state.block)) {
       const base = state.barbell[lift]?.s1Base
@@ -1070,10 +1109,74 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
   const queued = new Set((state.pending ?? []).map((c) => `${c.id}\u0000${c.label}`))
   const seen = new Set<string>()
   return proposals.filter((p) => {
+    if (heldByPause(state, p)) return false
     if (seen.has(p.id) || queued.has(`${p.id}\u0000${p.label}`)) return false
     seen.add(p.id)
     return true
   })
+}
+
+/**
+ * The pull-up ladder rides along with the session rather than advancing on a
+ * button of its own — finishing the day's rungs moves it on, and coming up
+ * short is the document's "snag", which backs off a week (§ Fighter Pullup).
+ * Shared by an ordinary finish and a pull-ups-only one, so a part-done ladder
+ * is judged the same way whichever it is.
+ */
+function ladderProposals(state: ProgramState, logged: LoggedExercise[]): Proposal[] {
+  const out: Proposal[] = []
+  for (const entry of logged) {
+    if (entry.kind !== 'fpp') continue
+    if (state.fpp.mode !== 'ladder' || !state.fpp.table) continue
+    const everyRung = entry.sets.every((s) => s.done)
+    if (everyRung) {
+      out.push({
+        id: 'fpp:advance',
+        kind: 'fpp-advance',
+        label: entry.sets.length
+          ? `Pull-ups: ladder Day ${state.fpp.day} done → Day ${state.fpp.day + 1}`
+          : `Pull-ups: rest day → Day ${state.fpp.day + 1}`,
+      })
+    } else {
+      const target = Math.max(1, state.fpp.day - FPP_CYCLE_DAYS)
+      out.push({
+        id: 'fpp:backoff',
+        kind: 'fpp-backoff',
+        label: `Pull-ups: Day ${state.fpp.day} unfinished → back off a week to Day ${target}`,
+      })
+    }
+  }
+  return out
+}
+
+/** Moves the ladder as accepted, writing into `next`. */
+function applyLadder(next: ProgramState, logged: LoggedExercise[], accepted: Set<string>, ts: number): void {
+  for (const entry of logged) {
+    if (entry.kind !== 'fpp') continue
+    if (next.fpp.mode !== 'ladder' || !next.fpp.table) continue
+    if (accepted.has('fpp:advance')) {
+      const reps = entry.sets.filter((s) => s.done).map((s) => s.reps ?? 0)
+      const advanced = completeFppDay(next, reps, ts)
+      next.fpp = advanced.fpp
+      next.fppLadderLog = advanced.fppLadderLog
+    } else if (accepted.has('fpp:backoff')) {
+      next.fpp = backOffWeek(next).fpp
+    }
+  }
+}
+
+/**
+ * Greased singles are counted per session like everything else, so they are
+ * written to the permanent log when the session is, rather than accumulating
+ * against the wall-clock date — which is why finishing a day used to leave the
+ * next one already counted if both happened the same evening. Stamped with the
+ * session's own time, which is how History finds them again.
+ */
+function logSingles(next: ProgramState, state: ProgramState, ts: number): void {
+  const singles = state.draft?.singles ?? 0
+  if (state.fpp.mode === 'singles') {
+    for (let i = 0; i < singles; i++) next.fppLog.push({ ts })
+  }
 }
 
 /**
@@ -1105,9 +1208,13 @@ export function completeDay(
   const schedules: Record<string, ChangeSchedule> = Array.isArray(acceptedIds)
     ? Object.fromEntries(acceptedIds.map((id) => [id, 'now' as const]))
     : (acceptedIds ?? Object.fromEntries(proposals.map((p) => [p.id, 'now' as const])))
-  const accepted = new Set(Object.keys(schedules))
   const labels = new Map(proposals.map((p) => [p.id, p.label]))
   const kinds = new Map(proposals.map((p) => [p.id, p.kind]))
+  // Only what was offered can be accepted. Without this an id passed in for a
+  // change that was never proposed — one a pause is holding back, say — would
+  // still be applied, because the routing below works the change out afresh.
+  for (const id of Object.keys(schedules)) if (!kinds.has(id)) delete schedules[id]
+  const accepted = new Set(Object.keys(schedules))
   const next: ProgramState = structuredClone(state)
 
   /**
@@ -1136,14 +1243,7 @@ export function completeDay(
     })
   }
 
-  // Greased singles are counted per session like everything else, so they are
-  // written to the permanent log here rather than accumulating against the
-  // wall-clock date — which is why finishing a day used to leave the next one
-  // already counted if both happened the same evening.
-  const singles = state.draft?.singles ?? 0
-  if (state.fpp.mode === 'singles') {
-    for (let i = 0; i < singles; i++) next.fppLog.push({ ts })
-  }
+  logSingles(next, state, ts)
 
   // The session is logged, so the in-progress draft has served its purpose.
   next.draft = null
@@ -1217,6 +1317,8 @@ export function completeDay(
       const def = holdDef(entry.id)
       const st = next.holds[entry.id]
       if (!def || !st) continue
+      // Paused, a streak neither builds nor breaks; it is waiting for you.
+      if (state.mainPaused) continue
       // Targets read from the pre-session state, which is what was on the card.
       const targets = holdSetSeconds(state.holds[entry.id].topSeconds, def.sets)
       if (isCleanHoldSession(entry, targets)) {
@@ -1241,21 +1343,10 @@ export function completeDay(
   }
 
   // The pull-up ladder moves with the session, if its proposal was accepted.
-  for (const entry of logged) {
-    if (entry.kind !== 'fpp') continue
-    if (next.fpp.mode !== 'ladder' || !next.fpp.table) continue
-    if (accepted.has('fpp:advance')) {
-      const reps = entry.sets.filter((s) => s.done).map((s) => s.reps ?? 0)
-      const advanced = completeFppDay(next, reps, ts)
-      next.fpp = advanced.fpp
-      next.fppLadderLog = advanced.fppLadderLog
-    } else if (accepted.has('fpp:backoff')) {
-      next.fpp = backOffWeek(next).fpp
-    }
-  }
+  applyLadder(next, logged, accepted, ts)
 
   // Advance the sequence pointer. Nothing here reads the calendar.
-  const pos = advancePosition(state)
+  const pos = stepPosition(state)
   next.block = pos.block
   next.month = pos.month
   next.week = pos.week
@@ -1276,6 +1367,81 @@ export function completeDay(
   // Anything scheduled for the day just reached lands before its prescription
   // is read, so the new numbers are what you see when you open the session.
   next.pending = releaseDue(next)
+  return next
+}
+
+// ---------- pull-ups-only days ----------
+
+/**
+ * Whether finishing should offer a pull-ups-only day: some pull-ups done, and
+ * not one set of anything else. Any other set ticked — a single warm-up deadlift,
+ * one plank — means you trained, and the ordinary finish is the right one.
+ * Part of a ladder counts: whatever was done is what gets logged.
+ */
+export function offersPullUpsOnly(lifting: LoggedExercise[], pullUpsDone: number): boolean {
+  return pullUpsDone > 0 && lifting.every((ex) => ex.kind === 'fpp' || ex.sets.every((s) => !s.done))
+}
+
+/**
+ * What a pull-ups-only day can change: the ladder, and nothing else. The ladder
+ * is judged exactly as an ordinary finish judges it — every rung done moves it
+ * on, a rung left undone proposes backing off a week — and a paused ladder
+ * offers neither.
+ */
+export function proposePullUpsOnly(state: ProgramState, logged: LoggedExercise[]): Proposal[] {
+  return ladderProposals(state, logged.filter((e) => e.kind === 'fpp')).filter((p) => !heldByPause(state, p))
+}
+
+/**
+ * Logs a day that was only pull-ups and leaves everything else where it was.
+ *
+ * The pull-ups are logged as they would be on any finish: singles to the log,
+ * the ladder moved as accepted, part-done or not. Nothing else moves. The
+ * position stays put, so the lifting session it stood in for is still next.
+ * The session count stays put too, so nothing scheduled for "next week" lands a
+ * session early, and no scheduled change is released. Hold streaks, rep
+ * targets and weights are untouched, because no lifting is read: only pull-up
+ * entries are accepted here, whatever is passed in.
+ *
+ * The lifting part of the session in progress is left as it was, so numbers
+ * typed into it without being ticked are still there next time. Only the
+ * pull-ups, now logged, are cleared from it.
+ */
+export function completePullUpsOnly(
+  state: ProgramState,
+  logged: LoggedExercise[],
+  acceptedIds?: Acceptance,
+  ts = Date.now(),
+): ProgramState {
+  const pulls = logged.filter((e) => e.kind === 'fpp')
+  const proposals = proposePullUpsOnly(state, pulls)
+  const offered = new Set(proposals.map((p) => p.id))
+  const ids =
+    acceptedIds === undefined
+      ? [...offered]
+      : Array.isArray(acceptedIds)
+        ? acceptedIds
+        : Object.keys(acceptedIds)
+  // Only what was offered can be accepted, as on an ordinary finish.
+  const accepted = new Set(ids.filter((id) => offered.has(id)))
+  const next: ProgramState = structuredClone(state)
+
+  logSingles(next, state, ts)
+  applyLadder(next, pulls, accepted, ts)
+
+  const label = currentDayLabel(state)
+  next.history.push({
+    ts,
+    block: state.block,
+    month: state.month,
+    week: state.week,
+    dayLabel: label,
+    title: PULL_UPS_ONLY,
+    pullUpsOnly: true,
+    exercises: pulls,
+  })
+
+  next.draft = state.draft ? { ...state.draft, rungs: {}, singles: 0 } : null
   return next
 }
 

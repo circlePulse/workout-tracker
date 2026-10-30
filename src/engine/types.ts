@@ -98,6 +98,13 @@ export type FppTable = '3RM' | '5RM'
 
 export interface FppState {
   mode: 'singles' | 'ladder' // greased singles (§3.4) or the Fighter Pull-up ladder
+  /**
+   * Holds the ladder on the day it is on: finishing a session neither moves it
+   * on nor backs it off. A ladder rest day still passes, or a paused ladder
+   * that stopped on one would never prescribe a pull-up again. Greased singles
+   * have no progression of their own, so this changes nothing for them.
+   */
+  paused?: boolean
   goal: number // singles/day target, used in 'singles' mode
   max?: number // tested max reps in a row, used to program the ladder
   table?: FppTable
@@ -203,9 +210,19 @@ export interface ProgramState {
   /**
    * Which shape of DAY_SEQUENCE this program's positions were written against:
    * absent means the original five training days, 2 the seven-position cycle
-   * with rest days in it, 3 back to five. See SEQUENCE_BY_VERSION.
+   * with rest days in it, 3 five again with Friday as pull-ups, 4 the four
+   * lifting days. See SEQUENCE_BY_VERSION.
    */
   scheduleVersion?: number
+  /**
+   * Holds the main program where it is. Days still cycle — finish one and the
+   * next comes up — but the week never turns over, so the S1 wave stays on the
+   * same week and nothing the progression scheme does is offered: no rep
+   * pushes, threshold bumps, hold increases or monthly S1 bumps, and hold
+   * streaks neither build nor break. Offers to save a weight you actually
+   * lifted still come, because that number is yours, not the scheme's.
+   */
+  mainPaused?: boolean
   /** Chosen accent. Cosmetic — no program rule reads it. */
   accent?: AccentId
   /** Styling off entirely. Cosmetic — no program rule reads it. */
@@ -287,5 +304,11 @@ export interface SessionLog {
    * Absent on sessions logged before this was recorded; see sessionTitle.
    */
   title?: string
+  /**
+   * A day that was only pull-ups. It holds nothing but the pull-up entry, and
+   * the lifting session it was logged against was left exactly where it was —
+   * see completePullUpsOnly. dayLabel is that untouched session's position.
+   */
+  pullUpsOnly?: boolean
   exercises: LoggedExercise[]
 }

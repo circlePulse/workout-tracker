@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { completeDay } from './engine/engine'
+import { completeDay, completePullUpsOnly } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
@@ -72,6 +72,12 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
+  const handlePullUpsOnly = (logged: LoggedExercise[], accepted: Acceptance) => {
+    // Lifting stays where it is, so the same session is still on screen after.
+    setState(completePullUpsOnly(state, logged, accepted))
+    window.scrollTo(0, 0)
+  }
+
   return (
     <>
       {testing && <TestDataBanner onRevert={revertTestData} />}
@@ -108,6 +114,7 @@ export default function App() {
         <TodayView
           state={state}
           onComplete={handleComplete}
+          onPullUpsOnly={handlePullUpsOnly}
           onDraftChange={(draft) => setState({ ...state, draft })}
           onStateChange={setState}
           fpp={{

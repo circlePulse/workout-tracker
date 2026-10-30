@@ -2,15 +2,20 @@ import { describe, expect, it } from 'vitest'
 import {
   accessorySetReps,
   completeDay,
+  completePullUpsOnly,
   currentDayLabel,
   defaultState,
+  draftKey,
   earnedTopReps,
   getPrescription,
   holdSetSeconds,
   normalizeState,
+  offersPullUpsOnly,
   turnFor,
   peekNext,
   proposeChanges,
+  proposePullUpsOnly,
+  scheduleChange,
   hasMultipleSchemes,
   readWeight,
   sessionTitle,
@@ -19,7 +24,7 @@ import {
   s1TargetRpe,
   s1Weight,
 } from './engine'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, ISOLATION_SCHEDULE, accessoryDef, dayTitle } from './program'
+import { ACCESSORIES, DAY_SEQUENCE, HOLDS, ISOLATION_SCHEDULE, PULL_UPS_ONLY, accessoryDef, dayTitle } from './program'
 import { startLadder } from './fpp'
 import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
@@ -112,15 +117,16 @@ describe('S1 wave (§3.1)', () => {
 })
 
 describe('sequence pointer', () => {
-  it('runs the five training days in order, then wraps', () => {
+  it('runs the four lifting days in order, then wraps', () => {
     let s = defaultState('A')
     const walked: string[] = [currentDayLabel(s)]
     for (let i = 1; i < DAY_SEQUENCE.length; i++) {
       s = completeDay(s, asPrescribed(s))
       walked.push(currentDayLabel(s))
     }
-    // No rest positions: rest is Tuesday and Thursday on the calendar.
-    expect(walked).toEqual(['TUE', 'THU', 'FRI', 'SAT', 'SUN'])
+    // No rest positions and no pull-ups slot: rest is on the calendar, and a
+    // pull-ups-only day is taken whenever it happens.
+    expect(walked).toEqual(['TUE', 'THU', 'SAT', 'SUN'])
     expect(s.week).toBe(1)
     s = completeDay(s, asPrescribed(s))
     expect(currentDayLabel(s)).toBe('TUE')
@@ -131,7 +137,7 @@ describe('sequence pointer', () => {
     const rx = getPrescription(defaultState('A'))
     expect(rx.title).toBe('OHP Focus')
     expect(rx.dayNumber).toBe(1)
-    expect(rx.cycleLength).toBe(5)
+    expect(rx.cycleLength).toBe(4)
   })
 
   it('keeps every day name short enough for one line on a phone', () => {
@@ -367,14 +373,20 @@ describe('which way round a carry is walked', () => {
   })
 })
 
-describe('four lifting days and a pull-ups day', () => {
+describe('four lifting days', () => {
   const at = (label: DayLabel) => getPrescription({ ...defaultState('A'), dayIx: dayIxOf(label) })
 
-  it('prescribes nothing on Friday but the pull-ups that ride with every session', () => {
+  it('has no pull-ups slot in the cycle', () => {
+    // Pull-ups-only days are taken whenever they happen; see completePullUpsOnly.
+    expect(DAY_SEQUENCE).not.toContain('FRI')
+  })
+
+  it('has barbell work on every day of the cycle', () => {
     for (const block of ['A', 'B'] as const) {
-      const rx = getPrescription({ ...defaultState(block), dayIx: dayIxOf('FRI') })
-      expect(rx.exercises).toEqual([])
-      expect(rx.title).toBe('Pull-ups')
+      for (const label of DAY_SEQUENCE) {
+        const rx = getPrescription({ ...defaultState(block), dayIx: dayIxOf(label) })
+        expect(rx.exercises.some((e) => e.kind === 'barbell'), `${block} ${label}`).toBe(true)
+      }
     }
   })
 
@@ -421,9 +433,10 @@ describe('four lifting days and a pull-ups day', () => {
   })
 
   it('names a session by what it was when it was logged', () => {
-    let s = { ...defaultState('A'), dayIx: dayIxOf('FRI') }
+    let s = { ...defaultState('A'), dayIx: dayIxOf('THU') }
     s = completeDay(s, [], [])
-    expect(sessionTitle(s.history[s.history.length - 1])).toBe('Pull-ups')
+    expect(s.history[s.history.length - 1].title).toBe('Deadlift Focus')
+    expect(sessionTitle(s.history[s.history.length - 1])).toBe('Deadlift Focus')
   })
 
   it('still calls an Arms day an Arms day in the history', () => {
@@ -444,6 +457,137 @@ describe('four lifting days and a pull-ups day', () => {
   })
 })
 
+describe('pausing the main program', () => {
+  const paused = (extra: Partial<ProgramState> = {}) => ({ ...defaultState('A'), mainPaused: true, ...extra }) as ProgramState
+  const cycle = (state: ProgramState) => {
+    let s = state
+    for (let i = 0; i < DAY_SEQUENCE.length; i++) s = completeDay(s, asPrescribed(s))
+    return s
+  }
+
+  it('cycles the days but never turns the week over', () => {
+    let s = paused({ month: 2, week: 3 })
+    s = cycle(s)
+    expect(currentDayLabel(s)).toBe('TUE')
+    expect(s).toMatchObject({ month: 2, week: 3 })
+    for (let i = 0; i < 5; i++) s = cycle(s)
+    expect(s).toMatchObject({ block: 'A', month: 2, week: 3 })
+  })
+
+  it('keeps the S1 weight where the week puts it', () => {
+    let s = paused({ week: 2 })
+    s.barbell['OHP'].s1Base = 140
+    const ohpS1 = (st: ProgramState) => getPrescription(st).exercises.find((e) => e.id === 'OHP' && e.type === 'S1')!
+    expect(ohpS1(s).sets[0].weight).toBe(145)
+    s = cycle(cycle(s))
+    expect(ohpS1(s).sets[0].weight).toBe(145)
+  })
+
+  it('never rolls the month, so never offers the monthly bump', () => {
+    const s = paused({ week: 4, dayIx: dayIxOf('SUN') })
+    s.barbell['OHP'].s1Base = 140
+    expect(peekNext(s)).toMatchObject({ week: 4, monthRolled: false })
+    expect(proposeChanges(s, asPrescribed(s)).some((p) => p.kind === 's1-monthly-bump')).toBe(false)
+    expect(completeDay(s, asPrescribed(s))).toMatchObject({ month: 1, week: 4 })
+  })
+
+  it('prescribes no rep push, and offers none', () => {
+    const s = paused()
+    s.accessories['lateral-raises'].weight = 15
+    const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
+    expect(lat.flags).not.toContain('Push reps today')
+    expect(lat.sets.map((x) => x.reps)).toEqual([12, 12, 12, 12])
+    // Even beating the old push target earns nothing while paused.
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'lateral-raises' ? { ...e, sets: e.sets.map((set) => ({ ...set, reps: 14 })) } : e,
+    )
+    expect(proposeChanges(s, logged).some((p) => p.kind === 'accessory-push')).toBe(false)
+    expect(completeDay(s, logged).accessories['lateral-raises'].topReps).toBe(12)
+  })
+
+  it('does not apply a held change even if it is passed in as accepted', () => {
+    const s = paused()
+    s.accessories['lateral-raises'].weight = 15
+    const next = completeDay(s, asPrescribed(s), ['push:lateral-raises'])
+    expect(next.accessories['lateral-raises'].topReps).toBe(12)
+  })
+
+  it('freezes hold streaks — a clean session does not build one, a short one does not break it', () => {
+    let s = paused()
+    s.holds['plank'].cleanStreak = 1
+    s = advanceTo(s, 'THU')
+    s = completeDay(s, asPrescribed(s))
+    expect(s.holds['plank'].cleanStreak).toBe(1)
+    const short = (st: ProgramState) =>
+      asPrescribed(st).map((e) => (e.id === 'plank' ? { ...e, sets: e.sets.map((set) => ({ ...set, seconds: 3 })) } : e))
+    s = advanceTo(s, 'SUN')
+    s = completeDay(s, short(s))
+    expect(s.holds['plank'].cleanStreak).toBe(1)
+    expect(getPrescription(advanceTo(s, 'THU')).exercises.find((e) => e.id === 'plank')!.flags.join()).not.toContain('streak')
+  })
+
+  it('still offers to save a weight you actually lifted', () => {
+    const s = paused()
+    const logged = asPrescribed(s).map((e) =>
+      e.id === 'OHP' && e.type === 'S2' ? { ...e, sets: e.sets.map((set) => ({ ...set, weight: 115 })) } : e,
+    )
+    const p = proposeChanges(s, logged).find((x) => x.id === 'w:S2:OHP')
+    expect(p?.kind).toBe('weight-update')
+    expect(completeDay(s, logged, ['w:S2:OHP']).barbell['OHP'].s2).toBe(115)
+  })
+
+  it('picks up exactly where it stopped when resumed', () => {
+    let s = paused({ week: 2 })
+    s = cycle(cycle(s))
+    expect(s.week).toBe(2)
+    s = { ...s, mainPaused: false }
+    s = cycle(s)
+    expect(s.week).toBe(3)
+  })
+
+  it('leaves the pull-up ladder running', () => {
+    const s = paused({ fpp: { mode: 'ladder', goal: 5, table: '3RM', day: 1, startDay: 1 } })
+    const rungs = { kind: 'fpp' as const, id: 'pull-ups', sets: [3, 2, 1, 1].map((reps) => ({ reps, done: true })) }
+    expect(proposeChanges(s, [rungs]).some((p) => p.id === 'fpp:advance')).toBe(true)
+    expect(completeDay(s, [rungs]).fpp.day).toBe(2)
+  })
+})
+
+describe('pausing the pull-up ladder', () => {
+  const ladder = (day: number) =>
+    ({ ...defaultState('A'), fpp: { mode: 'ladder', goal: 5, table: '3RM', day, startDay: 1, paused: true } }) as ProgramState
+  const rungs = (reps: number[], done = true) => ({
+    kind: 'fpp' as const,
+    id: 'pull-ups',
+    sets: reps.map((r) => ({ reps: r, done })),
+  })
+
+  it('holds the day when every rung is done', () => {
+    const s = ladder(1)
+    expect(proposeChanges(s, [rungs([3, 2, 1, 1])]).some((p) => p.id.startsWith('fpp:'))).toBe(false)
+    expect(completeDay(s, [rungs([3, 2, 1, 1])]).fpp.day).toBe(1)
+  })
+
+  it('does not back off when rungs are left undone', () => {
+    const s = ladder(9)
+    expect(completeDay(s, [rungs([4, 3, 3, 2, 1], false)]).fpp.day).toBe(9)
+  })
+
+  it('still lets a ladder rest day pass, so a pause never leaves you with no pull-ups', () => {
+    const s = ladder(6) // 3RM Day 6 is off
+    expect(proposeChanges(s, [rungs([])]).some((p) => p.id === 'fpp:advance')).toBe(true)
+    expect(completeDay(s, [rungs([])]).fpp.day).toBe(7)
+  })
+
+  it('leaves the main program progressing', () => {
+    let s = ladder(1)
+    s.accessories['lateral-raises'].weight = 15
+    expect(proposeChanges(s, asPrescribed(s)).some((p) => p.id === 'push:lateral-raises')).toBe(true)
+    s = { ...s, dayIx: dayIxOf('SUN') }
+    expect(completeDay(s, asPrescribed(s)).week).toBe(2)
+  })
+})
+
 describe('moving a program between shapes of the cycle', () => {
   // Version 1: the original five days, no marker.
   const v1 = (dayIx: number, extra: Partial<ProgramState> = {}) =>
@@ -452,20 +596,29 @@ describe('moving a program between shapes of the cycle', () => {
   const V2: DayLabel[] = ['TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN', 'MON']
   const v2 = (label: DayLabel, extra: Partial<ProgramState> = {}) =>
     ({ ...defaultState('A'), dayIx: V2.indexOf(label), scheduleVersion: 2, ...extra }) as ProgramState
+  // Version 3: five again, Friday the pull-ups-only slot.
+  const V3: DayLabel[] = ['TUE', 'THU', 'FRI', 'SAT', 'SUN']
+  const v3 = (label: DayLabel, extra: Partial<ProgramState> = {}) =>
+    ({ ...defaultState('A'), dayIx: V3.indexOf(label), scheduleVersion: 3, ...extra }) as ProgramState
 
   it('leaves a program from before rest days pointing at the same session', () => {
-    // Version 1 and the current sequence are the same five days.
-    for (const [oldIx, label] of [[0, 'TUE'], [1, 'THU'], [2, 'FRI'], [3, 'SAT'], [4, 'SUN']] as const) {
-      expect(currentDayLabel(normalizeState(v1(oldIx))), `v1 ${oldIx}`).toBe(label)
+    // Version 1's Friday was the Arms day, which no longer has a slot; it moves
+    // on to the next session in the same week. Every other day stays put.
+    for (const [oldIx, label] of [[0, 'TUE'], [1, 'THU'], [2, 'SAT'], [3, 'SAT'], [4, 'SUN']] as const) {
+      const s = normalizeState(v1(oldIx, { week: 2 }))
+      expect(currentDayLabel(s), `v1 ${oldIx}`).toBe(label)
+      expect(s.week).toBe(2)
     }
   })
 
-  it('keeps every training day from the seven-position cycle on the same session', () => {
-    for (const label of ['TUE', 'THU', 'FRI', 'SAT', 'SUN'] as const) {
+  it('keeps every lifting day from the seven-position cycle on the same session', () => {
+    for (const label of ['TUE', 'THU', 'SAT', 'SUN'] as const) {
       const s = normalizeState(v2(label, { week: 2 }))
       expect(currentDayLabel(s), label).toBe(label)
       expect(s.week).toBe(2)
     }
+    // Its Friday moves on to Saturday's session, in the same week.
+    expect(normalizeState(v2('FRI', { week: 2 }))).toMatchObject({ week: 2, dayIx: dayIxOf('SAT') })
   })
 
   it('moves a program sitting on the mid-week rest day on to the next session', () => {
@@ -495,7 +648,7 @@ describe('moving a program between shapes of the cycle', () => {
     // pass must not shunt Thursday along to Friday.
     expect(currentDayLabel(normalizeState(once))).toBe('THU')
     expect(currentDayLabel(normalizeState(normalizeState(once)))).toBe('THU')
-    expect(once.scheduleVersion).toBe(3)
+    expect(once.scheduleVersion).toBe(4)
   })
 
   it('moves the position a queued change is waiting for', () => {
@@ -531,12 +684,35 @@ describe('moving a program between shapes of the cycle', () => {
     expect(s.draft).toEqual(draft)
   })
 
+  it('moves a program off the old pull-ups slot on to the next lifting session', () => {
+    for (const label of ['TUE', 'THU', 'SAT', 'SUN'] as const) {
+      expect(currentDayLabel(normalizeState(v3(label, { week: 3 }))), label).toBe(label)
+    }
+    const moved = normalizeState(v3('FRI', { month: 2, week: 3 }))
+    expect(moved).toMatchObject({ month: 2, week: 3, dayIx: dayIxOf('SAT'), scheduleVersion: 4 })
+    expect(normalizeState(moved)).toMatchObject({ month: 2, week: 3, dayIx: dayIxOf('SAT') })
+  })
+
+  it('takes pull-ups ticked on the old Friday slot along with it', () => {
+    const draft = { dayKey: 'A-1-3-FRI', exercises: [], rungs: { 0: true, 1: true }, singles: 0 }
+    const s = normalizeState(v3('FRI', { week: 3, draft }))
+    expect(s.draft).toEqual({ ...draft, dayKey: 'A-1-3-SAT' })
+    // Which is the key Today looks for, so the ticks are on screen.
+    const rx = getPrescription(s)
+    expect(s.draft?.dayKey).toBe(draftKey(rx, rx.dayLabel))
+  })
+
+  it('leaves a draft from some other day where it was', () => {
+    const draft = { dayKey: 'A-1-2-FRI', exercises: [], rungs: { 0: true }, singles: 0 }
+    expect(normalizeState(v3('FRI', { week: 3, draft })).draft).toEqual(draft)
+  })
+
   it('reads a position it cannot account for as the start of the cycle', () => {
     expect(currentDayLabel(normalizeState(v1(99)))).toBe('TUE')
   })
 
   it('stamps a new program with the current version', () => {
-    expect(defaultState('A').scheduleVersion).toBe(3)
+    expect(defaultState('A').scheduleVersion).toBe(4)
   })
 
   it('leaves alone a version it has never heard of', () => {
@@ -582,11 +758,10 @@ describe('timed holds (§4.3)', () => {
     s.holds['plank'].topSeconds = 30
     // Plank appears THU and SUN
     s = advanceTo(s, 'THU')
-    s = completeDay(s, asPrescribed(s)) // THU (clean 1)
+    s = completeDay(s, asPrescribed(s)) // clean 1
     expect(s.holds['plank'].cleanStreak).toBe(1)
-    s = completeDay(s, asPrescribed(s)) // FRI
-    s = completeDay(s, asPrescribed(s)) // SAT
-    s = completeDay(s, asPrescribed(s)) // SUN (clean 2 → +5s)
+    s = advanceTo(s, 'SUN')
+    s = completeDay(s, asPrescribed(s)) // clean 2 → +5s
     expect(s.holds['plank'].topSeconds).toBe(35)
     expect(s.holds['plank'].cleanStreak).toBe(0)
   })
@@ -1026,6 +1201,185 @@ describe('pull-up ladder rides with the session', () => {
   })
 })
 
+describe('pull-ups-only days', () => {
+  // 5RM Day 7 (6·5·4·3·2), sitting on a lifting day partway through the week.
+  const ladder = (extra: Partial<ProgramState> = {}) =>
+    ({ ...startLadder(defaultState('A'), 6), dayIx: dayIxOf('SAT'), ...extra }) as ProgramState
+  const pulls = (done: boolean[]) => ({
+    kind: 'fpp' as const,
+    id: 'pull-ups',
+    sets: done.map((d, i) => ({ reps: 6 - i, done: d })),
+  })
+  const every = pulls([true, true, true, true, true])
+  const some = pulls([true, true, false, false, false])
+  /** The day's lifting with nothing ticked, the way Today holds it before you start. */
+  const unticked = (s: ProgramState) =>
+    asPrescribed(s).map((ex) => ({ ...ex, sets: ex.sets.map((set) => ({ ...set, done: false })) }))
+  /** Everything a pull-ups-only day must leave exactly as it found it. */
+  const rest = (s: ProgramState) => {
+    const { block, month, week, dayIx, seq, barbell, accessories, holds, pending, mainPaused } = s
+    return { block, month, week, dayIx, seq, barbell, accessories, holds, pending, mainPaused }
+  }
+
+  describe('when it is offered', () => {
+    it('offers it when pull-ups are done and nothing else is ticked', () => {
+      const day = unticked(ladder())
+      expect(offersPullUpsOnly(day, 5)).toBe(true)
+      // Numbers typed into a set without ticking it are not a set done.
+      day[0].sets[0].weight = 225
+      expect(offersPullUpsOnly(day, 5)).toBe(true)
+    })
+
+    it('offers it for part of a ladder too', () => {
+      expect(offersPullUpsOnly(unticked(ladder()), 2)).toBe(true)
+    })
+
+    it('does not offer it with no pull-ups done', () => {
+      expect(offersPullUpsOnly(unticked(ladder()), 0)).toBe(false)
+    })
+
+    it('does not offer it once one set of anything else is ticked', () => {
+      const s = ladder()
+      const day = unticked(s)
+      expect(day.length).toBeGreaterThan(1)
+      for (let i = 0; i < day.length; i++) {
+        const one = unticked(s)
+        one[i].sets[0].done = true
+        expect(offersPullUpsOnly(one, 5), one[i].id).toBe(false)
+      }
+    })
+  })
+
+  describe('what it moves', () => {
+    it('moves nothing but the pull-ups', () => {
+      let s = ladder()
+      s.accessories['curls'].weight = 30
+      s = scheduleChange(s, {
+        id: 'push:curls',
+        label: 'Curls: top-set reps → 13',
+        effect: { target: 'accessory', id: 'curls', topReps: 13 },
+        schedule: 'next-week',
+      })
+      const next = completePullUpsOnly(s, [every])
+      expect(rest(next)).toEqual(rest(s))
+      expect(next.fpp.day).toBe(8)
+    })
+
+    it('reads no lifting, even when it is handed some', () => {
+      const s = ladder()
+      // A normal finish of this would bank a clean carry session, at least.
+      expect(rest(completeDay(s, asPrescribed(s)))).not.toEqual(rest(s))
+      const next = completePullUpsOnly(s, [...asPrescribed(s), every])
+      expect(rest(next)).toEqual(rest(s))
+      expect(next.history.at(-1)?.exercises).toEqual([every])
+    })
+
+    it('leaves the same lifting session next, for the next finish to move on as usual', () => {
+      const s = ladder()
+      const next = completePullUpsOnly(s, [every])
+      expect(currentDayLabel(next)).toBe('SAT')
+      expect(getPrescription(next).exercises).toEqual(getPrescription(s).exercises)
+      const after = completeDay(next, asPrescribed(next))
+      expect(currentDayLabel(after)).toBe('SUN')
+      expect(after.seq).toBe((s.seq ?? 0) + 1)
+    })
+
+    it('releases nothing scheduled, and the next finish releases it as usual', () => {
+      let s = ladder()
+      s = scheduleChange(s, {
+        id: 'push:lateral-raises',
+        label: 'Lateral Raises: top-set reps → 13',
+        effect: { target: 'accessory', id: 'lateral-raises', topReps: 13 },
+        schedule: 'next-session',
+      })
+      const before = s.accessories['lateral-raises'].topReps
+      const next = completePullUpsOnly(s, [every])
+      expect(next.pending).toHaveLength(1)
+      expect(next.accessories['lateral-raises'].topReps).toBe(before)
+      const after = completeDay(next, [], [])
+      expect(after.pending).toHaveLength(0)
+      expect(after.accessories['lateral-raises'].topReps).toBe(13)
+    })
+  })
+
+  describe('the ladder', () => {
+    it('moves on when every rung is done', () => {
+      const s = ladder()
+      expect(proposePullUpsOnly(s, [every]).map((p) => p.id)).toEqual(['fpp:advance'])
+      const next = completePullUpsOnly(s, [every], ['fpp:advance'])
+      expect(next.fpp.day).toBe(8)
+      expect(next.fppLadderLog.at(-1)).toMatchObject({ table: '5RM', day: 7, reps: [6, 5, 4, 3, 2] })
+    })
+
+    it('judges part of a ladder exactly as an ordinary finish does', () => {
+      const s = ladder()
+      const offered = proposePullUpsOnly(s, [some])
+      expect(offered.map((p) => p.id)).toEqual(['fpp:backoff'])
+      expect(offered).toEqual(proposeChanges(s, [some]).filter((p) => p.id.startsWith('fpp:')))
+      expect(completePullUpsOnly(s, [some], ['fpp:backoff']).fpp.day).toBe(1) // 7 - 6
+    })
+
+    it('stays put when backing off is declined, and keeps the rungs that were done', () => {
+      const next = completePullUpsOnly(ladder(), [some], [])
+      expect(next.fpp.day).toBe(7)
+      expect(next.history.at(-1)?.exercises[0].sets.map((set) => set.done)).toEqual([true, true, false, false, false])
+    })
+
+    it('takes only what it offered', () => {
+      const s = ladder()
+      expect(completePullUpsOnly(s, [some], ['fpp:advance']).fpp.day).toBe(7)
+      expect(completePullUpsOnly(s, [some], { 'fpp:advance': 'now' }).fpp.day).toBe(7)
+    })
+
+    it('holds while the ladder is paused', () => {
+      const s = ladder()
+      s.fpp.paused = true
+      expect(proposePullUpsOnly(s, [every])).toEqual([])
+      expect(proposePullUpsOnly(s, [some])).toEqual([])
+      expect(completePullUpsOnly(s, [every]).fpp.day).toBe(7)
+      expect(completePullUpsOnly(s, [every], ['fpp:advance']).fpp.day).toBe(7)
+    })
+
+    it('still moves while only the main program is paused', () => {
+      expect(completePullUpsOnly(ladder({ mainPaused: true }), [every]).fpp.day).toBe(8)
+    })
+  })
+
+  it('logs the singles done, short of the goal or not', () => {
+    const s = defaultState('A') // singles, goal 5
+    s.draft = { dayKey: draftKey(s, 'TUE'), exercises: unticked(s), rungs: {}, singles: 2 }
+    expect(proposePullUpsOnly(s, [])).toEqual([])
+    const next = completePullUpsOnly(s, [], undefined, 1234)
+    expect(next.fppLog).toEqual([{ ts: 1234 }, { ts: 1234 }])
+    expect(next.draft?.singles).toBe(0)
+  })
+
+  it('is logged as a pull-ups day, against the session it stood in for', () => {
+    const s = ladder({ month: 2, week: 3 })
+    const session = completePullUpsOnly(s, [every], undefined, 1234).history.at(-1)!
+    expect(session).toMatchObject({
+      ts: 1234,
+      block: 'A',
+      month: 2,
+      week: 3,
+      dayLabel: 'SAT',
+      title: PULL_UPS_ONLY,
+      pullUpsOnly: true,
+    })
+    expect(sessionTitle(session)).toBe('Pull-ups only')
+  })
+
+  it('keeps the lifting part of the session in progress and clears the pull-ups from it', () => {
+    const s = ladder()
+    const exercises = unticked(s)
+    exercises[0].sets[0].weight = 225
+    s.draft = { dayKey: draftKey(s, 'SAT'), exercises, rungs: { 0: true, 1: true }, singles: 0 }
+    const next = completePullUpsOnly(s, [some])
+    expect(next.draft).toEqual({ dayKey: draftKey(s, 'SAT'), exercises, rungs: {}, singles: 0 })
+    expect(completePullUpsOnly(ladder(), [some]).draft).toBeNull()
+  })
+})
+
 describe('prescription content (§6.1)', () => {
   it('Block A Tuesday matches the §2.1 table', () => {
     const s = defaultState('A')
@@ -1042,14 +1396,6 @@ describe('prescription content (§6.1)', () => {
     const s1 = barbell[0]
     expect(s1.sets[0].weight).toBe(100)
     expect(s1.flags[0]).toContain('Week 1 → RPE 6 @ 100')
-  })
-
-  it('FRI has no barbell work', () => {
-    let s = defaultState('A')
-    s = advanceTo(s, 'FRI')
-    const rx = getPrescription(s)
-    expect(rx.dayLabel).toBe('FRI')
-    expect(rx.exercises.every((e) => e.kind !== 'barbell')).toBe(true)
   })
 
   it('Row S1 is a triple', () => {
