@@ -9,10 +9,11 @@ import type { LoggedExercise, ProgramState } from './types'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-// Real gaps between sessions, so timestamps land on believable days. Tuesday and
-// Thursday are off, so the five sessions fall Wed, Fri, Sat, Sun, Mon: two days
-// to the second session, one to each of the next three, two back round to Wed.
-const DAYS_UNTIL_NEXT = [2, 1, 1, 1, 2]
+// Real gaps between sessions, so timestamps land on believable days. The four
+// lifting sessions fall Wed, Fri, Sun, Mon — Tuesday and Thursday are off, and so
+// is Saturday, where the pull-ups day used to sit: two days to each of the next
+// two, one to Monday, two back round to Wednesday.
+const DAYS_UNTIL_NEXT = [2, 2, 1, 2]
 
 function logAsPrescribed(state: ProgramState): LoggedExercise[] {
   return getPrescription(state).exercises.map((ex) => ({

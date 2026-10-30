@@ -210,7 +210,8 @@ export interface ProgramState {
   /**
    * Which shape of DAY_SEQUENCE this program's positions were written against:
    * absent means the original five training days, 2 the seven-position cycle
-   * with rest days in it, 3 back to five. See SEQUENCE_BY_VERSION.
+   * with rest days in it, 3 five again with Friday as pull-ups, 4 the four
+   * lifting days. See SEQUENCE_BY_VERSION.
    */
   scheduleVersion?: number
   /**
@@ -303,5 +304,11 @@ export interface SessionLog {
    * Absent on sessions logged before this was recorded; see sessionTitle.
    */
   title?: string
+  /**
+   * A day that was only pull-ups. It holds nothing but the pull-up entry, and
+   * the lifting session it was logged against was left exactly where it was —
+   * see completePullUpsOnly. dayLabel is that untouched session's position.
+   */
+  pullUpsOnly?: boolean
   exercises: LoggedExercise[]
 }

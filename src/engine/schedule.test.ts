@@ -73,9 +73,9 @@ describe('resolveSchedule (§ calendar-free)', () => {
   })
 
   it('lands the same position a week or a month on', () => {
-    expect(resolveSchedule(at(1, 'FRI'), 'same-day-next-week')).toMatchObject({
+    expect(resolveSchedule(at(1, 'THU'), 'same-day-next-week')).toMatchObject({
       steps: DAY_SEQUENCE.length,
-      due: { week: 2, dayIx: dayIxOf('FRI') },
+      due: { week: 2, dayIx: dayIxOf('THU') },
     })
     expect(resolveSchedule(at(2, 'SAT'), 'same-day-next-month')).toMatchObject({
       steps: DAY_SEQUENCE.length * 4,
@@ -84,7 +84,7 @@ describe('resolveSchedule (§ calendar-free)', () => {
   })
 
   it('finds the first day of the next month from anywhere in this one', () => {
-    expect(resolveSchedule(at(3, 'FRI'), 'next-month')).toMatchObject({
+    expect(resolveSchedule(at(3, 'THU'), 'next-month')).toMatchObject({
       due: { month: 2, week: 1, dayIx: 0 },
     })
   })

@@ -1,7 +1,7 @@
 import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef } from './types'
 
 /**
- * The cycle, in order: five training days. (Push-ups are deliberately out of
+ * The cycle, in order: the four lifting days. (Push-ups are deliberately out of
  * scope — tracked outside this app.)
  *
  * Rest is not in here. Tuesday and Thursday are days training cannot happen at
@@ -10,16 +10,25 @@ import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef } from './typ
  * a missed day slides the cycle against the week, the app puts a rest day on a
  * day you could train, you take it, and you take Tuesday and Thursday as well.
  *
+ * Nor are pull-ups-only days. They had a slot of their own (FRI) for a while,
+ * but the days that only have room for pull-ups don't arrive on a schedule, so
+ * a fixed slot was always in the wrong place. Instead, any session finished
+ * with pull-ups done and nothing else becomes a pull-ups day, and the lifting
+ * session it was standing in for stays next — see completePullUpsOnly.
+ *
  * The program still never reads the calendar. Nothing moves until a day is
  * finished, so a missed day is a pause, not a gap to make up.
  */
-export const DAY_SEQUENCE: DayLabel[] = ['TUE', 'THU', 'FRI', 'SAT', 'SUN']
+export const DAY_SEQUENCE: DayLabel[] = ['TUE', 'THU', 'SAT', 'SUN']
+
+/** What a pull-ups-only day is called, in History and at the finish. */
+export const PULL_UPS_ONLY = 'Pull-ups only'
 
 /**
  * What each day is called. Barbell days carry their own name in the block
- * table; this covers the day with no barbell work in it, plus the two retired
- * rest positions — no longer in the cycle, but sessions logged on them while
- * they were are still in the history and still need a name there.
+ * table. The rest are positions no longer in the cycle — the pull-ups slot and
+ * the two rest days — kept because sessions logged on them while they were are
+ * still in the history and still need a name there.
  *
  * Deliberately not weekday names. Labelling the second session "Thursday" meant
  * that opening the app on a Saturday read as being two days behind — which is
@@ -259,11 +268,11 @@ export const HOLDS: HoldDef[] = [
 
 // §4.1 Isolation/accessory schedule (ordered; order is meaningful)
 //
-// Friday was the Arms day — no barbell work, just these five accessories. It is
-// pull-ups only now, so lifting fits in four sessions while the pull-up ladder
-// keeps running five. Its accessories moved rather than went: every movement
-// still runs as often in a week as it did (lateral raises and tricep extensions
-// three times, the rest twice), and nothing lands twice in one session.
+// Friday was the Arms day — no barbell work, just these five accessories — so
+// it is the one that went when lifting moved to four sessions. Its accessories
+// moved rather than went: every movement still runs as often in a week as it
+// did (lateral raises and tricep extensions three times, the rest twice), and
+// nothing lands twice in one session.
 //
 // Where each went is about what the day already asks of you. Lateral raises and
 // tricep extensions joined the Thursday press work. Curls joined the rowing on
@@ -274,10 +283,10 @@ export const HOLDS: HoldDef[] = [
 export const ISOLATION_SCHEDULE: Record<DayLabel, string[]> = {
   TUE: ['lateral-raises', 'curls', 'flyes', 'calf-raises', 'wrist-ext', 'wrist-curls', 'tricep-ext'],
   THU: ['lateral-raises', 'tricep-ext', 'deadhangs', 'plank', 'carries'],
-  FRI: [],
   SAT: ['curls', 'flyes', 'calf-raises', 'carries'],
   SUN: ['lateral-raises', 'tricep-ext', 'plank', 'deadhangs', 'wrist-ext', 'wrist-curls'],
-  // Retired rest positions; kept only because the record is keyed by every label.
+  // Retired positions; kept only because the record is keyed by every label.
+  FRI: [],
   WED: [],
   MON: [],
 }

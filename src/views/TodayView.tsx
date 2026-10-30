@@ -2,9 +2,12 @@ import { useMemo, useState } from 'react'
 import {
   SCHEDULE_OPTIONS,
   describeDue,
+  draftKey,
   getPrescription,
+  offersPullUpsOnly,
   peekNext,
   proposeChanges,
+  proposePullUpsOnly,
   resolveSchedule,
 } from '../engine/engine'
 import { pullUpSets, todaysLadder } from '../engine/fpp'
@@ -116,12 +119,15 @@ export function mergeDraft(saved: LoggedExercise[], exercises: PrescribedExercis
 export default function TodayView({
   state,
   onComplete,
+  onPullUpsOnly,
   onDraftChange,
   onStateChange,
   fpp,
 }: {
   state: ProgramState
   onComplete: (logged: LoggedExercise[], accepted: Acceptance) => void
+  /** Logs the pull-ups alone and leaves the lifting session where it is. */
+  onPullUpsOnly: (logged: LoggedExercise[], accepted: Acceptance) => void
   onDraftChange: (draft: SessionDraft) => void
   onStateChange: (s: ProgramState) => void
   fpp: {
@@ -134,7 +140,7 @@ export default function TodayView({
   useWakeLock()
 
   const rx = useMemo(() => getPrescription(state), [state])
-  const dayKey = `${rx.block}-${rx.month}-${rx.week}-${rx.dayLabel}`
+  const dayKey = draftKey(rx, rx.dayLabel)
 
   // The in-progress session lives in the synced state, so a workout started on
   // one device shows up on another. A draft left over from a previous day is
@@ -222,36 +228,67 @@ export default function TodayView({
     })
   }
 
-  // Pull-ups count as sets alongside everything else — on the pull-ups-only day
-  // they are the whole session, and leaving them out read as 0/0.
+  // Pull-ups count as sets alongside everything else, so the total says what was
+  // done whether the day turns out to be lifting or pull-ups only.
   const pulls = pullUpSets(state.fpp, rungs, singles)
   const doneCount = draft.reduce((n, ex) => n + ex.sets.filter((s) => s.done).length, 0) + pulls.done
   const totalSets = draft.reduce((n, ex) => n + ex.sets.length, 0) + pulls.total
 
-  const [confirming, setConfirming] = useState(false)
+  // Which finish sheet is open, if any. Pull-ups done and not one other set
+  // ticked opens the pull-ups-only one first; anything else ticked, or nothing
+  // at all, opens the usual one, exactly as it always has.
+  const [sheet, setSheet] = useState<'pullups' | 'finish' | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const [accepted, setAccepted] = useState<Record<string, boolean>>({})
   const [when, setWhen] = useState<Record<string, ChangeSchedule>>({})
   const proposals = useMemo(() => proposeChanges(state, [...draft, ...fppEntry()]), [state, draft, rungs])
+  const pullProposals = useMemo(() => proposePullUpsOnly(state, fppEntry()), [state, rungs])
   const nxt = useMemo(() => peekNext(state), [state])
   const pending = state.pending ?? []
+  const pullUpsOnly = offersPullUpsOnly(draft, pulls.done)
 
   // Proposals default to accepted and to taking effect now; these records hold
   // only explicit choices, so neither can go stale against a recomputed list.
   const openConfirm = () => {
     setAccepted({})
     setWhen({})
-    setConfirming(true)
+    setSheet(pullUpsOnly ? 'pullups' : 'finish')
   }
 
   const confirm = () => {
-    setConfirming(false)
+    setSheet(null)
     const acceptance: Record<string, ChangeSchedule> = {}
     for (const p of proposals) {
       if (accepted[p.id] ?? true) acceptance[p.id] = when[p.id] ?? 'now'
     }
     onComplete([...draft, ...fppEntry()], acceptance)
   }
+
+  const confirmPullUpsOnly = () => {
+    setSheet(null)
+    const acceptance: Record<string, ChangeSchedule> = {}
+    for (const p of pullProposals) {
+      if (accepted[p.id] ?? true) acceptance[p.id] = 'now'
+    }
+    onPullUpsOnly(fppEntry(), acceptance)
+  }
+
+  // What was done, in the terms the card used: rungs on the ladder, singles
+  // otherwise. Part of a ladder is said as part of one.
+  const pullsDone =
+    state.fpp.mode === 'singles'
+      ? `${singles} single${singles === 1 ? '' : 's'}`
+      : pulls.done === pulls.total
+        ? `all ${pulls.total} rungs`
+        : `${pulls.done} of ${pulls.total} rungs`
+  const pullsShort =
+    state.fpp.mode === 'singles'
+      ? singles < state.fpp.goal
+        ? `${state.fpp.goal - singles} short of today's goal of ${state.fpp.goal}.`
+        : null
+      : pulls.done < pulls.total
+        ? `${pulls.total - pulls.done} rung${pulls.total - pulls.done === 1 ? '' : 's'} not ticked, so they're logged as not done.`
+        : null
 
   return (
     <>
@@ -407,8 +444,48 @@ export default function TodayView({
           )
         })()}
 
-      {confirming && (
-        <div className="overlay" onClick={() => setConfirming(false)}>
+      {sheet === 'pullups' && (
+        <div className="overlay" onClick={() => setSheet(null)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <h3>Only pull-ups today?</h3>
+            <div className="note">
+              You did {pullsDone} and nothing from {rx.title}.
+            </div>
+            {pullsShort && <div className="note">{pullsShort}</div>}
+            <div className="note">
+              Log it as a pull-ups day and nothing else moves — {rx.title} is still next. Finish
+              anyway for the usual finish, which moves lifting on to {nxt.title}.
+            </div>
+            <div className="sheetsection">Suggested changes</div>
+            {pullProposals.length === 0 && (
+              <div className="note">Nothing changes. The pull-ups are logged, and that's all.</div>
+            )}
+            {pullProposals.map((p) => (
+              <div className="proposalrow" key={p.id}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={accepted[p.id] ?? true}
+                    onChange={(e) => setAccepted((a) => ({ ...a, [p.id]: e.target.checked }))}
+                  />
+                  <span>{p.label}</span>
+                </label>
+              </div>
+            ))}
+            <div className="sheetnav">
+              <button className="subtle" onClick={() => setSheet('finish')}>
+                Finish anyway
+              </button>
+              <button className="primary" onClick={confirmPullUpsOnly}>
+                Pull-ups only
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {sheet === 'finish' && (
+        <div className="overlay" onClick={() => setSheet(null)}>
           <div className="sheet" onClick={(e) => e.stopPropagation()}>
             <h3>Finish {rx.title}?</h3>
             <div className="note">
@@ -484,7 +561,7 @@ export default function TodayView({
               </>
             )}
             <div className="sheetnav">
-              <button className="subtle" onClick={() => setConfirming(false)}>
+              <button className="subtle" onClick={() => setSheet(null)}>
                 Cancel
               </button>
               <button className="primary" onClick={confirm}>
