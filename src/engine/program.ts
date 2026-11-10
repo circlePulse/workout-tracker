@@ -239,8 +239,10 @@ export const ACCESSORIES: AccessoryDef[] = [
     resetTopReps: 8,
     threshold: 30,
     pushDay: 'TUE',
-    note: 'Palms down. Do before wrist curls.',
+    note: 'Palms down.',
   },
+  // No longer in the cycle (see ISOLATION_SCHEDULE); kept so sessions that
+  // logged it still have a name in the history.
   {
     id: 'wrist-curls',
     name: 'Wrist Curls',
@@ -280,16 +282,30 @@ export const HOLDS: HoldDef[] = [
 // rather than before — they are the most grip-limited hold, and pre-tiring the
 // forearms would cost them more than it costs the wrist work to go last.
 // Thursday, the day with the most grip work already, got none.
+//
+// Wrist curls then came out altogether, to shift arm work from the forearms to
+// the upper arms. They train the muscles that close the hand, which every
+// deadlift, row, pull-up, hang and carry already loads, and which are most of
+// the forearm's size. Wrist extensions stayed at twice a week: nothing else
+// trains that side, and it is what keeps the elbows happy under all the
+// gripping. The freed time went to a third day of curls (Sunday, before the
+// wrist extensions and still after the deadhangs) and a fourth of tricep
+// extensions (Saturday, the shortest list).
 export const ISOLATION_SCHEDULE: Record<DayLabel, string[]> = {
-  TUE: ['lateral-raises', 'curls', 'flyes', 'calf-raises', 'wrist-ext', 'wrist-curls', 'tricep-ext'],
+  TUE: ['lateral-raises', 'curls', 'flyes', 'calf-raises', 'wrist-ext', 'tricep-ext'],
   THU: ['lateral-raises', 'tricep-ext', 'deadhangs', 'plank', 'carries'],
-  SAT: ['curls', 'flyes', 'calf-raises', 'carries'],
-  SUN: ['lateral-raises', 'tricep-ext', 'plank', 'deadhangs', 'wrist-ext', 'wrist-curls'],
+  SAT: ['curls', 'flyes', 'calf-raises', 'tricep-ext', 'carries'],
+  SUN: ['lateral-raises', 'tricep-ext', 'plank', 'deadhangs', 'curls', 'wrist-ext'],
   // Retired positions; kept only because the record is keyed by every label.
   FRI: [],
   WED: [],
   MON: [],
 }
+
+/** The accessories the cycle actually runs — what Settings and setup ask about. */
+export const ACTIVE_ACCESSORIES: AccessoryDef[] = ACCESSORIES.filter((a) =>
+  DAY_SEQUENCE.some((label) => ISOLATION_SCHEDULE[label].includes(a.id)),
+)
 
 export function accessoryDef(id: string): AccessoryDef | undefined {
   return ACCESSORIES.find((a) => a.id === id)

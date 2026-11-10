@@ -3,7 +3,7 @@ import { defaultState, readWeight, weightFieldsFor, writeWeight } from '../engin
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, ladderFor, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import { useFormFields } from '../components/useFormFields'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
+import { ACTIVE_ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 
 const STEP_TITLES = ['Choose block', 'Program position', 'Barbell weights', 'Accessories', 'Holds & pull-ups']
@@ -64,7 +64,7 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
   // are deliberately absent — leaving those empty is a supported choice, since
   // the app learns them from what you log.
   const problems = (): string[] => {
-    if (step === 4) return ACCESSORIES.map((a) => `acc-r-${a.id}`).filter(fields.isBlank)
+    if (step === 4) return ACTIVE_ACCESSORIES.map((a) => `acc-r-${a.id}`).filter(fields.isBlank)
     if (step === 5) {
       const blanks = HOLDS.map((h) => `hold-${h.id}`).filter(fields.isBlank)
       if (draft.fpp.mode === 'singles' && fields.isBlank('fpp-goal')) blanks.push('fpp-goal')
@@ -184,7 +184,7 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
             reset reps should feel like ~RPE 7 — err light on anything you're new to, since starting
             too heavy leaves the progression no runway.
           </div>
-          {ACCESSORIES.map((a) => (
+          {ACTIVE_ACCESSORIES.map((a) => (
             <div className="settingsrow" key={a.id}>
               <span>{a.name}</span>
               <div className="fields">

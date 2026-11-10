@@ -15,7 +15,7 @@ import { CheckIcon, PencilIcon } from '../components/Icons'
 import PendingChangeDialog from './PendingChangeDialog'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
+import { ACTIVE_ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
 import { ACCENTS } from '../theme'
@@ -256,7 +256,7 @@ export default function SettingsView({
           you have no heavier pair — reps keep climbing past the threshold instead, and the jump
           comes back the moment you clear it.
         </div>
-        {ACCESSORIES.map((a) => (
+        {ACTIVE_ACCESSORIES.map((a) => (
           <div className="settingsrow" key={a.id}>
             <span>{a.name}</span>
             <div className="fields">
@@ -292,7 +292,7 @@ export default function SettingsView({
         ))}
         {updateButton(
           'Accessories',
-          ACCESSORIES.map((a) => `acc-r-${a.id}`),
+          ACTIVE_ACCESSORIES.map((a) => `acc-r-${a.id}`),
           'Update accessories',
         )}
       </div>
