@@ -107,11 +107,16 @@ function sameAsSuggested(logged: LoggedExercise['sets'][number], suggested: Pres
  */
 export function mergeDraft(saved: LoggedExercise[], exercises: PrescribedExercise[]): LoggedExercise[] {
   const fresh = draftFrom(exercises)
-  if (saved.length !== fresh.length) return fresh
-  return fresh.map((ex, i) => {
-    const savedEx = saved[i]
+  // Matched by what an exercise is rather than where it sits. Matching by
+  // position meant that taking one exercise out of a day, or adding one, threw
+  // away every set already ticked in a session that was under way.
+  const keyOf = (ex: LoggedExercise) => `${ex.kind}:${ex.id}:${ex.type ?? ''}`
+  const waiting = new Map<string, LoggedExercise[]>()
+  for (const ex of saved) waiting.set(keyOf(ex), [...(waiting.get(keyOf(ex)) ?? []), ex])
+  return fresh.map((ex) => {
+    const savedEx = waiting.get(keyOf(ex))?.shift()
     // A shape mismatch means the prescription moved on — start that one over.
-    if (savedEx.id !== ex.id || savedEx.sets.length !== ex.sets.length) return ex
+    if (!savedEx || savedEx.sets.length !== ex.sets.length) return ex
     return { ...ex, sets: savedEx.sets }
   })
 }

@@ -24,7 +24,16 @@ import {
   s1TargetRpe,
   s1Weight,
 } from './engine'
-import { ACCESSORIES, DAY_SEQUENCE, HOLDS, ISOLATION_SCHEDULE, PULL_UPS_ONLY, accessoryDef, dayTitle } from './program'
+import {
+  ACCESSORIES,
+  ACTIVE_ACCESSORIES,
+  DAY_SEQUENCE,
+  HOLDS,
+  ISOLATION_SCHEDULE,
+  PULL_UPS_ONLY,
+  accessoryDef,
+  dayTitle,
+} from './program'
 import { startLadder } from './fpp'
 import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
@@ -390,21 +399,22 @@ describe('four lifting days', () => {
     }
   })
 
-  it('runs every accessory as often in a week as it did with an Arms day', () => {
-    // Weekly frequency is the volume that matters for these, so moving them off
-    // Friday must not quietly drop a session of anything.
+  it('runs each accessory the intended number of times a week', () => {
+    // Weekly frequency is the volume that matters for these, so a change to the
+    // schedule must not quietly add or drop a session of anything. Wrist curls
+    // are out and curls and tricep extensions each gained a day: arm work moved
+    // from the forearms to the upper arms.
     const perWeek = new Map<string, number>()
     for (const label of DAY_SEQUENCE) {
       for (const id of ISOLATION_SCHEDULE[label]) perWeek.set(id, (perWeek.get(id) ?? 0) + 1)
     }
     expect(Object.fromEntries(perWeek)).toEqual({
       'lateral-raises': 3,
-      'tricep-ext': 3,
-      curls: 2,
+      'tricep-ext': 4,
+      curls: 3,
       flyes: 2,
       'calf-raises': 2,
       'wrist-ext': 2,
-      'wrist-curls': 2,
       deadhangs: 2,
       plank: 2,
       carries: 2,
@@ -421,10 +431,20 @@ describe('four lifting days', () => {
   it('keeps wrist work off the day that already loads grip hardest', () => {
     // Thursday already has deadlifts (or RDLs), deadhangs and carries.
     expect(ISOLATION_SCHEDULE.THU).not.toContain('wrist-ext')
-    expect(ISOLATION_SCHEDULE.THU).not.toContain('wrist-curls')
-    // And on Sunday it comes after the deadhangs, not before them.
+    // And on Sunday it comes after the deadhangs, not before them — as do the
+    // curls, so nothing tires the grip ahead of the hang.
     const sun = ISOLATION_SCHEDULE.SUN
     expect(sun.indexOf('wrist-ext')).toBeGreaterThan(sun.indexOf('deadhangs'))
+    expect(sun.indexOf('curls')).toBeGreaterThan(sun.indexOf('deadhangs'))
+  })
+
+  it('keeps wrist curls out of the cycle and out of what Settings asks about, but still named', () => {
+    for (const label of DAY_SEQUENCE) expect(ISOLATION_SCHEDULE[label], label).not.toContain('wrist-curls')
+    expect(ACTIVE_ACCESSORIES.map((a) => a.id)).not.toContain('wrist-curls')
+    expect(ACTIVE_ACCESSORIES).toHaveLength(ACCESSORIES.length - 1)
+    // Sessions that logged them are still in the history and still need a name.
+    expect(accessoryDef('wrist-curls')?.name).toBe('Wrist Curls')
+    expect(defaultState('A').accessories['wrist-curls']).toBeDefined()
   })
 
   it('leaves every barbell session exactly where it was', () => {

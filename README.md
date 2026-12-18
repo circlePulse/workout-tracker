@@ -74,6 +74,11 @@ still runs as often in a week as before, nothing lands twice in one session, and
 moved, so the gaps between heavy days are unchanged. Old Arms sessions are still called Arms in the
 history.
 
+**Arm work leans to the upper arm.** Wrist curls are out: they train the muscles that close the
+hand, which every deadlift, row, pull-up, hang and carry already loads. Wrist extensions stay at
+twice a week, since nothing else trains that side. The freed time went to a third day of curls and a
+fourth of tricep extensions. Logged wrist curls are still in the history.
+
 **Pull-ups-only days happen when they happen.** For a while the Arms slot was a pull-ups day, but
 days with room for nothing except pull-ups don't arrive on a schedule, so a fixed slot was always in
 the wrong place. Instead, finishing with pull-ups done and no other set ticked asks whether it was
