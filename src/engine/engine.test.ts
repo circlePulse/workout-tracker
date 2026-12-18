@@ -162,6 +162,14 @@ describe('sequence pointer', () => {
     }
   })
 
+  it('names the day with no top set for that, in both blocks', () => {
+    for (const block of ['A', 'B'] as const) {
+      expect(dayTitle(block, 'SUN')).toBe('Working Sets')
+      const rx = getPrescription({ ...defaultState(block), dayIx: dayIxOf('SUN') })
+      expect(rx.exercises.some((e) => e.type === 'S1'), `Block ${block}`).toBe(false)
+    }
+  })
+
   it('still names a rest day logged while rest days were positions', () => {
     // They are in the history, so the history needs something to call them.
     expect(dayTitle('A', 'WED')).toBe('Rest')
