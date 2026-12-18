@@ -91,7 +91,10 @@ const BLOCK_A: BarbellDay[] = [
   {
     label: 'SUN',
     title: 'OHP Working + Rows',
-    shortTitle: 'OHP Volume',
+    // Named for having no top set: every lift is at working weight. OHP's sets
+    // here are the same 3×4 it does on Deadlift Focus, so nothing about OHP is
+    // special, and the day is no bigger than the others, so not "Volume" either.
+    shortTitle: 'Working Sets',
     slots: [
       { exercise: 'OHP', sets: 3, reps: 4, type: 'S2' },
       { exercise: 'Barbell Row', sets: 3, reps: 6, type: 'S2' },
@@ -142,7 +145,9 @@ const BLOCK_B: BarbellDay[] = [
   {
     label: 'SUN',
     title: 'Bench Working + Deadlift',
-    shortTitle: 'Bench Volume',
+    // As in Block A. This one is the lightest day of the block, which "Volume"
+    // said the opposite of.
+    shortTitle: 'Working Sets',
     slots: [
       { exercise: 'Bench Press', sets: 3, reps: 4, type: 'S2' },
       { exercise: 'Deadlift', sets: 1, reps: 2, type: 'MAINT' },

@@ -56,7 +56,7 @@ one, never by the clock. Nothing moves until you complete a day, so skipping a w
 program, and you pick it up where you left it rather than behind. Timestamps on logs are for history
 display only; no rule depends on them.
 
-Sessions are named for what they are — "Deadlift Focus", "OHP Volume", "Row Focus" — rather than for
+Sessions are named for what they are — "Deadlift Focus", "Row Focus", "Working Sets" — rather than for
 weekdays. The internal identifiers are still weekday abbreviations, because every logged session and
 in-progress draft is keyed by them, but nothing shows them to you. Labelling the second session
 "Thursday" meant opening the app on a Saturday read as being two days behind, which is how one missed
@@ -90,10 +90,15 @@ History lists the day as "Pull-ups only". Tick one set of anything else and Fini
 finish, as is **Finish anyway** on the pull-ups question. Pull-ups count toward the set total at the
 bottom of Today like everything else.
 
-The order still protects the heavy days while the cycle lines up with the week: OHP Volume is the
-last session before Tuesday and OHP Focus the first after it, so at least Tuesday falls between them
-(Bench Volume and Bench Focus in Block B). A missed day shifts that alignment; if it leaves a Volume
-day directly before its Focus day, jumping the pointer in Settings puts it back.
+The order still protects the heavy days while the cycle lines up with the week: Working Sets, which
+has OHP at working weight (bench in Block B), is the last session before Tuesday and OHP Focus (Bench
+Focus) the first after it, so at least Tuesday falls between them. A missed day shifts that
+alignment; if it puts Working Sets and the Focus day after it on consecutive days, jumping the
+pointer in Settings puts it back.
+
+The fourth day is called Working Sets because it is the only one with no top set: every lift is at
+working weight. Sessions logged under its old names, OHP Volume and Bench Volume, keep them in the
+history.
 
 **Progression can be paused — the main program and the pull-up ladder separately.** Pausing the
 main program keeps days coming round in order but stops the week turning over, so the S1 wave stays
