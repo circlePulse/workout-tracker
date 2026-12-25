@@ -1401,6 +1401,383 @@ button .icon {
   padding: 12px;
 }
 
+/* ---------- what to load ---------- */
+
+/* Always dark, whatever the page is: the plate colours, the white outline round
+   a plate going on and the light 10 were all chosen against this ground. The
+   tokens are restated so everything inside reads correctly on it too. */
+.loadpanel {
+  --text: #ffffff;
+  --muted: #a0a0a0;
+  --line: rgba(255, 255, 255, 0.4);
+  --line-dim: rgba(255, 255, 255, 0.15);
+  background: #111111;
+  color: var(--text);
+  padding: 10px 12px 12px;
+  margin: 10px 0 12px;
+}
+
+/* Finished with, so it steps back along with the rest of the card. */
+.card.done .loadpanel {
+  opacity: 0.45;
+}
+
+.loadhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* A link in looks, a button underneath. The tall hit area is pulled back out of
+   the layout so it can be thumbed without pushing the picture down. */
+.weightslink {
+  background: transparent;
+  border: none;
+  padding: 12px 0;
+  margin: -8px 0;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.3px;
+  text-transform: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+
+.weightslink.inline {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  white-space: normal;
+}
+
+.barpicture {
+  display: block;
+  max-width: 100%;
+  margin: 6px 0;
+}
+
+.loadrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 34px;
+}
+
+.loadnumbers {
+  font-family: var(--head);
+  font-weight: 500;
+  font-size: 26px;
+  line-height: 1.15;
+}
+
+.dumbbellpicture {
+  flex-shrink: 0;
+}
+
+.dumbbellpicture + span {
+  flex: 1;
+}
+
+.loadnumbers .plus,
+.loadoptplates .plus {
+  color: var(--muted);
+}
+
+.loadmath {
+  font-family: var(--cond);
+  font-size: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.loadmiss {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.platechange {
+  margin-top: 6px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.4px;
+  color: var(--red);
+}
+
+.loadwhy {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.loadoptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.loadopt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.loadopt[aria-pressed='true'] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.loadoptweight {
+  font-family: var(--head);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.15;
+}
+
+.loadoptplates {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.dumbbellrack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dumbbellrack span {
+  padding: 6px 0;
+  text-align: center;
+  border: 1px solid var(--line-dim);
+  color: var(--muted);
+  font-family: var(--cond);
+  font-size: 15px;
+}
+
+.dumbbellrack .on {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.platelegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 2px 0;
+  font-family: var(--cond);
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.platelegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.platelegend i {
+  display: inline-block;
+  width: 10px;
+  height: 16px;
+  background: var(--muted);
+}
+
+.platelegend .added {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.platelegend .off {
+  background: transparent;
+  border: 2px dashed var(--muted);
+}
+
+/* ---------- my weights ---------- */
+
+.askweights {
+  border-color: var(--red);
+  margin-bottom: 12px;
+}
+
+.askweights .note {
+  font-size: 14px;
+  color: var(--text);
+}
+
+.askactions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.askactions button {
+  flex: 1;
+  min-height: 46px;
+}
+
+.askactions .primary {
+  flex: 2;
+}
+
+.backlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 14px 8px 8px 0;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.backlink .icon {
+  margin: 0;
+  color: var(--red);
+}
+
+.weightslabel {
+  margin-top: 18px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.weightslabel + .note {
+  margin-top: 2px;
+}
+
+.weightsbar,
+.weightsother {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.weightsbar .chip {
+  flex: 1;
+}
+
+.weightsbar input,
+.weightsother input {
+  height: 44px;
+}
+
+.weightsother label,
+.weightsbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.weightsother button {
+  height: 44px;
+  padding: 0 16px;
+}
+
+.chip {
+  height: 44px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-accent);
+}
+
+.platerow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line-dim);
+}
+
+.platesize {
+  flex: 1;
+  font-family: var(--head);
+  font-weight: 500;
+  font-size: 19px;
+}
+
+.platesize small {
+  font-family: var(--body);
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stepbtn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.platecount {
+  width: 24px;
+  text-align: center;
+  font-family: var(--head);
+  font-size: 19px;
+}
+
+.weightssum {
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.weightshint {
+  display: block;
+  color: var(--red);
+}
+
+.dumbbellchips {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* ---------- card grid (single column on phones) ---------- */
 
 .cardgrid {

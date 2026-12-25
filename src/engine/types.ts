@@ -45,6 +45,8 @@ export interface AccessoryDef {
   resetTopReps: number // top-set reps at a fresh weight
   threshold: number // top-set reps that trigger a weight increase
   pushDay: DayLabel // TUE for all except tricep ext (THU)
+  /** How many dumbbells it takes, for saying which to pick up. */
+  dumbbells: 1 | 2
   note?: string
 }
 
@@ -191,6 +193,17 @@ export interface PendingChange {
   effect: ChangeEffect
 }
 
+// ---------- equipment ----------
+
+/** The weights you own. Entered in Settings; see engine/plates.ts. */
+export interface Equipment {
+  bar: number
+  /** Pairs of each plate, keyed by its weight: one pair is one plate a side. */
+  pairs: Record<string, number>
+  /** Dumbbells owned, lightest first. */
+  dumbbells: number[]
+}
+
 export interface ProgramState {
   block: BlockId
   month: number // 1-4
@@ -223,6 +236,14 @@ export interface ProgramState {
    * lifted still come, because that number is yours, not the scheme's.
    */
   mainPaused?: boolean
+  /**
+   * The weights you own. Absent until they're entered, and while it is absent
+   * nothing about the program changes. Once it's there, suggestions land on
+   * weights that can be loaded and jumps on dumbbells that exist.
+   */
+  equipment?: Equipment
+  /** "Not now" on the question Today asks until the weights are entered. */
+  equipmentDismissed?: boolean
   /** Chosen accent. Cosmetic — no program rule reads it. */
   accent?: AccentId
   /** Styling off entirely. Cosmetic — no program rule reads it. */
@@ -254,6 +275,11 @@ export interface PrescribedExercise {
   // Where the suggested weight came from: the program's stored setting, or the
   // last time this exact slot was logged. Absent when no weight is known yet.
   weightSource?: 'program' | 'history'
+  /**
+   * The weight the program actually calls for, set only when it can't be made
+   * with the weights you own and the sets carry the closest one instead.
+   */
+  idealWeight?: number
 }
 
 export interface DayPrescription {

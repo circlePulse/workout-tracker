@@ -11,12 +11,13 @@ import {
 } from '../engine/engine'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
-import { CheckIcon, PencilIcon } from '../components/Icons'
+import { BackIcon, CheckIcon, PencilIcon } from '../components/Icons'
 import PendingChangeDialog from './PendingChangeDialog'
+import WeightsCard from './WeightsCard'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
 import { ACTIVE_ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
-import type { DayLabel, ProgramState } from '../engine/types'
+import type { DayLabel, Equipment, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
 import { ACCENTS } from '../theme'
 
@@ -24,6 +25,8 @@ import { ACCENTS } from '../theme'
 export default function SettingsView({
   state,
   onChange,
+  onEquipment,
+  onBackToWorkout,
   onReset,
   onLogout,
   testing,
@@ -34,6 +37,9 @@ export default function SettingsView({
 }: {
   state: ProgramState
   onChange: (s: ProgramState) => void
+  onEquipment: (equipment: Equipment) => void
+  /** Present only when a card on Today sent you here for My weights. */
+  onBackToWorkout?: () => void
   onReset: () => Promise<boolean>
   onLogout: () => void
   testing: boolean
@@ -50,6 +56,7 @@ export default function SettingsView({
   useEffect(() => () => window.clearTimeout(savedTimer.current), [])
   const [resetting, setResetting] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [weightsDirty, setWeightsDirty] = useState(false)
   const fields = useFormFields()
   const s1Lifts = new Set(s1LiftsOf(state.block))
 
@@ -151,11 +158,19 @@ export default function SettingsView({
 
   return (
     <>
+      {onBackToWorkout && (
+        <button className="backlink" onClick={onBackToWorkout}>
+          <BackIcon /> {weightsDirty ? 'Back without saving' : 'Back to workout'}
+        </button>
+      )}
       <div className="header">
         <h2>Settings</h2>
       </div>
 
       <div className="cardgrid wide">
+      {/* First, because it is the one card here a workout sends you to. */}
+      <WeightsCard equipment={state.equipment} onSave={onEquipment} onDirty={setWeightsDirty} />
+
       <div className="card">
         <h3>Program position</h3>
         <div className="note">

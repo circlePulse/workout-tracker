@@ -259,6 +259,49 @@ body { background: #fff; color: #000; }
 /* Which one is on: the app marks it with a coloured border and inset ring. */
 .accentopt.on { outline: 2px solid #000; }
 
+/* The plate drawings carry their own colours, several of them light, so they
+   keep the dark ground they were chosen for even here. */
+.loadpanel {
+  background: #111;
+  color: #fff;
+  padding: 0.7em;
+  margin: 0.7em 0;
+}
+
+.loadhead,
+.loadrow,
+.loadoptions,
+.dumbbellrack,
+.dumbbellchips,
+.platelegend,
+.weightsbar,
+.weightsother,
+.askactions,
+.platerow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6em;
+}
+
+.loadhead, .loadrow { justify-content: space-between; }
+.barpicture { display: block; max-width: 100%; }
+.loadopt { background: #111; color: #fff; border: 1px solid #999; text-align: left; }
+.loadopt > * { display: block; }
+.dumbbellrack .on { outline: 2px solid #fff; padding: 0 0.3em; }
+.platesize { width: 4em; }
+.platerow svg { background: #111; }
+.weightslabel { margin-top: 1em; font-weight: bold; }
+.weightscard input[type='number'] { width: 5em; margin-left: 0.4em; }
+
+/* What's picked is a filled chip in the app. Here it is a heavier outline. */
+.chip[aria-pressed='true'],
+.loadopt[aria-pressed='true'] { outline: 3px solid #1a73e8; font-weight: bold; }
+
+.platelegend i { display: inline-block; width: 0.6em; height: 1em; background: #777; margin-right: 0.4em; }
+.platelegend .added { outline: 2px solid #000; outline-offset: 1px; }
+.platelegend .off { background: none; border: 2px dashed #777; }
+
 /* Notes are explanations, and several are spans that otherwise run straight
    into the label they explain — "Plain modeTurns the stylesheet off". */
 .note { display: block; }
@@ -665,6 +708,79 @@ const WIN98_CSS = `
   border: none;
   color: #000;
 }
+
+/* ---- what to load ---- */
+
+/* A sunken black well, like the era's own paint and media windows. Navy text
+   can't be read on it, so the accent goes to the title bar's lighter end. */
+[data-win98] .loadpanel {
+  --red: #4db2ff;
+  --on-accent: #000000;
+  box-shadow: var(--w98-sink);
+}
+
+/* The class twice, to outrank the rule that pads everything in a card by 3px. */
+[data-win98] .card > .loadpanel.loadpanel {
+  padding: 8px 10px 10px;
+}
+
+/* A white 10 on silver is barely there. */
+[data-win98] .platerow svg {
+  background: #111111;
+}
+
+[data-win98] .loadhead,
+[data-win98] .weightslabel {
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Links and pictures, not buttons with a face of their own. */
+[data-win98] .weightslink,
+[data-win98] .weightslink:active:not(:disabled),
+[data-win98] .loadopt,
+[data-win98] .loadopt:active:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+  box-shadow: none;
+}
+
+[data-win98] .weightslink {
+  padding: 8px 0;
+}
+
+[data-win98] .weightslink.inline {
+  padding: 0;
+  font: inherit;
+}
+
+[data-win98] .loadopt {
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+
+[data-win98] .loadopt[aria-pressed='true'] {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+[data-win98] .chip[aria-pressed='true'] {
+  background: var(--red);
+  color: var(--on-accent);
+  box-shadow: var(--w98-sink);
+}
+
+[data-win98] .backlink .icon {
+  color: #000;
+}
+
+[data-win98] .platelegend {
+  color: #fff;
+}
+
+[data-win98] .platelegend i { background: #d0d0d0; }
+[data-win98] .platelegend .added { outline-color: #fff; }
+[data-win98] .platelegend .off { background: transparent; border-color: #d0d0d0; }
 `
 
 /**

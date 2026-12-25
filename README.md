@@ -34,6 +34,7 @@ Cloudflare account required.
 src/engine/    Pure rules. No React, no storage, no clock.
   program.ts     Static program data: block tables, accessory schemes, schedule
   engine.ts      Prescription, progression state machines, change proposals
+  plates.ts      What your weights can make: loads, nearest fits, plate changes
   fpp.ts         Fighter Pull-up ladder (Pavel's 3RM/5RM tables)
   types.ts       Shared types
 src/views/     React UI
@@ -117,6 +118,22 @@ Type anything over it; a reset chip restores the suggestion. Where Settings has 
 suggestion falls back to the last weight logged for that exact slot shape (so a heavy RDL triple and
 its lighter 8s keep separate memories). Logging something different offers to save it — which means
 the program can be run entirely from the gym floor without opening Settings.
+
+**Tell it what weights you own and it says what to load.** Settings → My weights takes the bar, how
+many pairs of each plate, and which dumbbells. Today then draws one side of the bar for every barbell
+lift, in competition plate colours, with what to change from the lift before, and says which
+dumbbells to pick up. Until something is entered, nothing about the program changes. Afterwards:
+
+- A suggestion lands on the closest weight that can be loaded, and the card offers the one either
+  side. Only the suggestion bends: the stored weight and the S1 wave keep the program's own numbers,
+  so a week that can only be loaded nearby doesn't drag the rest of the wave with it. Lifting the
+  substitute is not offered as a new weight to save.
+- Loads are found by working out every total the plates can make (`src/engine/plates.ts`), not by
+  taking the biggest plate that fits, which misses loads once pairs are limited.
+- A threshold jump goes to the next dumbbell you own. On the heaviest one there is no jump, so reps
+  carry on climbing, exactly as if the weight were held.
+- Entering weights mid-session moves the boxes still sitting on a suggestion. Ticked sets and
+  anything typed stay put.
 
 **Farmer carries alternate direction, and each set says which way.** Set 1 goes clockwise and every
 set after it turns the other way, so the same shoulder isn't on the inside of every lap. Which way a
