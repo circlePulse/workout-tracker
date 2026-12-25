@@ -35,6 +35,7 @@ src/engine/    Pure rules. No React, no storage, no clock.
   program.ts     Static program data: block tables, accessory schemes, schedule
   engine.ts      Prescription, progression state machines, change proposals
   plates.ts      What your weights can make: loads, nearest fits, plate changes
+  superset.ts    Which exercises alternate, in what order, and on which bar
   fpp.ts         Fighter Pull-up ladder (Pavel's 3RM/5RM tables)
   types.ts       Shared types
 src/views/     React UI
@@ -134,6 +135,19 @@ dumbbells to pick up. Until something is entered, nothing about the program chan
   carry on climbing, exactly as if the weight were held.
 - Entering weights mid-session moves the boxes still sitting on a suggestion. Ticked sets and
   anything typed stay put.
+
+**Any two exercises can be a superset.** A pair shares one card on Today that lists every set in the
+order it's done, with the next one marked. A top set goes first on its own, then the other lift
+starts: A top, B A B A B A. With no top set, whichever lift has more sets starts, so they alternate
+for as long as possible. Block B starts out with the pairs it is actually trained in
+(`DEFAULT_SUPERSETS`); Block A has none until they're picked. Pairs are remembered per session, and
+they change order only: sets, reps and progression are the same either way.
+
+With a second bar in My weights, a pair of barbell lifts is loaded on both. The two loads are worked
+out together, because they draw on one set of plates: a suggestion is never a pair of weights that
+needs the same 45s twice. The lift pulled from the floor goes on bar 2, leaving the rack to the
+other, and the bars can be swapped. A top set has every plate to itself, since the other lift hasn't
+started; when that means the second bar has to wait, its panel says so.
 
 **Farmer carries alternate direction, and each set says which way.** Set 1 goes clockwise and every
 set after it turns the other way, so the same shoulder isn't on the inside of every lap. Which way a

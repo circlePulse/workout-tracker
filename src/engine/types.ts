@@ -198,10 +198,20 @@ export interface PendingChange {
 /** The weights you own. Entered in Settings; see engine/plates.ts. */
 export interface Equipment {
   bar: number
+  /** A second bar, if there is one. Both load from the same plates. */
+  bar2?: number
   /** Pairs of each plate, keyed by its weight: one pair is one plate a side. */
   pairs: Record<string, number>
   /** Dumbbells owned, lightest first. */
   dumbbells: number[]
+}
+
+/** Two exercises done as a superset, by id. */
+export interface SupersetPair {
+  a: string
+  b: string
+  /** Puts each lift on the other bar from the one it would get. */
+  swapBars?: boolean
 }
 
 export interface ProgramState {
@@ -242,6 +252,11 @@ export interface ProgramState {
    * weights that can be loaded and jumps on dumbbells that exist.
    */
   equipment?: Equipment
+  /**
+   * Supersets by session, keyed by block and day. A session missing from here
+   * uses the pairs it starts out with; an empty list means none, on purpose.
+   */
+  supersets?: Record<string, SupersetPair[]>
   /** "Not now" on the question Today asks until the weights are entered. */
   equipmentDismissed?: boolean
   /** Chosen accent. Cosmetic — no program rule reads it. */
@@ -280,6 +295,8 @@ export interface PrescribedExercise {
    * with the weights you own and the sets carry the closest one instead.
    */
   idealWeight?: number
+  /** The makeable weights either side of `idealWeight`, set along with it. */
+  fitOptions?: number[]
 }
 
 export interface DayPrescription {

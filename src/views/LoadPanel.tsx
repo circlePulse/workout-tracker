@@ -1,11 +1,4 @@
-import {
-  fitBarbell,
-  fitDumbbell,
-  plateChange,
-  platesFor,
-  whyNot,
-  type PlateChange,
-} from '../engine/plates'
+import { fitDumbbell, plateChange, type Loader, type PlateChange } from '../engine/plates'
 import type { Equipment } from '../engine/types'
 
 /**
@@ -138,39 +131,60 @@ function EditLink({ onClick }: { onClick: () => void }) {
  * it as buttons instead, with the closest already in the boxes.
  */
 export function BarbellLoad({
-  eq,
+  loader,
+  bar,
   weight,
   ideal,
   before,
+  then,
+  hint,
   onPick,
   onEditWeights,
 }: {
-  eq: Equipment
+  loader: Loader
+  /** Which bar this is, when there are two in use. */
+  bar?: 1 | 2
   weight: number
   /** The program's own number, when it had to be changed to fit. */
   ideal?: number
   /** What the last barbell lift left on the bar. */
   before: { plates: number[]; from: string } | null
+  /** The weight this bar goes to next, when it changes partway through. */
+  then?: { weight: number; plates: number[] }
+  /** Anything else to know before loading it. */
+  hint?: string
   onPick: (weight: number) => void
   onEditWeights: () => void
 }) {
-  const plates = platesFor(eq, weight)
+  const plates = loader.plates(weight)
   const change = plates && before ? plateChange(before.plates, plates) : null
-  const changeLine = change && (
-    <div className="platechange">
-      From {before!.from}: {change.text}
-    </div>
+  const next = plates && then ? plateChange(plates, then.plates) : null
+  const changeLine = (
+    <>
+      {change && (
+        <div className="platechange">
+          From {before!.from}: {change.text}
+        </div>
+      )}
+      {hint && <div className="note">{hint}</div>}
+      {next && next.kind !== 'same' && (
+        <div className="note">
+          Then {then!.weight}: {next.text}
+        </div>
+      )}
+    </>
   )
-  const options = ideal === undefined ? [] : fitBarbell(eq, ideal).options
+  const title = bar ? `Bar ${bar} · each side` : 'Load each side'
+  const options = ideal === undefined ? [] : loader.options(ideal)
 
   // A weight typed over the suggestion that isn't one of the two on offer gets
   // the ordinary picture: the choice below is about the program's number.
-  if (ideal !== undefined && (options.includes(weight) || !plates)) {
-    const why = whyNot(eq, ideal)
+  if (ideal !== undefined && options.length > 0 && (options.includes(weight) || !plates)) {
+    const why = loader.why(ideal)
     return (
       <div className="loadpanel">
         <div className="loadhead">
-          <span>Load each side</span>
+          <span>{title}</span>
           <EditLink onClick={onEditWeights} />
         </div>
         <div className="loadwhy">
@@ -180,9 +194,9 @@ export function BarbellLoad({
           {options.map((w) => (
             <button key={w} className="loadopt" aria-pressed={w === weight} onClick={() => onPick(w)}>
               <span className="loadoptweight">{w}</span>
-              <BarPicture plates={drawn(platesFor(eq, w) ?? [], null)} height={64} />
+              <BarPicture plates={drawn(loader.plates(w) ?? [], null)} height={64} />
               <span className="loadoptplates">
-                <PlateNumbers plates={platesFor(eq, w) ?? []} />
+                <PlateNumbers plates={loader.plates(w) ?? []} />
               </span>
             </button>
           ))}
@@ -204,7 +218,7 @@ export function BarbellLoad({
   return (
     <div className="loadpanel">
       <div className="loadhead">
-        <span>Load each side</span>
+        <span>{title}</span>
         <EditLink onClick={onEditWeights} />
       </div>
       {plates ? (
@@ -216,7 +230,7 @@ export function BarbellLoad({
             </span>
             {plates.length > 0 && (
               <span className="loadmath">
-                {eq.bar} bar + 2 × {plates.reduce((a, b) => a + b, 0)}
+                {loader.bar} bar + 2 × {plates.reduce((a, b) => a + b, 0)}
               </span>
             )}
           </div>
@@ -229,7 +243,7 @@ export function BarbellLoad({
           <BarPicture plates={[]} height={104} label="Nothing to load for this weight" />
           <div className="loadrow">
             <span className="loadmiss">
-              {weight} can't be loaded. Closest: {orList(fitBarbell(eq, weight).options)}.
+              {loader.why(weight).text} Closest: {orList(loader.options(weight))}.
             </span>
           </div>
         </>

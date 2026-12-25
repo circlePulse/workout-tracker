@@ -114,12 +114,159 @@ export function fitBarbell(eq: Equipment, ideal: number): Fit {
   return fitTo([...sideLoads(eq).keys()].map((side) => eq.bar + 2 * side), ideal)
 }
 
+// ---------- two bars at once ----------
+
+const secondBars = new WeakMap<Equipment, Equipment>()
+
+/** The same plates on the second bar. Remembered, so its loads are only worked out once. */
+export function onSecondBar(eq: Equipment): Equipment {
+  let other = secondBars.get(eq)
+  if (!other) {
+    other = { ...eq, bar: eq.bar2 ?? eq.bar }
+    secondBars.set(eq, other)
+  }
+  return other
+}
+
+/** A weight on a particular bar. */
+export interface Load {
+  eq: Equipment
+  weight: number
+}
+
+/**
+ * The plates for each side of two bars loaded at the same time from one set of
+ * plates, or null when there aren't enough for both. Uses as few plates as it
+ * can, then bigger ones first, like a single bar.
+ */
+export function platesForBoth(a: Load, b: Load): [number[], number[]] | null {
+  type Split = { count: number; a: number[]; b: number[] }
+  const seen = new Map<string, Split | null>()
+  const split = (ix: number, restA: number, restB: number): Split | null => {
+    if (restA < 0 || restB < 0) return null
+    if (restA === 0 && restB === 0) return { count: 0, a: [], b: [] }
+    if (ix === PLATE_SIZES.length) return null
+    const key = `${ix}|${restA}|${restB}`
+    const known = seen.get(key)
+    if (known !== undefined) return known
+    const size = PLATE_SIZES[ix]
+    const have = pairsOf(a.eq, size)
+    let best: Split | null = null
+    for (let i = Math.min(have, Math.floor(restA / size)); i >= 0; i--) {
+      for (let j = Math.min(have - i, Math.floor(restB / size)); j >= 0; j--) {
+        const rest = split(ix + 1, restA - i * size, restB - j * size)
+        if (!rest || (best && i + j + rest.count >= best.count)) continue
+        best = {
+          count: i + j + rest.count,
+          a: [...Array<number>(i).fill(size), ...rest.a],
+          b: [...Array<number>(j).fill(size), ...rest.b],
+        }
+      }
+    }
+    seen.set(key, best)
+    return best
+  }
+  const found = split(0, (a.weight - a.eq.bar) / 2, (b.weight - b.eq.bar) / 2)
+  return found && [found.a, found.b]
+}
+
+/** Whether two loads, exactly as drawn, can be on two bars together. */
+export function shareable(eq: Equipment, a: number[], b: number[]): boolean {
+  return PLATE_SIZES.every((s) => [...a, ...b].filter((p) => p === s).length <= pairsOf(eq, s))
+}
+
+const totalsOn = (eq: Equipment): number[] => [...sideLoads(eq).keys()].map((side) => eq.bar + 2 * side)
+
+/**
+ * The closest two weights that can be on two bars at the same time. Closest
+ * overall: the least total distance from what was asked, then the lighter pair.
+ */
+export function fitBoth(a: Load, b: Load): [number, number] {
+  const near = ({ eq, weight }: Load) =>
+    totalsOn(eq)
+      .map((w) => ({ w, off: Math.abs(w - weight) }))
+      .sort((x, y) => x.off - y.off || x.w - y.w)
+      .slice(0, 60)
+  const most = sideTotal(a.eq)
+  const [as, bs] = [near(a), near(b)]
+  const tries = as
+    .flatMap((x) => bs.map((y) => ({ a: x.w, b: y.w, off: x.off + y.off })))
+    .filter((t) => (t.a - a.eq.bar + t.b - b.eq.bar) / 2 <= most)
+    .sort((x, y) => x.off - y.off || x.a + x.b - y.a - y.b)
+  const hit = tries.find((t) => platesForBoth({ eq: a.eq, weight: t.a }, { eq: b.eq, weight: t.b }))
+  return hit ? [hit.a, hit.b] : [a.eq.bar, b.eq.bar]
+}
+
+/**
+ * What one bar can hold: the plates for a weight, the nearest weights either
+ * side of one it can't make, and why it can't. On its own, or beside another
+ * bar that is loaded from the same plates at the time.
+ *
+ * Two bars can often be split up more than one way. `second` says this is the
+ * later of the two, so that both sides ask the same question and get halves of
+ * the same answer, rather than each claiming the 45s.
+ */
+export interface Loader {
+  bar: number
+  plates: (weight: number) => number[] | null
+  options: (weight: number) => number[]
+  why: (weight: number) => WhyNot
+}
+
+export function loaderFor(eq: Equipment, beside?: Load, second = false): Loader {
+  // An unloadable weight on the other bar says nothing about this one.
+  if (!beside || platesFor(beside.eq, beside.weight) === null) {
+    return {
+      bar: eq.bar,
+      plates: (w) => platesFor(eq, w),
+      options: (w) => fitBarbell(eq, w).options,
+      why: (w) => whyNot(eq, w),
+    }
+  }
+  const plates = (w: number) =>
+    (second ? platesForBoth(beside, { eq, weight: w })?.[1] : platesForBoth({ eq, weight: w }, beside)?.[0]) ?? null
+  return {
+    bar: eq.bar,
+    plates,
+    options: (w) => {
+      if (plates(w)) return []
+      const totals = totalsOn(eq).sort((x, y) => x - y)
+      const below = totals.filter((t) => t < w).reverse().find((t) => plates(t))
+      const above = totals.filter((t) => t > w).find((t) => plates(t))
+      return [below, above].filter((t): t is number => t !== undefined)
+    },
+    why: (w) => {
+      if (platesFor(eq, w) === null) return whyNot(eq, w)
+      for (const size of [...PLATE_SIZES].reverse()) {
+        const more = (e: Equipment) => ({ ...e, pairs: { ...e.pairs, [String(size)]: pairsOf(e, size) + 1 } })
+        if (!platesForBoth({ eq: more(eq), weight: w }, { eq: more(beside.eq), weight: beside.weight })) continue
+        return {
+          text: `With ${beside.weight} on the other bar, ${w} needs another pair of ${size}s.`,
+          missing: size,
+          have: true,
+        }
+      }
+      return { text: `There aren't enough plates for ${w} with ${beside.weight} on the other bar.` }
+    },
+  }
+}
+
+// ---------- dumbbells ----------
+
 export function fitDumbbell(eq: Equipment, ideal: number): Fit {
   return fitTo(eq.dumbbells, ideal)
 }
 
+export interface WhyNot {
+  text: string
+  /** The plate that would fix it, when one more pair would. */
+  missing?: number
+  /** Whether there are already some of that plate. */
+  have?: boolean
+}
+
 /** Why a barbell weight can't be made, and the one pair that would fix it, if one would. */
-export function whyNot(eq: Equipment, weight: number): { text: string; missing?: number; have?: boolean } {
+export function whyNot(eq: Equipment, weight: number): WhyNot {
   if (weight < eq.bar) return { text: `${weight} is lighter than your ${eq.bar} lb bar.` }
   if (weight > maxBarbell(eq)) return { text: `${weight} is more than your plates add up to.` }
   for (const size of [...PLATE_SIZES].reverse()) {
@@ -133,13 +280,17 @@ export function whyNot(eq: Equipment, weight: number): { text: string; missing?:
   return { text: `Your plates can't make ${weight} exactly.` }
 }
 
-/** "25s", "2 pairs of 10s and 5s" — each side matches, so a plate a side is a pair. */
-function nameThem(plates: number[]): string {
+/**
+ * "the 25s", "2 pairs of 10s and the 5s" — each side matches, so a plate a side
+ * is a pair. When more of the same plate stays on the bar, "the 45s" would sound
+ * like all of them, so it is "one pair of 45s" coming off or "another" going on.
+ */
+function nameThem(plates: number[], staying: number[], single: 'one' | 'another'): string {
   const parts: string[] = []
   for (const size of PLATE_SIZES) {
     const n = plates.filter((p) => p === size).length
-    if (n === 1) parts.push(`the ${size}s`)
-    else if (n > 1) parts.push(`${n} pairs of ${size}s`)
+    if (n === 1) parts.push(staying.includes(size) ? `${single} pair of ${size}s` : `the ${size}s`)
+    else if (n > 1) parts.push(`${n} ${staying.includes(size) && single === 'another' ? 'more ' : ''}pairs of ${size}s`)
   }
   return parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
 }
@@ -155,15 +306,17 @@ export interface PlateChange {
 export function plateChange(from: number[], to: number[]): PlateChange {
   const off = [...from]
   const on: number[] = []
+  const staying: number[] = []
   for (const p of to) {
     const at = off.indexOf(p)
-    if (at >= 0) off.splice(at, 1)
+    if (at >= 0) staying.push(...off.splice(at, 1))
     else on.push(p)
   }
+  const [putOn, takeOff] = [nameThem(on, staying, 'another'), nameThem(off, staying, 'one')]
   if (on.length === 0 && off.length === 0) return { on, off, kind: 'same', text: 'leave the bar as it is' }
-  if (off.length === 0) return { on, off, kind: 'on', text: `put on ${nameThem(on)}` }
-  if (on.length === 0) return { on, off, kind: 'off', text: `take off ${nameThem(off)}` }
-  return { on, off, kind: 'swap', text: `swap ${nameThem(off)} for ${nameThem(on)}` }
+  if (off.length === 0) return { on, off, kind: 'on', text: `put on ${putOn}` }
+  if (on.length === 0) return { on, off, kind: 'off', text: `take off ${takeOff}` }
+  return { on, off, kind: 'swap', text: `swap ${takeOff} for ${putOn}` }
 }
 
 /**

@@ -1,4 +1,4 @@
-import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef } from './types'
+import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef, SupersetPair } from './types'
 
 /**
  * The cycle, in order: the four lifting days. (Push-ups are deliberately out of
@@ -161,6 +161,24 @@ export const BLOCKS: Record<BlockId, BarbellDay[]> = { A: BLOCK_A, B: BLOCK_B }
 export function barbellDayFor(block: BlockId, label: DayLabel): BarbellDay | undefined {
   return BLOCKS[block].find((d) => d.label === label)
 }
+
+/**
+ * The supersets each session starts out with, keyed `block:day`. These are the
+ * pairs Block B is actually trained in. Block A has none until they're picked:
+ * it hasn't been run yet, and a guess would just be something to undo.
+ */
+export const DEFAULT_SUPERSETS: Record<string, SupersetPair[]> = {
+  'B:TUE': [{ a: 'Zercher Squat', b: 'Barbell Row' }],
+  'B:THU': [
+    { a: 'RDL', b: 'Bench Press' },
+    { a: 'Squat', b: 'OHP' },
+  ],
+  'B:SAT': [{ a: 'Barbell Row', b: 'OHP' }],
+  'B:SUN': [{ a: 'Bench Press', b: 'Deadlift' }],
+}
+
+/** Lifts that start on the floor rather than in a rack. */
+export const FLOOR_LIFTS = ['Deadlift', 'RDL', 'Barbell Row']
 
 // All barbell exercises (for settings/setup screens)
 export const BARBELL_EXERCISES = [

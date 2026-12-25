@@ -16,9 +16,61 @@ import { PLATE_LOOK } from './LoadPanel'
 
 const same = (a: Equipment, b: Equipment) =>
   a.bar === b.bar &&
+  a.bar2 === b.bar2 &&
   PLATE_SIZES.every((s) => (a.pairs[s] ?? 0) === (b.pairs[s] ?? 0)) &&
   a.dumbbells.length === b.dumbbells.length &&
   a.dumbbells.every((d) => b.dumbbells.includes(d))
+
+/** The usual bars, or any other weight typed in. */
+function BarPicker({
+  label,
+  value,
+  optional = false,
+  onChange,
+}: {
+  label: string
+  value: number | undefined
+  /** Whether having none is an answer. */
+  optional?: boolean
+  onChange: (bar: number | undefined) => void
+}) {
+  const [other, setOther] = useState(value !== undefined && !BAR_SIZES.includes(value))
+  const pick = (bar: number | undefined) => {
+    setOther(false)
+    onChange(bar)
+  }
+  return (
+    <>
+      <div className="weightslabel">{label}</div>
+      <div className="weightsbar" role="group" aria-label={label}>
+        {optional && (
+          <button className="chip" aria-pressed={!other && value === undefined} onClick={() => pick(undefined)}>
+            None
+          </button>
+        )}
+        {BAR_SIZES.map((b) => (
+          <button key={b} className="chip" aria-pressed={!other && value === b} onClick={() => pick(b)}>
+            {b} lb
+          </button>
+        ))}
+        <button className="chip" aria-pressed={other} onClick={() => setOther(true)}>
+          Other
+        </button>
+      </div>
+      {other && (
+        <div className="weightsother">
+          <NumField
+            label="Bar weight"
+            value={value}
+            onChange={(v) => {
+              if (v !== undefined && v > 0) onChange(v)
+            }}
+          />
+        </div>
+      )}
+    </>
+  )
+}
 
 /**
  * The weights you own. Edits are staged and saved together, like the other
@@ -36,7 +88,8 @@ export default function WeightsCard({
 }) {
   const stored = equipment ?? emptyEquipment()
   const [draft, setDraft] = useState<Equipment>(stored)
-  const [otherBar, setOtherBar] = useState(!BAR_SIZES.includes(stored.bar))
+  // Bumped to start the pickers over when the list is replaced from elsewhere.
+  const [adopted, setAdopted] = useState(0)
   const [extra, setExtra] = useState<number | undefined>(undefined)
   const [saved, setSaved] = useState(false)
   const timer = useRef<number | undefined>(undefined)
@@ -50,7 +103,7 @@ export default function WeightsCard({
     // says: an identical list is not a reason to drop what's being typed.
     if (!same(stored, syncedFrom ?? emptyEquipment())) {
       setDraft(stored)
-      setOtherBar(!BAR_SIZES.includes(stored.bar))
+      setAdopted((n) => n + 1)
     }
   }
 
@@ -92,34 +145,19 @@ export default function WeightsCard({
         suggests weights you can make.
       </div>
 
-      <div className="weightslabel">Bar</div>
-      <div className="weightsbar">
-        {BAR_SIZES.map((b) => (
-          <button
-            key={b}
-            className="chip"
-            aria-pressed={!otherBar && draft.bar === b}
-            onClick={() => {
-              setOtherBar(false)
-              setDraft((d) => ({ ...d, bar: b }))
-            }}
-          >
-            {b} lb
-          </button>
-        ))}
-        <button className="chip" aria-pressed={otherBar} onClick={() => setOtherBar(true)}>
-          Other
-        </button>
-        {otherBar && (
-          <NumField
-            label="Bar weight"
-            value={draft.bar}
-            onChange={(v) => {
-              if (v !== undefined && v > 0) setDraft((d) => ({ ...d, bar: v }))
-            }}
-          />
-        )}
-      </div>
+      <BarPicker
+        key={`bar-${adopted}`}
+        label="Bar"
+        value={draft.bar}
+        onChange={(bar) => bar !== undefined && setDraft((d) => ({ ...d, bar }))}
+      />
+      <BarPicker
+        key={`bar2-${adopted}`}
+        label="Second bar, for supersets"
+        value={draft.bar2}
+        optional
+        onChange={(bar2) => setDraft((d) => ({ ...d, bar2 }))}
+      />
 
       <div className="weightslabel">Plates · pairs</div>
       <div className="note">One pair is one plate for each side.</div>
@@ -168,7 +206,8 @@ export default function WeightsCard({
       <div className="weightssum">
         {hasPlates(draft) ? (
           <>
-            Up to <b>{maxBarbell(draft)} lb</b> on the bar, in steps of {step} lb.{' '}
+            Up to <b>{maxBarbell(draft)} lb</b> on {draft.bar2 ? 'one' : 'the'} bar, in steps of {step} lb.{' '}
+            {draft.bar2 && 'With both loaded, they share these plates. '}
             {step > 5 && <span className="weightshint">A pair of 2.5s would make that 5 lb.</span>}
           </>
         ) : (

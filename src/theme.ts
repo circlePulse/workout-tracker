@@ -277,6 +277,8 @@ body { background: #fff; color: #000; }
 .weightsbar,
 .weightsother,
 .askactions,
+.superhead,
+.pairlist,
 .platerow {
   display: flex;
   flex-wrap: wrap;
@@ -290,6 +292,13 @@ body { background: #fff; color: #000; }
 .loadopt > * { display: block; }
 .dumbbellrack .on { outline: 2px solid #fff; padding: 0 0.3em; }
 .platesize { width: 4em; }
+.superhead h4 { margin: 0.6em 0; }
+.superlift + .superlift { border-top: 1px solid #999; }
+.superorder { margin-top: 1em; font-weight: bold; }
+.superwho { flex-basis: 100%; font-weight: bold; }
+.superwho small { margin-left: 0.5em; font-weight: normal; }
+.superrow { margin-bottom: 0.4em; }
+.superrow.next { border-left: 4px solid #1a73e8; padding-left: 0.4em; }
 .platerow svg { background: #111; }
 .weightslabel { margin-top: 1em; font-weight: bold; }
 .weightscard input[type='number'] { width: 5em; margin-left: 0.4em; }
@@ -730,6 +739,10 @@ const WIN98_CSS = `
 }
 
 [data-win98] .loadhead,
+[data-win98] .superhead h4,
+[data-win98] .superthen,
+[data-win98] .superorder,
+[data-win98] .superwho,
 [data-win98] .weightslabel {
   text-transform: none;
   letter-spacing: 0;

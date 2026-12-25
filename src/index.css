@@ -1618,6 +1618,119 @@ button .icon {
   border: 2px dashed var(--muted);
 }
 
+/* ---------- supersets ---------- */
+
+.superlift {
+  margin-top: 12px;
+}
+
+.superlift + .superlift {
+  border-top: 1px solid var(--line-dim);
+  padding-top: 12px;
+}
+
+.superhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.superlift > div + div > .superhead {
+  margin-top: 8px;
+}
+
+.superhead h4,
+.superthen {
+  margin: 0;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* A lift's working sets, under its top set. */
+.superthen {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.superhead .badge {
+  margin-left: auto;
+}
+
+.superhead .badge ~ .badge {
+  margin-left: 0;
+}
+
+.superorder {
+  margin-top: 14px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Two lines: whose set it is, then the numbers. */
+.superrow {
+  flex-wrap: wrap;
+  row-gap: 3px;
+  padding-left: 10px;
+  border-left: 3px solid transparent;
+}
+
+.superrow.next {
+  border-left-color: var(--red);
+}
+
+.superwho {
+  flex-basis: 100%;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.5px;
+}
+
+.superwho small {
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.superrow .setlabel {
+  width: 18px;
+}
+
+/* The line that strikes out a finished set belongs across its numbers, not in
+   the gap between the two lines. */
+.superrow::after {
+  top: auto;
+  bottom: 23px;
+}
+
+.card.done .superhead,
+.card.done .superwho {
+  opacity: 0.45;
+}
+
+.pairlist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pairlist button {
+  min-height: 46px;
+  text-align: left;
+  padding: 0 14px;
+}
+
 /* ---------- my weights ---------- */
 
 .askweights {
