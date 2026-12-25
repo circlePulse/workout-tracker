@@ -122,8 +122,8 @@ the program can be run entirely from the gym floor without opening Settings.
 
 **Tell it what weights you own and it says what to load.** Settings → My weights takes the bar, how
 many pairs of each plate, and which dumbbells. Today then draws one side of the bar for every barbell
-lift, in competition plate colours, with what to change from the lift before, and says which
-dumbbells to pick up. Until something is entered, nothing about the program changes. Afterwards:
+lift, in competition plate colours, with what to change from what's on the bar already. Dumbbells
+get a word only when the pair asked for isn't one you own. Until something is entered, nothing about the program changes. Afterwards:
 
 - A suggestion lands on the closest weight that can be loaded, and the card offers the one either
   side. Only the suggestion bends: the stored weight and the S1 wave keep the program's own numbers,
@@ -136,10 +136,10 @@ dumbbells to pick up. Until something is entered, nothing about the program chan
 - Entering weights mid-session moves the boxes still sitting on a suggestion. Ticked sets and
   anything typed stay put.
 
-**Any two exercises can be a superset.** A pair shares one card on Today that lists every set in the
-order it's done, with the next one marked. A top set goes first on its own, then the other lift
-starts: A top, B A B A B A. With no top set, whichever lift has more sets starts, so they alternate
-for as long as possible. Block B starts out with the pairs it is actually trained in
+**Any two exercises can be a superset.** A pair shares one card on Today, with a column for each lift, and
+reading across and then down is the order the sets are done in. The lift with a top set goes first:
+A top, B A B A B A. With no top set it's whichever has more sets, so they alternate for as long as
+possible. Block B starts out with the pairs it is actually trained in
 (`DEFAULT_SUPERSETS`); Block A has none until they're picked. Pairs are remembered per session, and
 they change order only: sets, reps and progression are the same either way.
 

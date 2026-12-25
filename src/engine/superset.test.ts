@@ -11,7 +11,7 @@ import {
 } from './engine'
 import { fitBoth, loaderFor, onSecondBar, platesForBoth, shareable } from './plates'
 import { BLOCKS, DAY_SEQUENCE, DEFAULT_SUPERSETS } from './program'
-import { activePairs, barOf, pairsFor, supersetSteps } from './superset'
+import { activePairs, barOf, pairsFor, supersetColumns, supersetSteps } from './superset'
 import type { BlockId, Equipment, LoggedExercise, ProgramState } from './types'
 
 const gym = (over: Partial<Equipment> = {}): Equipment => ({
@@ -92,6 +92,27 @@ describe('the order sets are done in', () => {
           expect(new Set(steps.map((x) => `${x.exIx}:${x.setIx}`)).size).toBe(all)
           expect(steps.length).toBe(all)
         }
+      }
+    }
+  })
+})
+
+describe('a pair as two columns', () => {
+  it('gives each lift its own column, with the one that starts on the left', () => {
+    const { exercises } = getPrescription(on('B', 1))
+    const [first, second] = supersetColumns(exercises, { a: 'Bench Press', b: 'RDL' })
+    expect([first.id, second.id]).toEqual(['RDL', 'Bench Press'])
+    expect(first.steps.map((st) => exercises[st.exIx].sets[st.setIx].reps)).toEqual([3, 8, 8])
+    expect(second.steps.map((st) => exercises[st.exIx].sets[st.setIx].reps)).toEqual([4, 4, 4, 4])
+  })
+
+  it('reads the same whichever way round the pair was picked, when a top set decides it', () => {
+    for (let day = 0; day < DAY_SEQUENCE.length; day++) {
+      const s = on('B', day)
+      const { exercises } = getPrescription(s)
+      for (const { a, b } of activePairs(s, exercises)) {
+        const ids = (p: { a: string; b: string }) => supersetColumns(exercises, p).map((c) => c.id)
+        expect(ids({ a, b })).toEqual(ids({ a: b, b: a }))
       }
     }
   })

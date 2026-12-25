@@ -38,7 +38,7 @@ function drawn(plates: number[], change: PlateChange | null): Drawn[] {
   return shown
 }
 
-function BarPicture({ plates, height, label }: { plates: Drawn[]; height: number; label?: string }) {
+function BarPicture({ plates, half, label }: { plates: Drawn[]; half: boolean; label: string }) {
   let x = SLEEVE
   const placed = plates.map((p) => {
     const at = x
@@ -46,14 +46,15 @@ function BarPicture({ plates, height, label }: { plates: Drawn[]; height: number
     return { ...p, x: at }
   })
   // Long enough for the sleeve to show past the plates, whatever is on it.
-  const width = Math.max(label ? 300 : 150, x + 24)
+  const width = Math.max(half ? 150 : 300, x + 24)
   return (
     <svg
       className="barpicture"
       viewBox={`0 0 ${width} 104`}
-      height={height}
+      height={half ? 76 : 104}
       preserveAspectRatio="xMinYMid meet"
-      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      role="img"
+      aria-label={label}
     >
       <rect x={0} y={49} width={48} height={6} fill="#6d6d6d" />
       <rect x={SLEEVE - 6} y={48} width={width - SLEEVE + 6} height={8} fill="#4a4a4a" />
@@ -115,265 +116,119 @@ function PlateNumbers({ plates }: { plates: number[] }) {
 const spoken = (plates: number[]) =>
   plates.length === 0 ? 'Nothing on the bar' : `Each side, inside to outside: ${plates.join(', ')}`
 
-const orList = (weights: number[]) => weights.join(' or ')
-
-function EditLink({ onClick }: { onClick: () => void }) {
+/** The nearest weights that will do, as buttons that fill in the sets. */
+function Picks({ options, weight, onPick }: { options: number[]; weight: number; onPick: (w: number) => void }) {
   return (
-    <button className="weightslink" onClick={onClick}>
-      Edit my weights
-    </button>
+    <span className="loadpicks">
+      {options.map((w) => (
+        <button key={w} aria-pressed={w === weight} onClick={() => onPick(w)}>
+          {w}
+        </button>
+      ))}
+    </span>
   )
 }
 
+const capital = (text: string) => text[0].toUpperCase() + text.slice(1)
+
 /**
- * What to put on the bar. Normally one picture, with what to change from the
- * last lift. When the program's number can't be made, the weights either side of
- * it as buttons instead, with the closest already in the boxes.
+ * What to put on the bar: the drawing, the same thing in numbers, and what to
+ * change to get there. The weight itself is in the boxes right below, so it
+ * isn't said again here. Only when it can't be loaded is there anything to add.
  */
 export function BarbellLoad({
   loader,
-  bar,
   weight,
   ideal,
   before,
-  then,
+  barName,
   hint,
+  half = false,
   onPick,
-  onEditWeights,
 }: {
   loader: Loader
-  /** Which bar this is, when there are two in use. */
-  bar?: 1 | 2
   weight: number
   /** The program's own number, when it had to be changed to fit. */
   ideal?: number
-  /** What the last barbell lift left on the bar. */
-  before: { plates: number[]; from: string } | null
-  /** The weight this bar goes to next, when it changes partway through. */
-  then?: { weight: number; plates: number[] }
+  /** What is on the bar already, and which lift left it there if not this one. */
+  before: { plates: number[]; from?: string } | null
+  /** Which bar to use, when there are two different ones. */
+  barName?: string
   /** Anything else to know before loading it. */
   hint?: string
+  /** Drawn for half a card, as one of a pair. */
+  half?: boolean
   onPick: (weight: number) => void
-  onEditWeights: () => void
 }) {
   const plates = loader.plates(weight)
   const change = plates && before ? plateChange(before.plates, plates) : null
-  const next = plates && then ? plateChange(plates, then.plates) : null
-  const changeLine = (
-    <>
-      {change && (
-        <div className="platechange">
-          From {before!.from}: {change.text}
-        </div>
-      )}
-      {hint && <div className="note">{hint}</div>}
-      {next && next.kind !== 'same' && (
-        <div className="note">
-          Then {then!.weight}: {next.text}
-        </div>
-      )}
-    </>
-  )
-  const title = bar ? `Bar ${bar} · each side` : 'Load each side'
-  const options = ideal === undefined ? [] : loader.options(ideal)
+  const instead = ideal !== undefined && plates && loader.options(ideal).includes(weight) ? ideal : undefined
 
-  // A weight typed over the suggestion that isn't one of the two on offer gets
-  // the ordinary picture: the choice below is about the program's number.
-  if (ideal !== undefined && options.length > 0 && (options.includes(weight) || !plates)) {
-    const why = loader.why(ideal)
-    return (
-      <div className="loadpanel">
-        <div className="loadhead">
-          <span>{title}</span>
-          <EditLink onClick={onEditWeights} />
-        </div>
-        <div className="loadwhy">
-          {why.text} {options.length > 1 ? 'Pick the closest:' : 'The closest you have:'}
-        </div>
-        <div className="loadoptions">
-          {options.map((w) => (
-            <button key={w} className="loadopt" aria-pressed={w === weight} onClick={() => onPick(w)}>
-              <span className="loadoptweight">{w}</span>
-              <BarPicture plates={drawn(loader.plates(w) ?? [], null)} height={64} />
-              <span className="loadoptplates">
-                <PlateNumbers plates={loader.plates(w) ?? []} />
-              </span>
-            </button>
-          ))}
-        </div>
-        {changeLine}
-        {why.missing !== undefined && (
-          <div className="note">
-            Got {why.have ? 'another' : 'a'} pair of {why.missing}s?{' '}
-            <button className="weightslink inline" onClick={onEditWeights}>
-              Add them to my weights
-            </button>{' '}
-            and {ideal} works.
-          </div>
-        )}
-      </div>
-    )
-  }
+  let changeText: string | null = null
+  if (change?.kind === 'same') changeText = before?.from ? `Same plates as ${before.from}` : null
+  else if (change) changeText = before?.from ? `From ${before.from}: ${change.text}` : capital(change.text)
 
   return (
-    <div className="loadpanel">
-      <div className="loadhead">
-        <span>{title}</span>
-        <EditLink onClick={onEditWeights} />
-      </div>
-      {plates ? (
-        <>
-          <BarPicture plates={drawn(plates, change)} height={104} label={spoken(plates)} />
-          <div className="loadrow">
+    <div className={`loadpanel${half ? ' half' : ''}`}>
+      <BarPicture
+        plates={plates ? drawn(plates, change) : []}
+        half={half}
+        label={plates ? spoken(plates) : 'Nothing to load for this weight'}
+      />
+      <div className="loadrow">
+        {plates ? (
+          <>
             <span className="loadnumbers">
               <PlateNumbers plates={plates} />
             </span>
-            {plates.length > 0 && (
-              <span className="loadmath">
-                {loader.bar} bar + 2 × {plates.reduce((a, b) => a + b, 0)}
-              </span>
-            )}
-          </div>
-          {changeLine}
-        </>
-      ) : (
-        <>
-          {/* Same height as the picture and its numbers, so the box being typed
-              into doesn't jump about under your thumb. */}
-          <BarPicture plates={[]} height={104} label="Nothing to load for this weight" />
-          <div className="loadrow">
-            <span className="loadmiss">
-              {loader.why(weight).text} Closest: {orList(loader.options(weight))}.
-            </span>
-          </div>
-        </>
+            {plates.length > 0 && <span className="loadside">each side</span>}
+          </>
+        ) : (
+          <>
+            <span className="loadmiss">Can't load {weight}. Use</span>
+            <Picks options={loader.options(weight)} weight={weight} onPick={onPick} />
+          </>
+        )}
+      </div>
+      {barName && <div className="loadside">{barName}</div>}
+      {changeText && <div className="platechange">{changeText}</div>}
+      {hint && <div className="loadwhy">{hint}</div>}
+      {instead !== undefined && (
+        <div className="loadwhy">
+          {loader.why(instead).text} Use{' '}
+          <Picks options={loader.options(instead)} weight={weight} onPick={onPick} />
+        </div>
       )}
     </div>
   )
 }
 
-function DumbbellPicture() {
-  return (
-    <svg className="dumbbellpicture" width={56} height={32} viewBox="0 0 56 32" aria-hidden="true">
-      <rect x={18} y={14} width={20} height={4} fill="#9a9a9a" />
-      <rect x={2} y={6} width={8} height={20} fill="#e8e8e8" />
-      <rect x={10} y={2} width={8} height={28} fill="#e8e8e8" />
-      <rect x={38} y={2} width={8} height={28} fill="#e8e8e8" />
-      <rect x={46} y={6} width={8} height={20} fill="#e8e8e8" />
-    </svg>
-  )
-}
-
-/** Which dumbbells to pick up, and where the next jump goes. */
+/**
+ * Says something only when the dumbbell asked for isn't one you own. When it is,
+ * the number in the boxes is the one to pick up, and there is nothing to add.
+ */
 export function DumbbellLoad({
   eq,
   count,
   weight,
   ideal,
-  jump,
-  held,
-  increment,
-  threshold,
   onPick,
-  onEditWeights,
 }: {
   eq: Equipment
   count: 1 | 2
   weight: number
   ideal?: number
-  /** The dumbbell a threshold would move to, or null when there isn't one. */
-  jump: number | null
-  held: boolean
-  increment: number
-  threshold: number
   onPick: (weight: number) => void
-  onEditWeights: () => void
 }) {
   const owned = eq.dumbbells.includes(weight)
-  const name = (w: number) => (count === 1 ? `one ${w}` : `the ${w}s`)
-  const options = ideal === undefined ? [] : fitDumbbell(eq, ideal).options
-  const heaviest = Math.max(...eq.dumbbells)
-  const choosing = ideal !== undefined && (options.includes(weight) || !owned)
-
+  const wanted = !owned ? weight : ideal !== undefined && fitDumbbell(eq, ideal).options.includes(weight) ? ideal : null
+  if (wanted === null) return null
   return (
     <div className="loadpanel">
-      <div className="loadhead">
-        <span>{count === 1 ? 'Dumbbell' : 'Dumbbells'}</span>
-        <EditLink onClick={onEditWeights} />
+      <div className="loadwhy">
+        You don't have {count === 1 ? `a ${wanted}` : `${wanted}s`}. Use{' '}
+        <Picks options={fitDumbbell(eq, wanted).options} weight={weight} onPick={onPick} />
       </div>
-      {choosing ? (
-        <>
-          <div className="loadwhy">
-            You don't have {count === 1 ? `a ${ideal}` : `${ideal}s`}.{' '}
-            {options.length > 1 ? 'Pick the closest:' : 'The closest you have:'}
-          </div>
-          <div className="loadoptions">
-            {options.map((w) => (
-              <button key={w} className="loadopt" aria-pressed={w === weight} onClick={() => onPick(w)}>
-                <span className="loadoptweight">Use {name(w)}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <>
-          <div className="loadrow">
-            <DumbbellPicture />
-            {owned ? (
-              <span className="loadnumbers">Use {name(weight)}</span>
-            ) : (
-              <span className="loadmiss">
-                You don't have {count === 1 ? `a ${weight}` : `${weight}s`}. Closest:{' '}
-                {orList(fitDumbbell(eq, weight).options)}.
-              </span>
-            )}
-          </div>
-          <div className="dumbbellrack" aria-hidden="true">
-            {eq.dumbbells.map((d) => (
-              <span key={d} className={d === weight ? 'on' : undefined}>
-                {d}
-              </span>
-            ))}
-          </div>
-          {owned && !held && weight === heaviest && (
-            <div className="note">
-              That's your heaviest, so there's no weight jump to make. Reps keep climbing past{' '}
-              {threshold} instead, until you{' '}
-              <button className="weightslink inline" onClick={onEditWeights}>
-                add a heavier one
-              </button>
-              .
-            </div>
-          )}
-          {owned && jump !== null && (
-            <div className="note">
-              {jump === weight + increment
-                ? `Next jump is ${name(jump)}, and you have ${count === 1 ? 'it' : 'them'}.`
-                : `Next jump is ${name(jump)}, the closest you have to ${weight + increment}.`}
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  )
-}
-
-/** What the outlines mean. Shown once, under the cards, when any card uses them. */
-export function PlateLegend() {
-  return (
-    <div className="platelegend" aria-hidden="true">
-      <span>
-        <i className="on" />
-        Already on
-      </span>
-      <span>
-        <i className="added" />
-        Put on
-      </span>
-      <span>
-        <i className="off" />
-        Take off
-      </span>
     </div>
   )
 }

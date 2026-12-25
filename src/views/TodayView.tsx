@@ -4,7 +4,6 @@ import {
   describeDue,
   draftKey,
   getPrescription,
-  jumpFrom,
   offersPullUpsOnly,
   peekNext,
   proposeChanges,
@@ -14,9 +13,9 @@ import {
 } from '../engine/engine'
 import { pullUpSets, todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
-import { BarbellLoad, DumbbellLoad, PlateLegend } from './LoadPanel'
+import { BarbellLoad, DumbbellLoad } from './LoadPanel'
 import { hasDumbbells, hasPlates, loaderFor, shareable, type Loader } from '../engine/plates'
-import { activePairs, barOf, equipmentOn, isBarbellPair, isTopSet, supersetSteps } from '../engine/superset'
+import { activePairs, barOf, equipmentOn, isBarbellPair, isTopSet, supersetColumns, supersetSteps } from '../engine/superset'
 import { accessoryDef } from '../engine/program'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
@@ -276,14 +275,13 @@ export default function TodayView({
   const eq = state.equipment
   interface LiftLoad {
     loader: Loader
-    bar?: 1 | 2
     /** Which exercise's weight is drawn, and set when an option is picked. */
     ix: number
     weight: number
-    before: { plates: number[]; from: string } | null
-    then?: { weight: number; plates: number[] }
+    before: { plates: number[]; from?: string } | null
     hint?: string
   }
+  const askWeights = !hasPlates(eq) && !hasDumbbells(eq) && !state.equipmentDismissed
   /** Keyed by exercise position for a card of its own, and by lift for half of a pair. */
   const loads = new Map<number | string, LiftLoad>()
   if (hasPlates(eq)) {
@@ -294,10 +292,11 @@ export default function TodayView({
     const left: Record<1 | 2, Left> = { 1: null, 2: null }
     const leftOn = (bar: 1 | 2, id: string) => {
       const was = left[bar]
-      if (!was) return null
-      const from = was.ex.id !== id ? was.ex.name : was.ex.type === 'S1' ? 'your top set' : 'your last sets'
-      return { plates: was.plates, from }
+      return was && { plates: was.plates, from: was.ex.id !== id ? was.ex.name : undefined }
     }
+    // Once a set has been lifted at a weight the bar is already changed over, so
+    // there is nothing left to say about getting there.
+    const lifted = (ix: number) => !!draft[ix]?.sets.some((x) => x.done)
 
     for (const block of blocks) {
       if ('ix' in block) {
@@ -305,7 +304,7 @@ export default function TodayView({
         const weight = weightNow(block.ix)
         if (ex.kind !== 'barbell') continue
         const loader = loaderFor(eq)
-        if (weight !== null) loads.set(block.ix, { loader, ix: block.ix, weight, before: leftOn(1, ex.id) })
+        if (weight !== null) loads.set(block.ix, { loader, ix: block.ix, weight, before: lifted(block.ix) ? null : leftOn(1, ex.id) })
         const plates = weight === null ? null : loader.plates(weight)
         left[1] = plates && { plates, ex }
         continue
@@ -356,25 +355,23 @@ export default function TodayView({
         const theirs = other?.onTop ? other.topPlates : null
         const hint =
           twoBars && now && theirs && !lift.onTop && !shareable(eq, now, theirs)
-            ? `Load this after the ${nameOf(other.id)} top set, which needs some of the same plates.`
+            ? `Load after the first ${nameOf(other.id)} set. It needs these plates.`
             : undefined
-        const common = { bar: twoBars ? lift.bar : undefined, hint }
         if (lift.onTop && lift.top !== null) {
           loads.set(lift.id, {
-            ...common,
+            hint,
             loader: lift.alone,
             ix: lift.topIx!,
             weight: lift.top,
-            before: carried,
-            then: lift.work !== null && lift.workPlates ? { weight: lift.work, plates: lift.workPlates } : undefined,
+            before: lifted(lift.topIx!) ? null : carried,
           })
         } else if (lift.work !== null) {
           loads.set(lift.id, {
-            ...common,
+            hint,
             loader: lift.beside,
             ix: lift.workIx,
             weight: lift.work,
-            before: lift.topPlates ? { plates: lift.topPlates, from: 'your top set' } : carried,
+            before: lifted(lift.workIx) ? null : lift.topPlates ? { plates: lift.topPlates } : carried,
           })
         }
         if (twoBars || lifts.length === 1) left[lift.bar] = lift.workPlates && { plates: lift.workPlates, ex: workEx }
@@ -392,6 +389,22 @@ export default function TodayView({
       reps: s.reps,
       seconds: s.seconds,
     })
+  }
+
+  const resetExercise = (exIx: number) => {
+    setDraft((d) =>
+      d.map((ex, i) =>
+        i === exIx
+          ? {
+              ...ex,
+              sets: ex.sets.map((set, j) => {
+                const s = rx.exercises[exIx]?.sets[j]
+                return s ? { ...set, weight: s.weight ?? undefined, reps: s.reps, seconds: s.seconds } : set
+              }),
+            }
+          : ex,
+      ),
+    )
   }
 
   // Pull-ups count as sets alongside everything else, so the total says what was
@@ -489,8 +502,30 @@ export default function TodayView({
     )
   }
 
+  // Flags that only repeat a badge, or the numbers already in the boxes.
+  const repeats = (f: string) =>
+    f === 'Push reps today' || f === 'Maintenance' || f === "Repeat this week's reps" || f.startsWith('S1:')
+
+  /** The suggestion, once the boxes no longer say it: changed, unknown, or only remembered. */
+  const suggestedLine = (exIx: number, resetAll = false) => {
+    const ex = rx.exercises[exIx]
+    const changed = (draft[exIx]?.sets ?? []).some((set, i) => ex.sets[i] && !sameAsSuggested(set, ex.sets[i]))
+    const unknown = ex.kind !== 'hold' && (ex.sets[0]?.weight ?? null) === null
+    if (!changed && !unknown && ex.weightSource !== 'history') return null
+    return (
+      <div className="suggested" key={`suggested-${exIx}`}>
+        <span className="sugglabel">Suggested</span> {suggestionText(ex)}
+        {resetAll && changed && (
+          <button className="resetset" title="Restore the suggested numbers" onClick={() => resetExercise(exIx)}>
+            <RestoreIcon />
+          </button>
+        )}
+      </div>
+    )
+  }
+
   const flagsOf = (ex: PrescribedExercise) => {
-    const shown = ex.flags.filter((f) => f !== 'Push reps today' && f !== 'Maintenance')
+    const shown = ex.flags.filter((f) => !repeats(f))
     return (
       shown.length > 0 && (
         <div className="flags">
@@ -504,20 +539,22 @@ export default function TodayView({
     )
   }
 
-  const barbellPanel = (key: number | string) => {
+  // Which bar only matters when there are two different ones.
+  const barsDiffer = !!eq?.bar2 && eq.bar2 !== eq.bar
+
+  const barbellPanel = (key: number | string, half = false) => {
     const load = loads.get(key)
     if (!load) return null
     return (
       <BarbellLoad
         loader={load.loader}
-        bar={load.bar}
         weight={load.weight}
         ideal={rx.exercises[load.ix].idealWeight}
         before={load.before}
-        then={load.then}
+        barName={barsDiffer ? `${load.loader.bar} lb bar` : undefined}
         hint={load.hint}
+        half={half}
         onPick={(w) => setWeight(load.ix, w)}
-        onEditWeights={onEditWeights}
       />
     )
   }
@@ -532,39 +569,19 @@ export default function TodayView({
         count={accessoryDef(ex.id)?.dumbbells ?? 2}
         weight={weight}
         ideal={ex.idealWeight}
-        jump={jumpFrom(state, ex.id, weight)}
-        held={!!state.accessories[ex.id]?.holdWeight}
-        increment={state.accessories[ex.id]?.increment ?? 5}
-        threshold={accessoryDef(ex.id)?.threshold ?? 0}
         onPick={(w) => setWeight(exIx, w)}
-        onEditWeights={onEditWeights}
       />
     )
   }
 
-  const setRow = (
-    exIx: number,
-    setIx: number,
-    /** Where this set falls in a superset, which needs to say whose set it is. */
-    turn?: { n: number; next: boolean; detail: string },
-  ) => {
+  const setRow = (exIx: number, setIx: number) => {
     const ex = rx.exercises[exIx]
     const set = draft[exIx]?.sets[setIx]
     const suggested = ex.sets[setIx]
     if (!set) return null
     return (
-      <div
-        className={`setrow${set.done ? ' done' : ''}${turn ? ' superrow' : ''}${turn?.next ? ' next' : ''}`}
-        key={`${exIx}-${setIx}`}
-        aria-current={turn?.next ? 'step' : undefined}
-      >
-        {turn && (
-          <span className="superwho">
-            {ex.name}
-            {turn.detail && <small>{turn.detail}</small>}
-          </span>
-        )}
-        <span className="setlabel">{turn ? turn.n : `S${setIx + 1}`}</span>
+      <div className={`setrow${set.done ? ' done' : ''}`} key={setIx}>
+        <span className="setlabel">S{setIx + 1}</span>
         {/* The prescription decides which boxes a row has, not the draft:
             clearing a plank's seconds must not turn it into weight × reps. */}
         {ex.kind !== 'hold' ? (
@@ -637,9 +654,7 @@ export default function TodayView({
           {pencil(exIx)}
         </div>
         {flagsOf(ex)}
-        <div className="suggested">
-          <span className="sugglabel">Suggested</span> {suggestionText(ex)}
-        </div>
+        {suggestedLine(exIx)}
         {barbellPanel(exIx)}
         {dumbbellPanel(exIx)}
         {sets.map((_, setIx) => setRow(exIx, setIx))}
@@ -652,69 +667,132 @@ export default function TodayView({
     )
   }
 
+  /** One set of a pair. Its column says whose it is, so it is only the numbers. */
+  const setCell = (exIx: number, setIx: number, n: number, next: boolean) => {
+    const ex = rx.exercises[exIx]
+    const set = draft[exIx]?.sets[setIx]
+    if (!set) return null
+    const say = (what: string) => `${ex.name}, set ${n}, ${what}`
+    return (
+      <div
+        className={`supercell${set.done ? ' done' : ''}${next ? ' next' : ''}`}
+        key={`${exIx}-${setIx}`}
+        aria-current={next ? 'step' : undefined}
+      >
+        {ex.kind !== 'hold' ? (
+          <>
+            <NumField
+              ariaLabel={say('weight')}
+              value={set.weight}
+              placeholder="wt"
+              onChange={(v) => updateSet(exIx, setIx, { weight: v })}
+            />
+            <span className="unit">×</span>
+            <NumField
+              ariaLabel={say('reps')}
+              value={set.reps}
+              inputMode="numeric"
+              onChange={(v) => updateSet(exIx, setIx, { reps: v })}
+            />
+          </>
+        ) : (
+          <>
+            <NumField
+              ariaLabel={say('seconds')}
+              value={set.seconds}
+              inputMode="numeric"
+              onChange={(v) => updateSet(exIx, setIx, { seconds: v })}
+            />
+            <span className="unit">sec</span>
+          </>
+        )}
+        <input
+          type="checkbox"
+          aria-label={say('done')}
+          checked={set.done}
+          onChange={(e) => markDone(exIx, setIx, e.target.checked)}
+        />
+        <TurnChip turn={ex.sets[setIx]?.turn} />
+      </div>
+    )
+  }
+
+  const isDone = (st: { exIx: number; setIx: number }) => !!draft[st.exIx]?.sets[st.setIx]?.done
+
   const supersetCard = (pair: SupersetPair) => {
+    const columns = supersetColumns(rx.exercises, pair)
     const steps = supersetSteps(rx.exercises, pair)
-    const isDone = (st: (typeof steps)[number]) => !!draft[st.exIx]?.sets[st.setIx]?.done
-    const next = steps.findIndex((st) => !isDone(st))
-    const allDone = steps.length > 0 && next < 0
+    const next = steps.find((st) => !isDone(st))
+    const allDone = steps.length > 0 && !next
+    // Only one card says "next": the first unfinished pair, or one already started.
+    const current =
+      steps.some(isDone) ||
+      pairs.find((p) => supersetSteps(rx.exercises, p).some((st) => !isDone(st))) === pair
     const bothBarbell = isBarbellPair(rx.exercises, pair)
-    const barOn = (id: string) => (eq?.bar2 && bothBarbell ? barOf(state, rx.exercises, id) : undefined)
-    // Listed by bar, so the panels sit in the same order as the bars do.
-    const ids = [pair.a, pair.b].sort((x, y) => (barOn(x) ?? 0) - (barOn(y) ?? 0))
+    const rounds = Math.max(...columns.map((c) => c.steps.length))
+    const panels = columns.map(({ id, steps: own }) => barbellPanel(id, true) ?? dumbbellPanel(own[0].exIx))
     return (
       <div className={`card supercard${allDone ? ' done' : ''}`} key={`${pair.a}+${pair.b}`}>
         <div className="titlerow">
-          <h3>
-            {nameOf(ids[0])} + {nameOf(ids[1])}
-          </h3>
-          <span className="badge s2">Superset</span>
+          <h3>Superset</h3>
+          <span className="superhow">Across, then down</span>
         </div>
         {bothBarbell && hasPlates(eq) && !eq.bar2 && (
           <div className="note">
-            My weights has one bar.{' '}
             <button className="weightslink inline" onClick={onEditWeights}>
               Add your second bar
             </button>{' '}
-            to see both loaded from the plates you own.
+            to see how to load both at once.
           </div>
         )}
-        {ids.map((id) => (
-          <div className="superlift" key={id}>
-            {ixsOf(id).map((exIx, i) => {
-              const ex = rx.exercises[exIx]
-              return (
-                <div key={exIx}>
-                  <div className="superhead">
-                    {i === 0 && <h4>{ex.name}</h4>}
-                    {i > 0 && <span className="superthen">Then</span>}
-                    {badges(ex)}
-                    {pencil(exIx)}
-                  </div>
-                  {flagsOf(ex)}
-                  <div className="suggested">
-                    <span className="sugglabel">Suggested</span> {suggestionText(ex)}
-                  </div>
-                </div>
-              )
-            })}
-            {barbellPanel(id)}
-            {ixsOf(id).map((exIx) => (
-              <div key={exIx}>{dumbbellPanel(exIx)}</div>
-            ))}
-            {rx.exercises[ixsOf(id)[0]].note && (
-              <div className="note">{rx.exercises[ixsOf(id)[0]].note}</div>
-            )}
-          </div>
-        ))}
-        <div className="superorder">In this order</div>
-        {steps.map((st, i) => {
-          const bar = barOn(rx.exercises[st.exIx].id)
-          const detail = [bar && `Bar ${bar}`, st.top && 'top set'].filter(Boolean).join(' · ')
-          return setRow(st.exIx, st.setIx, { n: i + 1, next: i === next, detail })
+        <div className="supergrid">
+          {columns.map(({ id, steps: own }) => {
+            // The slot being worked on: the top set until it's done, then the rest.
+            const now = own.find((st) => !isDone(st)) ?? own[own.length - 1]
+            const ex = rx.exercises[now.exIx]
+            return (
+              <div className="superhead" key={id}>
+                <h4>{ex.name}</h4>
+                {pencil(now.exIx)}
+                {ex.flags.includes('Push reps today') ? (
+                  <span className="rpe">Push reps</span>
+                ) : (
+                  ex.rpe && <span className="rpe">RPE {ex.rpe}</span>
+                )}
+                {ixsOf(id).map((exIx) => suggestedLine(exIx, true))}
+              </div>
+            )
+          })}
+          {panels.some(Boolean) && panels.map((panel, i) => <div key={`load-${i}`}>{panel}</div>)}
+          {Array.from({ length: rounds }, (_, i) =>
+            columns.map(({ id, steps: own }) =>
+              own[i] ? (
+                setCell(
+                  own[i].exIx,
+                  own[i].setIx,
+                  i + 1,
+                  current && own[i].exIx === next?.exIx && own[i].setIx === next.setIx,
+                )
+              ) : (
+                <div key={`${id}-none-${i}`} />
+              ),
+            ),
+          )}
+        </div>
+        {columns.map(({ id }) => {
+          const ex = rx.exercises[ixsOf(id)[0]]
+          const extra = [...ex.flags.filter((f) => !repeats(f)), ex.note].filter(Boolean)
+          return (
+            extra.length > 0 && (
+              <div className="note" key={`note-${id}`}>
+                <b>{ex.name}:</b> {extra.join(' · ')}
+              </div>
+            )
+          )
         })}
         <div className="cardactions">
           {markAll([...new Set(steps.map((st) => st.exIx))], allDone)}
-          {eq?.bar2 && bothBarbell && (
+          {barsDiffer && bothBarbell && (
             <button
               onClick={() => savePairs(pairs.map((p) => (p === pair ? { ...p, swapBars: !p.swapBars } : p)))}
             >
@@ -731,8 +809,16 @@ export default function TodayView({
     <>
       <div className="header">
         <h2>{rx.title}</h2>
-        <div className="pos">
-          Day {rx.dayNumber} of {rx.cycleLength} · Block {rx.block} · Month {rx.month} · Week {rx.week}
+        <div className="posrow">
+          <div className="pos">
+            Day {rx.dayNumber} of {rx.cycleLength} · Block {rx.block} · Month {rx.month} · Week {rx.week}
+          </div>
+          {/* Once, up here, rather than on every card. */}
+          {!askWeights && (
+            <button className="weightslink" onClick={onEditWeights}>
+              My weights
+            </button>
+          )}
         </div>
       </div>
 
@@ -755,7 +841,7 @@ export default function TodayView({
 
       {/* Asked once, where the answer gets used. Turned down, it stays down, and
           My weights is still there in Settings. */}
-      {!hasPlates(eq) && !hasDumbbells(eq) && !state.equipmentDismissed && (
+      {askWeights && (
         <div className="card askweights">
           <h3>What weights do you have?</h3>
           <div className="note">
@@ -773,7 +859,6 @@ export default function TodayView({
       <div className="cardgrid">
         {blocks.map((block) => ('ix' in block ? soloCard(block.ix) : supersetCard(block.pair)))}
       </div>
-      {[...loads.values()].some((l) => l.before) && <PlateLegend />}
 
       <div className="completebar">
         <button className="primary" onClick={openConfirm}>

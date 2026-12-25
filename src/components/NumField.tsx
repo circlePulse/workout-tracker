@@ -18,6 +18,7 @@ import { useState } from 'react'
  */
 export default function NumField({
   label,
+  ariaLabel,
   value,
   onChange,
   placeholder,
@@ -25,6 +26,8 @@ export default function NumField({
   invalid = false,
 }: {
   label?: string
+  /** Said but not shown, where the layout already makes it plain on screen. */
+  ariaLabel?: string
   value: number | undefined
   onChange: (v: number | undefined) => void
   placeholder?: string
@@ -53,6 +56,7 @@ export default function NumField({
   const input = (
     <input
       type="number"
+      aria-label={ariaLabel}
       inputMode={inputMode}
       className={invalid ? 'invalid' : undefined}
       value={text}

@@ -184,6 +184,21 @@ input[type='checkbox']:checked {
   flex: 0 1 auto;
 }
 
+.header .posrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+
+/* Under the name it takes the whole width, so the link sits at the far end. */
+@media (max-width: 559px) {
+  .header .posrow {
+    width: 100%;
+  }
+}
+
 .header .pos {
   color: var(--muted);
   font-size: 11px;
@@ -1422,19 +1437,6 @@ button .icon {
   opacity: 0.45;
 }
 
-.loadhead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
 /* A link in looks, a button underneath. The tall hit area is pulled back out of
    the layout so it can be thumbed without pushing the picture down. */
 .weightslink {
@@ -1471,10 +1473,10 @@ button .icon {
 
 .loadrow {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  min-height: 34px;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-height: 40px;
 }
 
 .loadnumbers {
@@ -1484,238 +1486,179 @@ button .icon {
   line-height: 1.15;
 }
 
-.dumbbellpicture {
-  flex-shrink: 0;
-}
-
-.dumbbellpicture + span {
-  flex: 1;
-}
-
-.loadnumbers .plus,
-.loadoptplates .plus {
+.loadnumbers .plus {
   color: var(--muted);
 }
 
-.loadmath {
-  font-family: var(--cond);
-  font-size: 14px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-.loadmiss {
-  font-size: 14px;
-  line-height: 1.35;
-}
-
-.platechange {
-  margin-top: 6px;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 0.4px;
-  color: var(--red);
-}
-
-.loadwhy {
-  margin-top: 6px;
-  font-size: 14px;
-  line-height: 1.4;
-}
-
-.loadoptions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.loadopt {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
-  padding: 10px;
-  text-align: left;
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--line);
-}
-
-.loadopt[aria-pressed='true'] {
-  border-color: var(--red);
-  box-shadow: inset 0 0 0 1px var(--red);
-}
-
-.loadoptweight {
-  font-family: var(--head);
-  font-weight: 500;
-  font-size: 22px;
-  line-height: 1.15;
-}
-
-.loadoptplates {
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 15px;
-}
-
-.dumbbellrack {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.dumbbellrack span {
-  padding: 6px 0;
-  text-align: center;
-  border: 1px solid var(--line-dim);
-  color: var(--muted);
-  font-family: var(--cond);
-  font-size: 15px;
-}
-
-.dumbbellrack .on {
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--on-accent);
-  font-weight: 700;
-}
-
-.platelegend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin: 14px 2px 0;
-  font-family: var(--cond);
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.platelegend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.platelegend i {
-  display: inline-block;
-  width: 10px;
-  height: 16px;
-  background: var(--muted);
-}
-
-.platelegend .added {
-  outline: 2px solid var(--text);
-  outline-offset: 1px;
-}
-
-.platelegend .off {
-  background: transparent;
-  border: 2px dashed var(--muted);
-}
-
-/* ---------- supersets ---------- */
-
-.superlift {
-  margin-top: 12px;
-}
-
-.superlift + .superlift {
-  border-top: 1px solid var(--line-dim);
-  padding-top: 12px;
-}
-
-.superhead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.superlift > div + div > .superhead {
-  margin-top: 8px;
-}
-
-.superhead h4,
-.superthen {
-  margin: 0;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 16px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
-/* A lift's working sets, under its top set. */
-.superthen {
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.superhead .badge {
-  margin-left: auto;
-}
-
-.superhead .badge ~ .badge {
-  margin-left: 0;
-}
-
-.superorder {
-  margin-top: 14px;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-/* Two lines: whose set it is, then the numbers. */
-.superrow {
-  flex-wrap: wrap;
-  row-gap: 3px;
-  padding-left: 10px;
-  border-left: 3px solid transparent;
-}
-
-.superrow.next {
-  border-left-color: var(--red);
-}
-
-.superwho {
-  flex-basis: 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 15px;
-  letter-spacing: 0.5px;
-}
-
-.superwho small {
-  font-weight: 600;
+.loadside {
   font-size: 13px;
   color: var(--muted);
 }
 
-.superrow .setlabel {
-  width: 18px;
+.loadmiss,
+.loadwhy {
+  font-size: 14px;
+  line-height: 1.4;
 }
 
-/* The line that strikes out a finished set belongs across its numbers, not in
-   the gap between the two lines. */
-.superrow::after {
-  top: auto;
-  bottom: 23px;
+.platechange {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.3;
+  letter-spacing: 0.4px;
+  color: var(--red);
 }
 
-.card.done .superhead,
-.card.done .superwho {
+.platechange + .loadwhy,
+.loadrow + .loadwhy {
+  margin-top: 4px;
+}
+
+.loadpicks {
+  display: inline-flex;
+  gap: 6px;
+  vertical-align: middle;
+}
+
+.loadpicks button {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-family: var(--head);
+  font-weight: 500;
+  font-size: 17px;
+}
+
+.loadpicks button[aria-pressed='true'] {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-accent);
+}
+
+/* Half a card: one lift of a pair. */
+.loadpanel.half {
+  height: 100%;
+  margin: 0;
+  padding: 6px 8px 8px;
+}
+
+.loadpanel.half .loadnumbers {
+  font-size: 20px;
+}
+
+.loadpanel.half .loadrow {
+  min-height: 30px;
+}
+
+.loadpanel.half .platechange {
+  font-size: 15px;
+}
+
+/* ---------- supersets ---------- */
+
+.superhow {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* A column for each lift, read across and then down. */
+.supergrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+  margin-top: 10px;
+}
+
+.superhead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  column-gap: 6px;
+}
+
+.superhead h4 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+}
+
+.superhead .rpe,
+.superhead .suggested {
+  flex-basis: 100%;
+}
+
+.superhead .suggested {
+  margin-top: 4px;
+}
+
+.superhead .resetset {
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.supercell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--line-dim);
+}
+
+.supercell input[type='number'] {
+  width: 50px;
+  min-height: 38px;
+  padding: 4px 0;
+  font-size: 16px;
+}
+
+.supercell .unit + input[type='number'] {
+  width: 36px;
+}
+
+.supercell input[type='checkbox'] {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+}
+
+.supercell.next {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 1px var(--red);
+}
+
+.supercell.done,
+.card.done .superhead {
   opacity: 0.45;
+}
+
+@media (max-width: 359px) {
+  .supergrid {
+    column-gap: 6px;
+  }
+
+  .supercell {
+    padding: 5px 4px;
+    gap: 4px;
+  }
+
+  .supercell input[type='number'] {
+    width: 42px;
+  }
+
+  .supercell .unit + input[type='number'] {
+    width: 28px;
+  }
 }
 
 .pairlist {

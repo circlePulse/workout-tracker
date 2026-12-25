@@ -29,7 +29,7 @@ export function withPairs(state: ProgramState, pairs: SupersetPair[]): Record<st
 export interface Step {
   exIx: number
   setIx: number
-  /** A single heavier set that goes before the alternating starts. */
+  /** A single heavier set that opens the lift. */
   top: boolean
 }
 
@@ -47,31 +47,40 @@ export function isTopSet(exercises: PrescribedExercise[], exIx: number): boolean
   )
 }
 
+/** One lift of a pair, with its sets in order. */
+export interface Column {
+  id: string
+  steps: Step[]
+}
+
 /**
- * The order a pair's sets are done in.
+ * A pair as two columns to read across and then down, which is the order the
+ * sets are done in: first, second, first, second, and whatever is left over.
  *
- * A top set goes first, on its own. Then the other lift starts, because the one
- * that just did its top set is the one that needs the rest: A top, B A B A B A.
- * With no top set, or one on each, whichever has more sets starts, so they
- * alternate for as long as possible. Whatever is left over finishes alone.
+ * The lift with a top set goes first. That is all "A top set, then B A B A"
+ * comes to, since the other lift then gets in before its next one. With no top
+ * set, or one on each, it is the lift with more sets, so that they alternate for
+ * as long as possible.
  */
-export function supersetSteps(exercises: PrescribedExercise[], pair: SupersetPair): Step[] {
-  const stepsOf = (id: string): Step[] =>
-    exercises.flatMap((ex, exIx) =>
+export function supersetColumns(exercises: PrescribedExercise[], pair: SupersetPair): [Column, Column] {
+  const column = (id: string): Column => ({
+    id,
+    steps: exercises.flatMap((ex, exIx) =>
       ex.id === id ? ex.sets.map((_, setIx) => ({ exIx, setIx, top: isTopSet(exercises, exIx) })) : [],
-    )
-  const [a, b] = [stepsOf(pair.a), stepsOf(pair.b)]
-  const [topA, topB] = [a.filter((s) => s.top), b.filter((s) => s.top)]
-  const [workA, workB] = [a.filter((s) => !s.top), b.filter((s) => !s.top)]
-  const bStarts =
-    topA.length > 0 !== topB.length > 0 ? topA.length > 0 : workB.length > workA.length
-  const [first, second] = bStarts ? [workB, workA] : [workA, workB]
-  const out = [...topA, ...topB]
-  for (let i = 0; i < Math.max(first.length, second.length); i++) {
-    if (first[i]) out.push(first[i])
-    if (second[i]) out.push(second[i])
-  }
-  return out
+    ),
+  })
+  const [a, b] = [column(pair.a), column(pair.b)]
+  const [topA, topB] = [a, b].map((c) => c.steps.some((st) => st.top))
+  const bFirst = topA !== topB ? topB : b.steps.length > a.steps.length
+  return bFirst ? [b, a] : [a, b]
+}
+
+/** The same pair as one list, in the order the sets are done. */
+export function supersetSteps(exercises: PrescribedExercise[], pair: SupersetPair): Step[] {
+  const [first, second] = supersetColumns(exercises, pair).map((c) => c.steps)
+  return Array.from({ length: Math.max(first.length, second.length) }, (_, i) => [first[i], second[i]])
+    .flat()
+    .filter((st): st is Step => st !== undefined)
 }
 
 /** The pairs that really apply to a list of exercises: both there, neither used twice. */

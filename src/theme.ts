@@ -268,12 +268,9 @@ body { background: #fff; color: #000; }
   margin: 0.7em 0;
 }
 
-.loadhead,
 .loadrow,
-.loadoptions,
-.dumbbellrack,
 .dumbbellchips,
-.platelegend,
+.supercell,
 .weightsbar,
 .weightsother,
 .askactions,
@@ -286,30 +283,30 @@ body { background: #fff; color: #000; }
   gap: 0.6em;
 }
 
-.loadhead, .loadrow { justify-content: space-between; }
 .barpicture { display: block; max-width: 100%; }
-.loadopt { background: #111; color: #fff; border: 1px solid #999; text-align: left; }
-.loadopt > * { display: block; }
-.dumbbellrack .on { outline: 2px solid #fff; padding: 0 0.3em; }
+.loadpanel.half { margin: 0; }
+.loadpicks button { margin-right: 0.4em; }
 .platesize { width: 4em; }
-.superhead h4 { margin: 0.6em 0; }
-.superlift + .superlift { border-top: 1px solid #999; }
-.superorder { margin-top: 1em; font-weight: bold; }
-.superwho { flex-basis: 100%; font-weight: bold; }
-.superwho small { margin-left: 0.5em; font-weight: normal; }
-.superrow { margin-bottom: 0.4em; }
-.superrow.next { border-left: 4px solid #1a73e8; padding-left: 0.4em; }
+.superhead h4 { margin: 0; }
+.superhead .rpe, .superhead .suggested { flex-basis: 100%; }
+/* The two columns are the order of the sets, so they have to survive. */
+.supergrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5em;
+  margin: 0.6em 0;
+}
+.supercell { border: 1px solid #ccc; padding: 0.3em; }
+.supercell input[type='number'] { width: 3em; }
+.supercell .unit + input[type='number'] { width: 2em; }
+.supercell.next { outline: 3px solid #1a73e8; }
 .platerow svg { background: #111; }
 .weightslabel { margin-top: 1em; font-weight: bold; }
 .weightscard input[type='number'] { width: 5em; margin-left: 0.4em; }
 
 /* What's picked is a filled chip in the app. Here it is a heavier outline. */
 .chip[aria-pressed='true'],
-.loadopt[aria-pressed='true'] { outline: 3px solid #1a73e8; font-weight: bold; }
-
-.platelegend i { display: inline-block; width: 0.6em; height: 1em; background: #777; margin-right: 0.4em; }
-.platelegend .added { outline: 2px solid #000; outline-offset: 1px; }
-.platelegend .off { background: none; border: 2px dashed #777; }
+.loadpicks button[aria-pressed='true'] { outline: 3px solid #1a73e8; font-weight: bold; }
 
 /* Notes are explanations, and several are spans that otherwise run straight
    into the label they explain — "Plain modeTurns the stylesheet off". */
@@ -738,24 +735,23 @@ const WIN98_CSS = `
   background: #111111;
 }
 
-[data-win98] .loadhead,
 [data-win98] .superhead h4,
-[data-win98] .superthen,
-[data-win98] .superorder,
-[data-win98] .superwho,
 [data-win98] .weightslabel {
   text-transform: none;
   letter-spacing: 0;
 }
 
-/* Links and pictures, not buttons with a face of their own. */
+/* A link, not a button with a face of its own. */
 [data-win98] .weightslink,
-[data-win98] .weightslink:active:not(:disabled),
-[data-win98] .loadopt,
-[data-win98] .loadopt:active:not(:disabled) {
+[data-win98] .weightslink:active:not(:disabled) {
   background: transparent;
   color: var(--text);
   box-shadow: none;
+}
+
+/* In the header it sits on the desktop, like the rest of the text there. */
+[data-win98] .header .weightslink {
+  color: #fff;
 }
 
 [data-win98] .weightslink {
@@ -767,16 +763,7 @@ const WIN98_CSS = `
   font: inherit;
 }
 
-[data-win98] .loadopt {
-  border: 1px solid var(--line);
-  padding: 8px;
-}
-
-[data-win98] .loadopt[aria-pressed='true'] {
-  border-color: var(--red);
-  box-shadow: inset 0 0 0 1px var(--red);
-}
-
+[data-win98] .loadpicks button[aria-pressed='true'],
 [data-win98] .chip[aria-pressed='true'] {
   background: var(--red);
   color: var(--on-accent);
@@ -787,13 +774,10 @@ const WIN98_CSS = `
   color: #000;
 }
 
-[data-win98] .platelegend {
+/* On the card's title bar. */
+[data-win98] .superhow {
   color: #fff;
 }
-
-[data-win98] .platelegend i { background: #d0d0d0; }
-[data-win98] .platelegend .added { outline-color: #fff; }
-[data-win98] .platelegend .off { background: transparent; border-color: #d0d0d0; }
 `
 
 /**
