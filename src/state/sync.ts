@@ -173,11 +173,18 @@ export function useSyncedState() {
   const enableTestData = useCallback(() => {
     // Sample data, not a sample skin: the accent and plain mode are preferences
     // about the app rather than facts about the program, so they carry over.
-    // Without this, switching to test data silently repaints everything.
-    const generated = { ...generateTestState(), accent: state?.accent, plain: state?.plain }
+    // Without this, switching to test data silently repaints everything. The
+    // weights you own are a fact about your gym, so they come along too.
+    const generated = {
+      ...generateTestState(),
+      accent: state?.accent,
+      plain: state?.plain,
+      equipment: state?.equipment,
+      equipmentDismissed: state?.equipmentDismissed,
+    }
     setTestState(generated)
     saveTestState(generated)
-  }, [state?.accent, state?.plain])
+  }, [state?.accent, state?.plain, state?.equipment, state?.equipmentDismissed])
 
   const revertTestData = useCallback(() => {
     setTestState(null)

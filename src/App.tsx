@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { completeDay, completePullUpsOnly } from './engine/engine'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { completeDay, completePullUpsOnly, setEquipment } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
@@ -34,6 +34,32 @@ export default function App() {
     revertTestData,
   } = useSyncedState()
   const [tab, setTab] = useState<Tab>('today')
+
+  // Set while Settings was opened from a card on Today, which is a detour in
+  // the middle of a workout: it opens on My weights and offers the way back to
+  // the same place on the page. The tab bar drops it, because that is just
+  // going to Settings.
+  const [detourFrom, setDetourFrom] = useState<number | null>(null)
+  const returnTo = useRef<number | null>(null)
+  const go = (next: Tab) => {
+    setDetourFrom(null)
+    setTab(next)
+  }
+  const openWeights = () => {
+    setDetourFrom(window.scrollY)
+    setTab('settings')
+  }
+  const backToWorkout = () => {
+    returnTo.current = detourFrom
+    go('today')
+  }
+  useLayoutEffect(() => {
+    if (detourFrom !== null) window.scrollTo(0, 0)
+    else if (returnTo.current !== null) {
+      window.scrollTo(0, returnTo.current)
+      returnTo.current = null
+    }
+  }, [detourFrom, tab])
 
   // The accent rides with the program, so it arrives with the first sync and
   // follows you between devices. Until then the stylesheet's own default holds.
@@ -87,16 +113,16 @@ export default function App() {
           <img src={mark} alt="" />
           Workout Tracker
         </span>
-        <button className={tab === 'today' ? 'active' : ''} onClick={() => setTab('today')}>
+        <button className={tab === 'today' ? 'active' : ''} onClick={() => go('today')}>
           Today
         </button>
-        <button className={tab === 'trends' ? 'active' : ''} onClick={() => setTab('trends')}>
+        <button className={tab === 'trends' ? 'active' : ''} onClick={() => go('trends')}>
           Trends
         </button>
-        <button className={tab === 'history' ? 'active' : ''} onClick={() => setTab('history')}>
+        <button className={tab === 'history' ? 'active' : ''} onClick={() => go('history')}>
           History
         </button>
-        <button className={tab === 'settings' ? 'active' : ''} onClick={() => setTab('settings')}>
+        <button className={tab === 'settings' ? 'active' : ''} onClick={() => go('settings')}>
           Settings
         </button>
       </nav>
@@ -117,6 +143,7 @@ export default function App() {
           onPullUpsOnly={handlePullUpsOnly}
           onDraftChange={(draft) => setState({ ...state, draft })}
           onStateChange={setState}
+          onEditWeights={openWeights}
           fpp={{
             onGraduate: () => setState(graduateTo5RM(state)),
             onRetest: (max) => setState(startLadder(state, max)),
@@ -129,6 +156,11 @@ export default function App() {
         <SettingsView
           state={state}
           onChange={setState}
+          onEquipment={(equipment) => {
+            setState(setEquipment(state, equipment))
+            if (detourFrom !== null) backToWorkout()
+          }}
+          onBackToWorkout={detourFrom !== null ? backToWorkout : undefined}
           onReset={resetAll}
           onLogout={logout}
           testing={testing}

@@ -17,6 +17,7 @@ import {
   dayTitle,
   holdDef,
 } from './program'
+import { fitBarbell, fitDumbbell, hasDumbbells, hasPlates, nextDumbbell } from './plates'
 import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay, todaysLadder } from './fpp'
 import type {
   Acceptance,
@@ -25,6 +26,7 @@ import type {
   ChangeSchedule,
   DayLabel,
   DayPrescription,
+  Equipment,
   LoggedExercise,
   PendingChange,
   PrescribedExercise,
@@ -405,6 +407,44 @@ export function lastLoggedWeight(
   return undefined
 }
 
+/**
+ * The closest weight you can actually put together to the one the program calls
+ * for. With no equipment entered, or none of the right kind, that is the weight
+ * itself: the program only bends to what you own once it knows what you own.
+ */
+export function loadableWeight(state: ProgramState, kind: 'barbell' | 'accessory', weight: number): number {
+  const eq = state.equipment
+  if (kind === 'barbell') return hasPlates(eq) ? fitBarbell(eq, weight).weight : weight
+  return hasDumbbells(eq) ? fitDumbbell(eq, weight).weight : weight
+}
+
+function fitted(
+  state: ProgramState,
+  kind: 'barbell' | 'accessory',
+  weight: number | null,
+): { loaded: number | null; idealWeight?: number } {
+  if (weight === null) return { loaded: null }
+  const loaded = loadableWeight(state, kind, weight)
+  return loaded === weight ? { loaded } : { loaded, idealWeight: weight }
+}
+
+/**
+ * Where a threshold jump would take an accessory, or null when there is no jump
+ * to make: held by hand, or already on the heaviest dumbbell you own. Either
+ * way reps carry on climbing past the threshold instead.
+ *
+ * Counted from the dumbbell in your hand rather than the number on file: with
+ * 22 saved and 20s being lifted, one step up is the 25s, not the 30s.
+ */
+export function jumpFrom(state: ProgramState, id: string, weight: number): number | null {
+  const st = state.accessories[id]
+  if (!st || st.holdWeight) return null
+  const from = weight > 0 ? loadableWeight(state, 'accessory', weight) : weight
+  return hasDumbbells(state.equipment)
+    ? nextDumbbell(state.equipment, from, st.increment)
+    : weight + st.increment
+}
+
 export function getPrescription(state: ProgramState): DayPrescription {
   const label = currentDayLabel(state)
   const position = {
@@ -432,7 +472,8 @@ export function getPrescription(state: ProgramState): DayPrescription {
         weight = s1Weight(w.s1Base, state.week)
         const target = s1TargetRpe(state.week)
         rpe = String(target)
-        flags.push(`S1: Week ${state.week} → RPE ${target}${weight !== null ? ` @ ${weight}` : ''}`)
+        const at = weight === null ? null : loadableWeight(state, 'barbell', weight)
+        flags.push(`S1: Week ${state.week} → RPE ${target}${at !== null ? ` @ ${at}` : ''}`)
       } else {
         // A weight set for this exact rep scheme wins; otherwise the role's
         // single weight covers it.
@@ -452,16 +493,18 @@ export function getPrescription(state: ProgramState): DayPrescription {
           weightSource = 'history'
         }
       }
+      const { loaded, idealWeight } = fitted(state, 'barbell', weight)
       exercises.push({
         kind: 'barbell',
         id: slot.exercise,
         name: slot.exercise,
         type: slot.type,
-        sets: Array.from({ length: slot.sets }, () => ({ weight, reps: slot.reps })),
+        sets: Array.from({ length: slot.sets }, () => ({ weight: loaded, reps: slot.reps })),
         rpe,
         flags,
         note: RACK_SETTINGS[slot.exercise],
         weightSource,
+        idealWeight,
       })
     }
   }
@@ -478,8 +521,11 @@ export function getPrescription(state: ProgramState): DayPrescription {
       const flags: string[] = []
       if (isPush) flags.push('Push reps today')
       else flags.push(`Repeat this week's reps`)
-      if (targetTop >= aDef.threshold && !state.mainPaused) {
-        flags.push(`Threshold: ${aDef.threshold} clean top-set reps → +${st.increment} lbs, reset to ${aDef.resetTopReps}`)
+      // Said only when there is a jump to make: held, or already on the
+      // heaviest dumbbell, reaching the threshold earns more reps instead.
+      const jump = jumpFrom(state, id, st.weight)
+      if (targetTop >= aDef.threshold && !state.mainPaused && jump !== null) {
+        flags.push(`Threshold: ${aDef.threshold} clean top-set reps → +${jump - loadableWeight(state, 'accessory', st.weight)} lbs, reset to ${aDef.resetTopReps}`)
       }
       let weight: number | null = st.weight > 0 ? st.weight : null
       let weightSource: 'program' | 'history' | undefined = weight !== null ? 'program' : undefined
@@ -490,14 +536,16 @@ export function getPrescription(state: ProgramState): DayPrescription {
           weightSource = 'history'
         }
       }
+      const { loaded, idealWeight } = fitted(state, 'accessory', weight)
       exercises.push({
         kind: 'accessory',
         id,
         name: aDef.name,
-        sets: reps.map((r) => ({ weight, reps: r })),
+        sets: reps.map((r) => ({ weight: loaded, reps: r })),
         flags,
         note: aDef.note,
         weightSource,
+        idealWeight,
       })
       continue
     }
@@ -532,6 +580,36 @@ export function getPrescription(state: ProgramState): DayPrescription {
   }
 
   return { ...position, exercises }
+}
+
+/**
+ * Saves the weights you own, and carries a session already under way over to
+ * them. The boxes in a session in progress hold the numbers it was opened with,
+ * so without this, entering your plates mid-workout would leave every card still
+ * asking for the weight it asked for before. Only boxes that were left on the
+ * suggestion move; a ticked set, or a number you typed, stays as it is.
+ */
+export function setEquipment(state: ProgramState, equipment: Equipment): ProgramState {
+  const next = structuredClone(state)
+  next.equipment = {
+    bar: equipment.bar,
+    pairs: { ...equipment.pairs },
+    dumbbells: [...new Set(equipment.dumbbells)].sort((a, b) => a - b),
+  }
+  const before = getPrescription(state)
+  if (next.draft?.dayKey !== draftKey(before, before.dayLabel)) return next
+  const after = getPrescription(next)
+  next.draft.exercises.forEach((ex, i) => {
+    const was = before.exercises[i]
+    const now = after.exercises[i]
+    if (!was || !now || was.id !== ex.id || was.type !== ex.type) return
+    ex.sets.forEach((s, j) => {
+      if (!s.done && s.weight !== undefined && s.weight === was.sets[j]?.weight) {
+        s.weight = now.sets[j]?.weight ?? undefined
+      }
+    })
+  })
+  return next
 }
 
 // ---------- state advancement (§6.3) ----------
@@ -965,6 +1043,32 @@ export function earnedTopReps(currentTop: number, loggedTop: number | undefined)
   return Math.max(currentTop + 1, loggedTop ?? 0)
 }
 
+/**
+ * Whether a logged barbell weight is just the program's own number as near as
+ * your plates get to it, and so nothing to save.
+ *
+ * For S1 that means either neighbour. The wave climbs 5 a week, and without
+ * 2.5s every other week of it can't be loaded exactly; storing the base implied
+ * by whichever side you went would ratchet the whole wave by 5 every time it
+ * happened. For the fixed weights only the suggested one is passed over — going
+ * the other way was a choice, and is offered like any other.
+ */
+function tookTheFit(state: ProgramState, entry: LoggedExercise, w: number): boolean {
+  const eq = state.equipment
+  if (!hasPlates(eq) || !entry.type) return false
+  const stored = state.barbell[entry.id] ?? {}
+  const reps = entry.sets[0]?.reps
+  const ideal =
+    entry.type === 'S1'
+      ? s1Weight(stored.s1Base, state.week)
+      : ((reps !== undefined ? stored.slots?.[slotKeyFor(entry.type, reps)] : undefined) ??
+        (entry.type === 'S2' ? stored.s2 : stored.maint))
+  if (!ideal || ideal <= 0) return false
+  const fit = fitBarbell(eq, ideal)
+  if (fit.options.length === 0) return false
+  return entry.type === 'S1' ? fit.options.includes(w) : fit.weight === w
+}
+
 export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): Proposal[] {
   const label = currentDayLabel(state)
   const proposals: Proposal[] = []
@@ -996,8 +1100,12 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       const thresholdHit =
         def.pushDay === label &&
         entry.sets[0]?.done &&
-        earnedTopReps(st.topReps, entry.sets[0]?.reps) >= def.threshold
-      if (loggedW !== undefined && loggedW !== st.weight && !ambiguous(entry) && !thresholdHit) {
+        earnedTopReps(st.topReps, entry.sets[0]?.reps) >= def.threshold &&
+        jumpFrom(state, entry.id, st.weight) !== null
+      // Lifting the closest dumbbell you own to a weight you don't is doing what
+      // the card said, not a new number to remember.
+      const asSuggested = st.weight > 0 && loggedW === loadableWeight(state, 'accessory', st.weight)
+      if (loggedW !== undefined && loggedW !== st.weight && !asSuggested && !ambiguous(entry) && !thresholdHit) {
         proposals.push({
           id: `w:${entry.id}`,
           kind: 'weight-update',
@@ -1010,14 +1118,15 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       const pushedTarget = st.topReps + 1
       if (top?.done && (top.reps ?? 0) >= pushedTarget) {
         const earned = earnedTopReps(st.topReps, top.reps)
-        // Held: the jump is off the table, so reps carry on climbing instead.
-        // Without this the threshold branch is the only one that ever fires
-        // once you reach it, and declining it just freezes the rep target.
-        if (earned >= def.threshold && !st.holdWeight) {
+        // No jump to make: it is off the table, so reps carry on climbing
+        // instead. Without this the threshold branch is the only one that ever
+        // fires once you reach it, and declining it just freezes the rep target.
+        const jump = jumpFrom(state, entry.id, st.weight)
+        if (earned >= def.threshold && jump !== null) {
           proposals.push({
             id: `threshold:${entry.id}`,
             kind: 'accessory-threshold',
-            label: `${def.name}: threshold hit — weight ${st.weight} → ${st.weight + st.increment}, top reps reset to ${def.resetTopReps}`,
+            label: `${def.name}: threshold hit — weight ${st.weight} → ${jump}, top reps reset to ${def.resetTopReps}`,
           })
         } else {
           proposals.push({
@@ -1031,6 +1140,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       const w = loggedWeightOf(entry)
       if (w === undefined || ambiguous(entry)) continue
       const stored = state.barbell[entry.id] ?? {}
+      if (tookTheFit(state, entry, w)) continue
       if (entry.type === 'S1') {
         // Store the wave's Week-1 base implied by what was lifted this week.
         const impliedBase = w - S1_WEEKLY_JUMP * (state.week - 1)
@@ -1266,21 +1376,24 @@ export function completeDay(
       const def = accessoryDef(entry.id)
       const st = next.accessories[entry.id]
       if (!def || !st) continue
-      if (def.pushDay !== label) continue
-      // A logged weight the user chose to save. Read before the threshold bump
-      // below, which is figured from whatever the working weight becomes.
+      // A logged weight the user chose to save. Offered on any day the movement
+      // runs, so it is applied on any day; only the rep push below waits for the
+      // push day. Read before the threshold bump, which is figured from whatever
+      // the working weight becomes.
       const savedW = accepted.has(`w:${entry.id}`) ? loggedWeightOf(entry) : undefined
       if (savedW !== undefined) route(`w:${entry.id}`, { target: 'accessory', id: entry.id, weight: savedW })
+      if (def.pushDay !== label) continue
       const top = entry.sets[0]
       const pushedTarget = st.topReps + 1
       if (top?.done && (top.reps ?? 0) >= pushedTarget) {
         const earned = earnedTopReps(st.topReps, top.reps)
-        // Same gate as proposeChanges — held means reps, never weight.
-        if (earned >= def.threshold && !st.holdWeight) {
+        // Same gate as proposeChanges — no jump to make means reps, never weight.
+        const jump = jumpFrom(state, entry.id, state.accessories[entry.id].weight)
+        if (earned >= def.threshold && jump !== null) {
           route(`threshold:${entry.id}`, {
             target: 'accessory',
             id: entry.id,
-            weight: (savedW ?? st.weight) + st.increment,
+            weight: jump,
             topReps: def.resetTopReps,
           })
         } else {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import {
   FUTURE_SCHEDULE_OPTIONS,
   describeDue,
+  jumpFrom,
   readWeight,
   resolveSchedule,
   scheduleChange,
@@ -50,8 +51,8 @@ export function fieldsFor(state: ProgramState, ex: PrescribedExercise): Field[] 
       {
         key: 'reps',
         label: 'Top-set reps',
-        hint: st.holdWeight
-          ? `Weight is held, so reps climb past ${def.threshold}. The other sets follow this one.`
+        hint: jumpFrom(state, ex.id, st.weight) === null
+          ? `Weight ${st.holdWeight ? 'is held' : 'has nowhere to go'}, so reps climb past ${def.threshold}. The other sets follow this one.`
           : `Weight goes up at ${def.threshold}. The other sets follow this one.`,
         current: st.topReps,
         id: `push:${ex.id}`,

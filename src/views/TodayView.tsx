@@ -4,6 +4,7 @@ import {
   describeDue,
   draftKey,
   getPrescription,
+  jumpFrom,
   offersPullUpsOnly,
   peekNext,
   proposeChanges,
@@ -12,6 +13,9 @@ import {
 } from '../engine/engine'
 import { pullUpSets, todaysLadder } from '../engine/fpp'
 import FppCard from './FppCard'
+import { BarbellLoad, DumbbellLoad, PlateLegend } from './LoadPanel'
+import { hasDumbbells, hasPlates, platesFor } from '../engine/plates'
+import { accessoryDef } from '../engine/program'
 import EditExerciseDialog from './EditExerciseDialog'
 import NumField from '../components/NumField'
 import { CheckIcon, PencilIcon, RestoreIcon, TurnIcon } from '../components/Icons'
@@ -127,6 +131,7 @@ export default function TodayView({
   onPullUpsOnly,
   onDraftChange,
   onStateChange,
+  onEditWeights,
   fpp,
 }: {
   state: ProgramState
@@ -135,6 +140,8 @@ export default function TodayView({
   onPullUpsOnly: (logged: LoggedExercise[], accepted: Acceptance) => void
   onDraftChange: (draft: SessionDraft) => void
   onStateChange: (s: ProgramState) => void
+  /** Leaves for My weights in Settings, to come back to where you were. */
+  onEditWeights: () => void
   fpp: {
     onGraduate: () => void
     onRetest: (max: number) => void
@@ -220,6 +227,44 @@ export default function TodayView({
           : ex,
       ),
     )
+  }
+
+  /** Puts a weight in every set of an exercise that isn't ticked yet. */
+  const setWeight = (exIx: number, weight: number) => {
+    setDraft((d) =>
+      d.map((ex, i) =>
+        i === exIx ? { ...ex, sets: ex.sets.map((s) => (s.done ? s : { ...s, weight })) } : ex,
+      ),
+    )
+  }
+
+  // The weight a card is on right now: the next set still to do, or the last
+  // one once they're all done. Read from the boxes, so what is drawn is what
+  // you are about to lift rather than what was suggested before you changed it.
+  const weightNow = (exIx: number): number | null => {
+    const sets = draft[exIx]?.sets ?? []
+    const at = sets.findIndex((s) => !s.done)
+    const ix = at >= 0 ? at : sets.length - 1
+    return sets[ix]?.weight ?? rx.exercises[exIx]?.sets[ix]?.weight ?? null
+  }
+
+  // What's on the bar when each barbell card comes up: whatever the last one
+  // left there. A weight that can't be loaded leaves it unknown, so the card
+  // after it just says what to load rather than what to change.
+  const eq = state.equipment
+  const barBefore: ({ plates: number[]; from: string } | null)[] = []
+  if (hasPlates(eq)) {
+    let last: { plates: number[]; from: string; id: string; type?: string } | null = null
+    rx.exercises.forEach((ex, i) => {
+      if (ex.kind !== 'barbell') return
+      barBefore[i] = last && {
+        plates: last.plates,
+        from: last.id !== ex.id ? last.from : last.type === 'S1' ? 'your top set' : 'your last sets',
+      }
+      const w = weightNow(i)
+      const plates = w === null ? null : platesFor(eq, w)
+      last = plates && { plates, from: ex.name, id: ex.id, type: ex.type }
+    })
   }
 
   // Restore one set to the suggested numbers (keeps its done state).
@@ -321,6 +366,23 @@ export default function TodayView({
         onRetest={fpp.onRetest}
       />
 
+      {/* Asked once, where the answer gets used. Turned down, it stays down, and
+          My weights is still there in Settings. */}
+      {!hasPlates(eq) && !hasDumbbells(eq) && !state.equipmentDismissed && (
+        <div className="card askweights">
+          <h3>What weights do you have?</h3>
+          <div className="note">
+            Add your bar, plates and dumbbells once, and every lift here will show what to load.
+          </div>
+          <div className="askactions">
+            <button className="primary" onClick={onEditWeights}>
+              Add my weights
+            </button>
+            <button onClick={() => onStateChange({ ...state, equipmentDismissed: true })}>Not now</button>
+          </div>
+        </div>
+      )}
+
       <div className="cardgrid">
       {rx.exercises.map((ex, exIx) => {
         const sets = draft[exIx]?.sets ?? []
@@ -361,6 +423,30 @@ export default function TodayView({
           <div className="suggested">
             <span className="sugglabel">Suggested</span> {suggestionText(ex)}
           </div>
+          {ex.kind === 'barbell' && hasPlates(eq) && weightNow(exIx) !== null && (
+            <BarbellLoad
+              eq={eq}
+              weight={weightNow(exIx)!}
+              ideal={ex.idealWeight}
+              before={barBefore[exIx] ?? null}
+              onPick={(w) => setWeight(exIx, w)}
+              onEditWeights={onEditWeights}
+            />
+          )}
+          {ex.kind === 'accessory' && hasDumbbells(eq) && weightNow(exIx) !== null && (
+            <DumbbellLoad
+              eq={eq}
+              count={accessoryDef(ex.id)?.dumbbells ?? 2}
+              weight={weightNow(exIx)!}
+              ideal={ex.idealWeight}
+              jump={jumpFrom(state, ex.id, weightNow(exIx)!)}
+              held={!!state.accessories[ex.id]?.holdWeight}
+              increment={state.accessories[ex.id]?.increment ?? 5}
+              threshold={accessoryDef(ex.id)?.threshold ?? 0}
+              onPick={(w) => setWeight(exIx, w)}
+              onEditWeights={onEditWeights}
+            />
+          )}
           {draft[exIx]?.sets.map((set, setIx) => (
             <div className={`setrow${set.done ? ' done' : ''}`} key={setIx}>
               <span className="setlabel">S{setIx + 1}</span>
@@ -426,6 +512,7 @@ export default function TodayView({
         )
       })}
       </div>
+      {barBefore.some(Boolean) && <PlateLegend />}
 
       <div className="completebar">
         <button className="primary" onClick={openConfirm}>

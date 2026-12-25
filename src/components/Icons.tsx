@@ -29,6 +29,25 @@ export function PencilIcon({ size = 15 }: { size?: number }) {
   )
 }
 
+/** Points back the way you came. */
+export function BackIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      className="icon"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2.5}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M15 5 L8 12 L15 19" />
+    </svg>
+  )
+}
+
 export function CheckIcon({ size = 13 }: { size?: number }) {
   return (
     <svg
