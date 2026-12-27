@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   allWeightFields,
   applyPendingNow,
@@ -20,7 +20,10 @@ import { ACTIVE_ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, Equipment, ProgramState } from '../engine/types'
 import { exportJson, importJson } from '../state/storage'
 import { ACCENTS } from '../theme'
+import { stage, unstage, withEdits, type Edit, type StagedEdits } from './stagedEdits'
 
+/** The cards that save on a button of their own. */
+type Card = 'Barbell weights' | 'Accessories' | 'Timed holds'
 
 export default function SettingsView({
   state,
@@ -67,37 +70,30 @@ export default function SettingsView({
 
   // Number-heavy cards stage their edits and commit on their own button, so a
   // half-typed weight is never saved and a cleared box can stay cleared.
-  const [draft, setDraft] = useState<ProgramState>(() => structuredClone(state))
-  const [syncedFrom, setSyncedFrom] = useState(state)
-  if (syncedFrom !== state) {
-    // Adopt changes arriving from elsewhere (a sync, an import) rather than
-    // editing against a stale copy.
-    setSyncedFrom(state)
-    setDraft(structuredClone(state))
-    fields.clearAll()
-  }
+  const [staged, setStaged] = useState<StagedEdits>({})
+  const draft = useMemo(() => withEdits(state, staged), [state, staged])
 
-  const edit = (fn: (s: ProgramState) => void) => {
-    const next = structuredClone(draft)
-    fn(next)
-    setDraft(next)
-  }
+  const edit = (card: Card, id: string, fn: Edit) => setStaged((e) => stage(e, card, id, fn))
 
   const num = (id: string, stored: number | undefined) => (fields.isBlank(id) ? undefined : stored)
   const onNum =
-    (id: string, apply: (s: ProgramState, v: number) => void) => (v: number | undefined) => {
+    (card: Card, id: string, apply: (s: ProgramState, v: number) => void) => (v: number | undefined) => {
       fields.markBlank(id, v === undefined)
-      if (v !== undefined) edit((s) => apply(s, v))
+      if (v !== undefined) edit(card, id, (s) => apply(s, v))
+      else setStaged((e) => unstage(e, card, id))
     }
 
-  /** Commits the staged edits, refusing when a required box was left empty. */
-  const commit = (required: string[], label: string) => {
+  /** Commits one card's edits, refusing when a required box was left empty. */
+  const commit = (label: Card, boxes: string[], required: string[]) => {
     const offenders = required.filter(fields.isBlank)
     if (!fields.validate(offenders)) {
       setNotice(`${label} not saved — ${offenders.length === 1 ? 'a field is' : `${offenders.length} fields are`} empty.`)
       return
     }
-    onChange(draft)
+    onChange(withEdits(state, staged, label))
+    setStaged((e) => ({ ...e, [label]: {} }))
+    // A box left empty where that's allowed goes back to what is stored.
+    for (const id of boxes) fields.markBlank(id, false)
     // Saving leaves every box reading what it already read, so say so.
     setSaved(label)
     window.clearTimeout(savedTimer.current)
@@ -108,10 +104,10 @@ export default function SettingsView({
    * The button for a card that stages its edits. Confirms in place rather than
    * with a toast — the thing you pressed is the thing that answers.
    */
-  const updateButton = (label: string, required: string[], text: string) => (
+  const updateButton = (label: Card, boxes: string[], required: string[], text: string) => (
     <button
       className={`updatebtn${saved === label ? ' saved' : ''}`}
-      onClick={() => commit(required, label)}
+      onClick={() => commit(label, boxes, required)}
     >
       {saved === label ? (
         <>
@@ -253,14 +249,14 @@ export default function SettingsView({
                   key={field.label}
                   label={field.label}
                   value={readWeight(draft, exercise, field)}
-                  onChange={(v) => edit((s) => writeWeight(s, exercise, field, v))}
+                  onChange={(v) => edit('Barbell weights', `${exercise}:${field.label}`, (s) => writeWeight(s, exercise, field, v))}
                 />
               ))}
             </div>
             {pendingNote('barbell', exercise)}
           </div>
         ))}
-        {updateButton('Barbell weights', [], 'Update barbell weights')}
+        {updateButton('Barbell weights', [], [], 'Update barbell weights')}
         <div className="note">
           ★ = S1 lift in the active block. A ×N field is a weight for that rep scheme specifically —
           the program runs some lifts at two schemes in the same role, and a heavy triple isn't the
@@ -284,26 +280,29 @@ export default function SettingsView({
                 label="Weight"
                 value={num(`acc-w-${a.id}`, draft.accessories[a.id]?.weight)}
                 invalid={fields.isInvalid(`acc-w-${a.id}`)}
-                onChange={onNum(`acc-w-${a.id}`, (s, v) => (s.accessories[a.id].weight = v))}
+                onChange={onNum('Accessories', `acc-w-${a.id}`, (s, v) => (s.accessories[a.id].weight = v))}
               />
               <NumField
                 label={`Top reps (→${a.threshold})`}
                 value={num(`acc-r-${a.id}`, draft.accessories[a.id]?.topReps)}
                 invalid={fields.isInvalid(`acc-r-${a.id}`)}
-                onChange={onNum(`acc-r-${a.id}`, (s, v) => (s.accessories[a.id].topReps = v))}
+                onChange={onNum('Accessories', `acc-r-${a.id}`, (s, v) => (s.accessories[a.id].topReps = v))}
               />
               <NumField
                 label="Incr"
                 value={num(`acc-i-${a.id}`, draft.accessories[a.id]?.increment)}
                 invalid={fields.isInvalid(`acc-i-${a.id}`)}
-                onChange={onNum(`acc-i-${a.id}`, (s, v) => (s.accessories[a.id].increment = v))}
+                onChange={onNum('Accessories', `acc-i-${a.id}`, (s, v) => (s.accessories[a.id].increment = v))}
               />
               <label className="holdfield" title="Keep adding reps, stop adding weight">
                 Hold wt
                 <input
                   type="checkbox"
                   checked={draft.accessories[a.id]?.holdWeight ?? false}
-                  onChange={(e) => edit((s) => (s.accessories[a.id].holdWeight = e.target.checked))}
+                  onChange={(e) => {
+                    const on = e.target.checked
+                    edit('Accessories', `acc-h-${a.id}`, (s) => (s.accessories[a.id].holdWeight = on))
+                  }}
                 />
               </label>
             </div>
@@ -312,6 +311,7 @@ export default function SettingsView({
         ))}
         {updateButton(
           'Accessories',
+          ACTIVE_ACCESSORIES.flatMap((a) => [`acc-w-${a.id}`, `acc-r-${a.id}`, `acc-i-${a.id}`]),
           ACTIVE_ACCESSORIES.map((a) => `acc-r-${a.id}`),
           'Update accessories',
         )}
@@ -328,13 +328,13 @@ export default function SettingsView({
                 label="Top set (s)"
                 value={num(`hold-t-${h.id}`, draft.holds[h.id]?.topSeconds)}
                 invalid={fields.isInvalid(`hold-t-${h.id}`)}
-                onChange={onNum(`hold-t-${h.id}`, (s, v) => (s.holds[h.id].topSeconds = v))}
+                onChange={onNum('Timed holds', `hold-t-${h.id}`, (s, v) => (s.holds[h.id].topSeconds = v))}
               />
               <NumField
                 label="Streak"
                 value={num(`hold-s-${h.id}`, draft.holds[h.id]?.cleanStreak)}
                 invalid={fields.isInvalid(`hold-s-${h.id}`)}
-                onChange={onNum(`hold-s-${h.id}`, (s, v) => (s.holds[h.id].cleanStreak = v))}
+                onChange={onNum('Timed holds', `hold-s-${h.id}`, (s, v) => (s.holds[h.id].cleanStreak = v))}
               />
             </div>
             {pendingNote('hold', h.id)}
@@ -342,6 +342,7 @@ export default function SettingsView({
         ))}
         {updateButton(
           'Timed holds',
+          HOLDS.flatMap((h) => [`hold-t-${h.id}`, `hold-s-${h.id}`]),
           HOLDS.map((h) => `hold-t-${h.id}`),
           'Update timed holds',
         )}
@@ -562,6 +563,9 @@ export default function SettingsView({
             try {
               const imported = await importJson(file)
               onChange(imported)
+              // Typed against the program that was just replaced.
+              setStaged({})
+              fields.clearAll()
               setNotice('Import complete — your program has been replaced.')
             } catch (err) {
               setNotice(`Import failed: ${err instanceof Error ? err.message : String(err)}`)

@@ -63,7 +63,8 @@ Week 1. Switching blocks offers no bump.
 warning sign is an unusually wide gap between S1 and S2, which Trends charts for this reason.
 
 **Weights are stored per rep scheme**, not per lift. A heavy RDL triple and its lighter 8s are
-different weights. A 3×6 and a 2×6 are the same weight done more or fewer times.
+different weights. A 3×6 and a 2×6 are the same weight done more or fewer times. A set
+belongs to the scheme it was planned at, whatever was managed: 8s that stop at 7 are still the 8s.
 
 ## Block A — OHP, row and deadlift focus
 

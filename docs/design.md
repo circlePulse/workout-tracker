@@ -60,6 +60,10 @@ finish.
 **A tick is the claim.** A blank box ticked logs what was prescribed. A blank is allowed while typing
 and is only judged when the set is ticked or the form is submitted.
 
+**Settings cards save separately.** A card with an Update button saves its own boxes and no other
+card's. Numbers typed but not saved stay put when something else saves, such as the accent, a pause or a
+sync. Leaving Settings, importing, or switching test data drops them.
+
 **The screen stays awake on Today**, because unlocking a phone with chalky hands to tick a box is the
 friction the app exists to remove. The browser drops the lock whenever the page is hidden, so it is
 taken again on return. Where the browser doesn't support it, nothing changes.
