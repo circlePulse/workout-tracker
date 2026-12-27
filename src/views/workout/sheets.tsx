@@ -45,7 +45,7 @@ export function LiftSheet({
   const slots = exIxs.map((ix) => s.rx.exercises[ix])
   const nameOf = (ix: number) =>
     slots.length === 1 ? '' : lift.steps.some((x) => x.exIx === ix && x.top) ? 'top set' : 'working sets'
-  const flags = slots.flatMap((ex) => ex.flags).filter((f) => f !== 'Push reps today' && f !== 'Maintenance' && !f.startsWith('S1:'))
+  const flags = slots.flatMap((ex) => ex.flags)
   const rpe = slots
     .map((ex, i) => ex.rpe && [nameOf(exIxs[i]), `RPE ${ex.rpe}`].filter(Boolean).join(' '))
     .filter(Boolean)

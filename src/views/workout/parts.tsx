@@ -10,7 +10,7 @@ import type { Session } from './useSession'
 export const TURN_NAMES: Record<Turn, string> = { cw: 'Clockwise', ccw: 'Counter-clockwise' }
 
 export const pushesReps = (s: Session, lift: Lift) =>
-  lift.steps.some((x) => s.rx.exercises[x.exIx].flags.includes('Push reps today'))
+  lift.steps.some((x) => s.rx.exercises[x.exIx].pushReps)
 
 /**
  * The line under a lift's name: what you need to know that isn't a number on

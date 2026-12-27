@@ -232,7 +232,7 @@ export default function ClassicToday({
                 {ex.type === 'MAINT' ? 'Maintenance' : ex.type}
               </span>
             )}
-            {ex.kind === 'accessory' && ex.flags.includes('Push reps today') && (
+            {ex.pushReps && (
               <span className="badge push">Push reps</span>
             )}
             {ex.rpe && <span className="rpe">RPE {ex.rpe}</span>}
@@ -245,15 +245,13 @@ export default function ClassicToday({
               <PencilIcon />
             </button>
           </div>
-          {ex.flags.filter((f) => f !== 'Push reps today' && f !== 'Maintenance').length > 0 && (
+          {(ex.wave || ex.flags.length > 0) && (
             <div className="flags">
-              {ex.flags
-                .filter((f) => f !== 'Push reps today' && f !== 'Maintenance')
-                .map((f) => (
-                  <span className="flag" key={f}>
-                    {f}
-                  </span>
-                ))}
+              {[ex.wave, ...ex.flags].filter(Boolean).map((f) => (
+                <span className="flag" key={f}>
+                  {f}
+                </span>
+              ))}
             </div>
           )}
           <div className="suggested">

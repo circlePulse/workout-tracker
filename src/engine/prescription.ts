@@ -176,7 +176,6 @@ export function getPrescription(state: ProgramState): DayPrescription {
       let weight: number | null = null
       let rpe: string | undefined
       let weightSource: 'program' | 'history' | undefined
-      const flags: string[] = []
       if (slot.type === 'S1') {
         weight = s1Weight(w.s1Base, state.week, s1StepOf(w))
         const target = s1TargetRpe(state.week)
@@ -189,7 +188,6 @@ export function getPrescription(state: ProgramState): DayPrescription {
         const chosen = specific ?? roleWeight
         weight = chosen && chosen > 0 ? chosen : null
         if (slot.type === 'S2') rpe = '6–8'
-        else flags.push('Maintenance')
       }
       if (weight !== null) {
         weightSource = 'program'
@@ -207,7 +205,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
         type: slot.type,
         sets: Array.from({ length: slot.sets }, () => ({ weight, reps: slot.reps })),
         rpe,
-        flags,
+        flags: [],
         note: RACK_SETTINGS[slot.exercise],
         weightSource,
       })
@@ -224,8 +222,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
       const targetTop = st.topReps + (isPush ? 1 : 0)
       const reps = accessorySetReps(targetTop, aDef.sets, aDef.scheme)
       const flags: string[] = []
-      if (isPush) flags.push('Push reps today')
-      else flags.push(`Repeat this week's reps`)
+      if (!isPush) flags.push(`Repeat this week's reps`)
       // Said only when there is a jump to make: held, or already on the
       // heaviest dumbbell, reaching the threshold earns more reps instead.
       const jump = jumpFrom(state, id, st.weight)
@@ -247,6 +244,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
         id,
         name: aDef.name,
         sets: reps.map((r) => ({ weight: loaded, reps: r })),
+        pushReps: isPush,
         flags,
         note: aDef.note,
         weightSource,
@@ -289,7 +287,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
   for (const ex of exercises) {
     if (ex.type !== 'S1') continue
     const at = ex.sets[0]?.weight
-    ex.flags.push(`S1: Week ${state.week} → RPE ${ex.rpe}${at ? ` @ ${at}` : ''}`)
+    ex.wave = `S1: Week ${state.week} → RPE ${ex.rpe}${at ? ` @ ${at}` : ''}`
   }
 
   return { ...position, exercises }
