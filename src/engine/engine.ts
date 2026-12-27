@@ -17,7 +17,8 @@ import {
   dayTitle,
   holdDef,
 } from './program'
-import { fitBarbell, fitDumbbell, hasDumbbells, hasPlates, nextDumbbell } from './plates'
+import { fitBarbell, fitBoth, fitDumbbell, hasDumbbells, hasPlates, loaderFor, nextDumbbell } from './plates'
+import { activePairs, barOf, equipmentOn, isBarbellPair, isTopSet, withPairs } from './superset'
 import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay, todaysLadder } from './fpp'
 import type {
   Acceptance,
@@ -31,6 +32,7 @@ import type {
   PendingChange,
   PrescribedExercise,
   ProgramState,
+  SupersetPair,
   SessionLog,
   SetType,
   Turn,
@@ -408,24 +410,55 @@ export function lastLoggedWeight(
 }
 
 /**
- * The closest weight you can actually put together to the one the program calls
- * for. With no equipment entered, or none of the right kind, that is the weight
- * itself: the program only bends to what you own once it knows what you own.
+ * The closest dumbbell you own to the one the program calls for. With none
+ * entered, that is the weight itself: the program only bends to what you own
+ * once it knows what you own.
  */
-export function loadableWeight(state: ProgramState, kind: 'barbell' | 'accessory', weight: number): number {
+export function loadableDumbbell(state: ProgramState, weight: number): number {
   const eq = state.equipment
-  if (kind === 'barbell') return hasPlates(eq) ? fitBarbell(eq, weight).weight : weight
   return hasDumbbells(eq) ? fitDumbbell(eq, weight).weight : weight
 }
 
-function fitted(
-  state: ProgramState,
-  kind: 'barbell' | 'accessory',
-  weight: number | null,
-): { loaded: number | null; idealWeight?: number } {
-  if (weight === null) return { loaded: null }
-  const loaded = loadableWeight(state, kind, weight)
-  return loaded === weight ? { loaded } : { loaded, idealWeight: weight }
+/** Moves an exercise to the weight it will really be done at, keeping the one it stands in for. */
+function bendTo(ex: PrescribedExercise, loaded: number, options: number[]): void {
+  const ideal = ex.idealWeight ?? ex.sets[0]?.weight
+  if (ideal === null || ideal === undefined || loaded === ideal) return
+  ex.idealWeight = ideal
+  ex.fitOptions = options
+  for (const s of ex.sets) s.weight = loaded
+}
+
+/**
+ * Bends the day's barbell weights to what the plates can make. Two lifts
+ * alternating on two bars are worked out together, because both are loaded at
+ * once from the same plates. A top set isn't part of that: the other lift
+ * hasn't started, so it gets every plate there is.
+ */
+function fitBarbells(state: ProgramState, exercises: PrescribedExercise[]): void {
+  const eq = state.equipment
+  if (!hasPlates(eq)) return
+  const eqFor = (id: string) => equipmentOn(eq, barOf(state, exercises, id))
+  if (eq.bar2) {
+    for (const pair of activePairs(state, exercises)) {
+      if (!isBarbellPair(exercises, pair)) continue
+      const working = (id: string) => exercises.find((ex, i) => ex.id === id && !isTopSet(exercises, i))
+      const [a, b] = [working(pair.a), working(pair.b)]
+      const [idealA, idealB] = [a?.sets[0]?.weight, b?.sets[0]?.weight]
+      if (!a || !b || !idealA || !idealB) continue
+      const [eqA, eqB] = [eqFor(a.id), eqFor(b.id)]
+      const [wA, wB] = fitBoth({ eq: eqA, weight: idealA }, { eq: eqB, weight: idealB })
+      bendTo(a, wA, loaderFor(eqA, { eq: eqB, weight: wB }).options(idealA))
+      bendTo(b, wB, loaderFor(eqB, { eq: eqA, weight: wA }).options(idealB))
+    }
+  }
+  // Everything else, on its own bar. A pair just worked out comes through this
+  // unchanged, since what fits beside another bar also fits alone.
+  for (const ex of exercises) {
+    const ideal = ex.sets[0]?.weight
+    if (ex.kind !== 'barbell' || !ideal) continue
+    const fit = fitBarbell(eqFor(ex.id), ideal)
+    bendTo(ex, fit.weight, fit.options)
+  }
 }
 
 /**
@@ -439,7 +472,7 @@ function fitted(
 export function jumpFrom(state: ProgramState, id: string, weight: number): number | null {
   const st = state.accessories[id]
   if (!st || st.holdWeight) return null
-  const from = weight > 0 ? loadableWeight(state, 'accessory', weight) : weight
+  const from = weight > 0 ? loadableDumbbell(state, weight) : weight
   return hasDumbbells(state.equipment)
     ? nextDumbbell(state.equipment, from, st.increment)
     : weight + st.increment
@@ -472,8 +505,6 @@ export function getPrescription(state: ProgramState): DayPrescription {
         weight = s1Weight(w.s1Base, state.week)
         const target = s1TargetRpe(state.week)
         rpe = String(target)
-        const at = weight === null ? null : loadableWeight(state, 'barbell', weight)
-        flags.push(`S1: Week ${state.week} → RPE ${target}${at !== null ? ` @ ${at}` : ''}`)
       } else {
         // A weight set for this exact rep scheme wins; otherwise the role's
         // single weight covers it.
@@ -493,18 +524,16 @@ export function getPrescription(state: ProgramState): DayPrescription {
           weightSource = 'history'
         }
       }
-      const { loaded, idealWeight } = fitted(state, 'barbell', weight)
       exercises.push({
         kind: 'barbell',
         id: slot.exercise,
         name: slot.exercise,
         type: slot.type,
-        sets: Array.from({ length: slot.sets }, () => ({ weight: loaded, reps: slot.reps })),
+        sets: Array.from({ length: slot.sets }, () => ({ weight, reps: slot.reps })),
         rpe,
         flags,
         note: RACK_SETTINGS[slot.exercise],
         weightSource,
-        idealWeight,
       })
     }
   }
@@ -525,7 +554,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
       // heaviest dumbbell, reaching the threshold earns more reps instead.
       const jump = jumpFrom(state, id, st.weight)
       if (targetTop >= aDef.threshold && !state.mainPaused && jump !== null) {
-        flags.push(`Threshold: ${aDef.threshold} clean top-set reps → +${jump - loadableWeight(state, 'accessory', st.weight)} lbs, reset to ${aDef.resetTopReps}`)
+        flags.push(`Threshold: ${aDef.threshold} clean top-set reps → +${jump - loadableDumbbell(state, st.weight)} lbs, reset to ${aDef.resetTopReps}`)
       }
       let weight: number | null = st.weight > 0 ? st.weight : null
       let weightSource: 'program' | 'history' | undefined = weight !== null ? 'program' : undefined
@@ -536,7 +565,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
           weightSource = 'history'
         }
       }
-      const { loaded, idealWeight } = fitted(state, 'accessory', weight)
+      const loaded = weight === null ? null : loadableDumbbell(state, weight)
       exercises.push({
         kind: 'accessory',
         id,
@@ -545,7 +574,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
         flags,
         note: aDef.note,
         weightSource,
-        idealWeight,
+        idealWeight: weight !== null && loaded !== weight ? weight : undefined,
       })
       continue
     }
@@ -579,23 +608,44 @@ export function getPrescription(state: ProgramState): DayPrescription {
     }
   }
 
+  // Last, once every exercise is known, because pairs decide what shares plates.
+  fitBarbells(state, exercises)
+  for (const ex of exercises) {
+    if (ex.type !== 'S1') continue
+    const at = ex.sets[0]?.weight
+    ex.flags.push(`S1: Week ${state.week} → RPE ${ex.rpe}${at ? ` @ ${at}` : ''}`)
+  }
+
   return { ...position, exercises }
 }
 
+/** Saves the weights you own. */
+export function setEquipment(state: ProgramState, equipment: Equipment): ProgramState {
+  return carryDraft(state, {
+    ...state,
+    equipment: {
+      bar: equipment.bar,
+      ...(equipment.bar2 ? { bar2: equipment.bar2 } : {}),
+      pairs: { ...equipment.pairs },
+      dumbbells: [...new Set(equipment.dumbbells)].sort((a, b) => a - b),
+    },
+  })
+}
+
+/** Saves today's supersets, for this session every time it comes round. */
+export function setPairs(state: ProgramState, pairs: SupersetPair[]): ProgramState {
+  return carryDraft(state, { ...state, supersets: withPairs(state, pairs) })
+}
+
 /**
- * Saves the weights you own, and carries a session already under way over to
- * them. The boxes in a session in progress hold the numbers it was opened with,
- * so without this, entering your plates mid-workout would leave every card still
+ * Carries a session already under way over to a change in what can be loaded.
+ * The boxes in a session in progress hold the numbers it was opened with, so
+ * without this, entering your plates mid-workout would leave every card still
  * asking for the weight it asked for before. Only boxes that were left on the
  * suggestion move; a ticked set, or a number you typed, stays as it is.
  */
-export function setEquipment(state: ProgramState, equipment: Equipment): ProgramState {
-  const next = structuredClone(state)
-  next.equipment = {
-    bar: equipment.bar,
-    pairs: { ...equipment.pairs },
-    dumbbells: [...new Set(equipment.dumbbells)].sort((a, b) => a - b),
-  }
+function carryDraft(state: ProgramState, changed: ProgramState): ProgramState {
+  const next = structuredClone(changed)
   const before = getPrescription(state)
   if (next.draft?.dayKey !== draftKey(before, before.dayLabel)) return next
   const after = getPrescription(next)
@@ -1053,24 +1103,19 @@ export function earnedTopReps(currentTop: number, loggedTop: number | undefined)
  * happened. For the fixed weights only the suggested one is passed over — going
  * the other way was a choice, and is offered like any other.
  */
-function tookTheFit(state: ProgramState, entry: LoggedExercise, w: number): boolean {
-  const eq = state.equipment
-  if (!hasPlates(eq) || !entry.type) return false
-  const stored = state.barbell[entry.id] ?? {}
-  const reps = entry.sets[0]?.reps
-  const ideal =
-    entry.type === 'S1'
-      ? s1Weight(stored.s1Base, state.week)
-      : ((reps !== undefined ? stored.slots?.[slotKeyFor(entry.type, reps)] : undefined) ??
-        (entry.type === 'S2' ? stored.s2 : stored.maint))
-  if (!ideal || ideal <= 0) return false
-  const fit = fitBarbell(eq, ideal)
-  if (fit.options.length === 0) return false
-  return entry.type === 'S1' ? fit.options.includes(w) : fit.weight === w
+function tookTheFit(today: PrescribedExercise[], entry: LoggedExercise, w: number): boolean {
+  const same = today.filter((ex) => ex.id === entry.id && ex.type === entry.type)
+  // A lift can have two slots in one role, told apart by reps. With only one,
+  // it is that one however many reps were done.
+  const ex = same.length > 1 ? same.find((e) => e.sets[0]?.reps === entry.sets[0]?.reps) : same[0]
+  // From history there is no number on file yet, so what was lifted is worth saving.
+  if (!ex || ex.idealWeight === undefined || ex.weightSource !== 'program') return false
+  return ex.type === 'S1' ? !!ex.fitOptions?.includes(w) : ex.sets[0]?.weight === w
 }
 
 export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): Proposal[] {
   const label = currentDayLabel(state)
+  const today = getPrescription(state).exercises
   const proposals: Proposal[] = []
 
   // If the very same slot was logged at two different weights today there is no
@@ -1104,7 +1149,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
         jumpFrom(state, entry.id, st.weight) !== null
       // Lifting the closest dumbbell you own to a weight you don't is doing what
       // the card said, not a new number to remember.
-      const asSuggested = st.weight > 0 && loggedW === loadableWeight(state, 'accessory', st.weight)
+      const asSuggested = st.weight > 0 && loggedW === loadableDumbbell(state, st.weight)
       if (loggedW !== undefined && loggedW !== st.weight && !asSuggested && !ambiguous(entry) && !thresholdHit) {
         proposals.push({
           id: `w:${entry.id}`,
@@ -1140,7 +1185,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       const w = loggedWeightOf(entry)
       if (w === undefined || ambiguous(entry)) continue
       const stored = state.barbell[entry.id] ?? {}
-      if (tookTheFit(state, entry, w)) continue
+      if (tookTheFit(today, entry, w)) continue
       if (entry.type === 'S1') {
         // Store the wave's Week-1 base implied by what was lifted this week.
         const impliedBase = w - S1_WEEKLY_JUMP * (state.week - 1)

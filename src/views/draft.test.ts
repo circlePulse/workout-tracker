@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeDraft } from './TodayView'
+import { mergeDraft } from './draft'
 import type { LoggedExercise, PrescribedExercise } from '../engine/types'
 
 const prescribed: PrescribedExercise[] = [

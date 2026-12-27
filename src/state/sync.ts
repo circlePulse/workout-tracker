@@ -181,10 +181,11 @@ export function useSyncedState() {
       plain: state?.plain,
       equipment: state?.equipment,
       equipmentDismissed: state?.equipmentDismissed,
+      supersets: state?.supersets,
     }
     setTestState(generated)
     saveTestState(generated)
-  }, [state?.accent, state?.plain, state?.equipment, state?.equipmentDismissed])
+  }, [state?.accent, state?.plain, state?.equipment, state?.equipmentDismissed, state?.supersets])
 
   const revertTestData = useCallback(() => {
     setTestState(null)

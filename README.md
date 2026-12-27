@@ -35,6 +35,8 @@ src/engine/    Pure rules. No React, no storage, no clock.
   program.ts     Static program data: block tables, accessory schemes, schedule
   engine.ts      Prescription, progression state machines, change proposals
   plates.ts      What your weights can make: loads, nearest fits, plate changes
+  superset.ts    Which exercises alternate, in what order, and on which bar
+  session.ts     A session as it's worked through: lifts, set order, what's on each bar
   fpp.ts         Fighter Pull-up ladder (Pavel's 3RM/5RM tables)
   types.ts       Shared types
 src/views/     React UI
@@ -120,9 +122,9 @@ its lighter 8s keep separate memories). Logging something different offers to sa
 the program can be run entirely from the gym floor without opening Settings.
 
 **Tell it what weights you own and it says what to load.** Settings → My weights takes the bar, how
-many pairs of each plate, and which dumbbells. Today then draws one side of the bar for every barbell
-lift, in competition plate colours, with what to change from the lift before, and says which
-dumbbells to pick up. Until something is entered, nothing about the program changes. Afterwards:
+many pairs of each plate, and which dumbbells. Today then draws the bar for every barbell
+lift, in competition plate colours, with what to change from what's on the bar already. Until
+something is entered, nothing about the program changes. Afterwards:
 
 - A suggestion lands on the closest weight that can be loaded, and the card offers the one either
   side. Only the suggestion bends: the stored weight and the S1 wave keep the program's own numbers,
@@ -134,6 +136,33 @@ dumbbells to pick up. Until something is entered, nothing about the program chan
   carry on climbing, exactly as if the weight were held.
 - Entering weights mid-session moves the boxes still sitting on a suggestion. Ticked sets and
   anything typed stay put.
+
+**The workout screen is two layouts of one session.** On a phone it is *Two bars*: the screen is split
+in half, the white half is the bar to lift, and tapping it logs the set and lights the other. A lift
+on its own takes the bigger half, and the smaller one shows what to set up next. On a computer it is
+*Whole day*: every set in a table, typed over in place, with Enter ticking the set and moving to the
+next. Both show the bar as it should look once loaded, with the numbers printed on the plates, and
+say one thing about it at most: what to swap, what to wait for, or that the weight can't be made.
+Undo takes back the last set ticked, and a lift's name (or pencil) opens the rest of it: − and + that
+stop only at weights you can load, its superset partner, its notes, and what to plan for later.
+
+**The old screen is archived, not gone.** Settings → Workout screen → Classic brings back the cards, on
+that device only. Both screens write the same draft, so switching mid-workout keeps every ticked set.
+Classic does straight sets only. It lives in `src/views/classic/` with nothing else depending on it,
+so retiring it is deleting that folder, the switch, and the card styles in `index.css`. Until then
+Plain mode and Windows 98 still use it.
+
+**Any two exercises can be a superset.** The lift with a top set goes first: A top, B A B A B A. With no
+top set it's whichever has more sets, so they alternate for as long as possible. Block B starts out
+with the pairs it is actually trained in (`DEFAULT_SUPERSETS`); Block A has none until they're picked.
+Pairs are remembered per session, and they change order only: sets, reps and progression are the same
+either way.
+
+With a second bar in My weights, a pair of barbell lifts is loaded on both. The two loads are worked
+out together, because they draw on one set of plates: a suggestion is never a pair of weights that
+needs the same 45s twice. The lift pulled from the floor goes on bar 2, leaving the rack to the
+other, and the bars can be swapped. A top set has every plate to itself, since the other lift hasn't
+started; when that means the second bar has to wait, its half says so.
 
 **Farmer carries alternate direction, and each set says which way.** Set 1 goes clockwise and every
 set after it turns the other way, so the same shoulder isn't on the inside of every lap. Which way a

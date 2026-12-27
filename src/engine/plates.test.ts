@@ -5,7 +5,7 @@ import {
   draftKey,
   getPrescription,
   jumpFrom,
-  loadableWeight,
+  loadableDumbbell,
   normalizeState,
   proposeChanges,
   setEquipment,
@@ -124,6 +124,12 @@ describe('getting from one lift to the next', () => {
     expect(plateChange([45], [45]).kind).toBe('same')
     expect(plateChange([45, 10, 10], [45]).text).toBe('take off 2 pairs of 10s')
   })
+
+  it('does not sound like every 45 comes off when one pair stays', () => {
+    expect(plateChange([45, 45], [45, 25]).text).toBe('swap one pair of 45s for the 25s')
+    expect(plateChange([45], [45, 45]).text).toBe('put on another pair of 45s')
+    expect(plateChange([10], [10, 10, 10]).text).toBe('put on 2 more pairs of 10s')
+  })
 })
 
 describe('the program with no weights entered', () => {
@@ -139,8 +145,8 @@ describe('the program with no weights entered', () => {
     const s = { ...defaultState('A'), equipment: emptyEquipment() }
     expect(hasPlates(s.equipment)).toBe(false)
     expect(hasDumbbells(s.equipment)).toBe(false)
-    expect(loadableWeight(s, 'barbell', 190)).toBe(190)
-    expect(loadableWeight(s, 'accessory', 22)).toBe(22)
+    expect(jumpFrom(s, 'curls', 22)).toBe(27)
+    expect(loadableDumbbell(s, 22)).toBe(22)
   })
 
   it('keeps the list through a reload', () => {

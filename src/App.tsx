@@ -4,7 +4,7 @@ import { graduateTo5RM, startLadder } from './engine/fpp'
 import type { Acceptance, LoggedExercise } from './engine/types'
 import { useSyncedState } from './state/sync'
 import { accentById, applyAccent, applyPlain, applyWin98 } from './theme'
-import { loadWin98, saveWin98 } from './state/storage'
+import { loadClassic, loadWin98, saveClassic, saveWin98 } from './state/storage'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
 import SettingsView from './views/SettingsView'
@@ -13,6 +13,8 @@ import TrendsView from './views/TrendsView'
 import LoginView from './views/LoginView'
 import SyncBar from './components/SyncBar'
 import TestDataBanner from './components/TestDataBanner'
+import { useWide } from './components/useWide'
+import type { Place } from './views/workout/useSession'
 
 type Tab = 'today' | 'trends' | 'history' | 'settings'
 
@@ -79,6 +81,15 @@ export default function App() {
     saveWin98(win98)
   }, [win98, plain])
 
+  const [classic, setClassic] = useState(loadClassic)
+  useEffect(() => saveClassic(classic), [classic])
+  // Plain mode has no stylesheet to lay two bars out with, and Windows 98 is a
+  // costume cut for cards, so both of them keep the cards.
+  const cards = classic || plain || win98
+  const wide = useWide()
+  // Kept here so it outlives a trip to Settings in the middle of a workout.
+  const [place, setPlace] = useState<Place | null>(null)
+
   if (!authed) return <LoginView onLogin={login} />
 
   if (status === 'loading' && !state) {
@@ -103,6 +114,11 @@ export default function App() {
     setState(completePullUpsOnly(state, logged, accepted))
     window.scrollTo(0, 0)
   }
+
+  // On a phone the workout takes the whole screen and the sync line moves into
+  // its menu, unless something is wrong with it.
+  const fullScreen = tab === 'today' && !cards && !wide
+  const syncBar = !testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />
 
   return (
     <>
@@ -129,15 +145,22 @@ export default function App() {
 
       {/* Phones get the mark alone, sharing this line with the sync status so it
           costs no height. Desktop carries the full lockup in the nav instead. */}
-      <div className="topbar">
-        <div className="brandmobile">
-          <img src={mark} alt="Workout Tracker" />
+      {(!fullScreen || status === 'offline' || status === 'error') && (
+        <div className="topbar">
+          <div className="brandmobile">
+            <img src={mark} alt="Workout Tracker" />
+          </div>
+          {syncBar}
         </div>
-        {!testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />}
-      </div>
+      )}
 
       {tab === 'today' && (
         <TodayView
+          classic={cards}
+          wide={wide}
+          place={place}
+          onPlace={setPlace}
+          syncBar={syncBar}
           state={state}
           onComplete={handleComplete}
           onPullUpsOnly={handlePullUpsOnly}
@@ -168,6 +191,8 @@ export default function App() {
           onRevertTestData={revertTestData}
           win98={win98}
           onWin98={setWin98}
+          classic={classic}
+          onClassic={setClassic}
         />
       )}
 

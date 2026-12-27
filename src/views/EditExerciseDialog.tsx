@@ -149,7 +149,7 @@ export default function EditExerciseDialog({
         <h3>Change {ex.name}</h3>
         <div className="note">
           Sets what the program suggests from a later session on. Today's workout is left exactly
-          as it is — type over the boxes on the card for a one-off.
+          as it is — type over its numbers for a one-off.
         </div>
 
         {fields.length === 0 && <div className="note">Nothing stored to change for this one.</div>}
