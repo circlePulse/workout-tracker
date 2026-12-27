@@ -259,6 +259,8 @@ per device. Changing `TOKEN_SIGNING_KEY` logs every device out.
   on every device.
 - The fonts are built into the stylesheet, so a bad connection can't break the type.
 - Irreversible actions use an outlined button, not a filled one, and say what they erase.
+- A press darkens what's under your finger slightly, never in the accent. On the phone that was half the
+  screen flashing red with every set.
 - Movement is brief, and honours the reduced-motion setting.
 - **Plain mode** switches the app's stylesheet off. **Windows 98** is a costume over it. Both are extras:
   keep them working, but don't design around them.

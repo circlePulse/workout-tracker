@@ -216,8 +216,10 @@
   outline-offset: -5px;
 }
 
+/* A shade of its own colour under the finger. In the accent, every set logged
+   flashed half the screen red. */
 .wk .wk-hit:active {
-  background: color-mix(in srgb, var(--red) 22%, transparent);
+  background: color-mix(in srgb, currentColor 9%, transparent);
 }
 
 .wk .wk-halfin {
