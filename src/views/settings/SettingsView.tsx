@@ -54,7 +54,8 @@ function summary(page: Page, state: ProgramState): string {
   if (page === 'app') return 'Colour, backup, sign out'
   if (!eq) return 'Bars, plates and dumbbells'
   const pairs = Object.values(eq.pairs).reduce((a, b) => a + b, 0)
-  return `${eq.bar}${eq.bar2 ? ` and ${eq.bar2}` : ''} lb bar${eq.bar2 ? 's' : ''}, ${pairs} pairs of plates`
+  const bars = !eq.bar2 ? `${eq.bar} lb bar` : eq.bar2 === eq.bar ? `Two ${eq.bar} lb bars` : `${eq.bar} and ${eq.bar2} lb bars`
+  return `${bars}, ${pairs} ${pairs === 1 ? 'pair' : 'pairs'} of plates`
 }
 
 const UNDO_MS = 6000
