@@ -125,6 +125,10 @@ function topSetOf(entry: LoggedExercise): LoggedSet | undefined {
  * What an accessory's push day earned, or null. Reps count only at the weight on
  * file or above: 25 with a lighter dumbbell says nothing about the next one up.
  * With no weight on file, the jump counts from the one that was lifted.
+ *
+ * A raise is one rep, however many extra were done: matching them moved the
+ * target faster than the program means to. Reaching the threshold is different,
+ * since those reps are the test for the next weight.
  */
 export function accessoryEarned(
   state: ProgramState,
@@ -133,18 +137,11 @@ export function accessoryEarned(
   const def = accessoryDef(entry.id)
   const st = state.accessories[entry.id]
   const top = topSetOf(entry)
-  if (!def || !st || def.pushDay !== currentDayLabel(state) || !top?.done) return null
+  if (!def || !st || def.pushDay !== currentDayLabel(state) || st.repeatNext || !top?.done) return null
   if ((top.reps ?? 0) < st.topReps + 1) return null
   if (st.weight > 0 && top.weight !== undefined && top.weight < loadableDumbbell(state, st.weight)) return null
   const from = st.weight > 0 ? st.weight : (top.weight ?? 0)
-  const reps = earnedTopReps(st.topReps, top.reps)
-  return { reps, from, jump: reps >= def.threshold ? jumpFrom(state, entry.id, from) : null }
-}
-
-// The rep target a logged top set earns: at least the +1 push, or more if the
-// user simply did more than asked.
-export function earnedTopReps(currentTop: number, loggedTop: number | undefined): number {
-  return Math.max(currentTop + 1, loggedTop ?? 0)
+  return { reps: st.topReps + 1, from, jump: (top.reps ?? 0) >= def.threshold ? jumpFrom(state, entry.id, from) : null }
 }
 
 /**
@@ -229,7 +226,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
         proposals.push({
           id: `push:${entry.id}`,
           kind: 'accessory-push',
-          label: `${def.name}: top-set reps ${st.topReps} → ${earned.reps} for the rest of the cycle`,
+          label: `${def.name}: top-set reps ${st.topReps} → ${earned.reps} for the next two weeks`,
           change: { name: def.name, from: `${st.topReps} reps`, to: `${earned.reps} reps` },
         })
       }

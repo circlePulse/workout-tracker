@@ -117,7 +117,7 @@ describe('the program is the one written down', () => {
       MONTHLY_RAISE_MAX: 5,
       HOLD_SET_DROP: 5,
       HOLD_PROGRESS_INCREMENT: 5,
-      HOLD_CLEAN_SESSIONS_REQUIRED: 2,
+      HOLD_CLEAN_SESSIONS_REQUIRED: 4,
     })
     expect(RACK_SETTINGS).toEqual({
       OHP: 'J-cup 21',

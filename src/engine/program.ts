@@ -50,8 +50,8 @@ export function dayTitle(block: BlockId, label: DayLabel): string {
 export const S1_WEEKLY_JUMP = 5 // what every lift climbed a week before jumps were sized; see stepFor
 export const MONTHLY_RAISE_MAX = 5 // most a base or a working weight goes up at a month's end
 export const HOLD_SET_DROP = 5 // seconds dropped per set
-export const HOLD_PROGRESS_INCREMENT = 5 // +5s to every set after 2 clean sessions
-export const HOLD_CLEAN_SESSIONS_REQUIRED = 2
+export const HOLD_PROGRESS_INCREMENT = 5 // seconds added to every set by a full clean streak
+export const HOLD_CLEAN_SESSIONS_REQUIRED = 4 // two weeks of a twice-a-week hold; 2 moved too fast
 
 // Block A — OHP / Rows / Deadlift focus
 const BLOCK_A: BarbellDay[] = [

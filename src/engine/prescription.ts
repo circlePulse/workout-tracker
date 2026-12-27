@@ -218,11 +218,12 @@ export function getPrescription(state: ProgramState): DayPrescription {
     if (aDef) {
       const st = state.accessories[id]
       // Paused, every day is a repeat day: the push is the progression.
-      const isPush = aDef.pushDay === label && !state.mainPaused
+      const repeating = aDef.pushDay === label && !!st.repeatNext
+      const isPush = aDef.pushDay === label && !repeating && !state.mainPaused
       const targetTop = st.topReps + (isPush ? 1 : 0)
       const reps = accessorySetReps(targetTop, aDef.sets, aDef.scheme)
       const flags: string[] = []
-      if (!isPush) flags.push(`Repeat this week's reps`)
+      if (!isPush) flags.push(repeating && !state.mainPaused ? 'Repeat last week’s reps, push next week' : `Repeat this week's reps`)
       // Said only when there is a jump to make: held, or already on the
       // heaviest dumbbell, reaching the threshold earns more reps instead.
       const jump = jumpFrom(state, id, st.weight)
@@ -260,7 +261,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
         // Paused, the streak is frozen, so promising +5s would be a lie.
         ...(state.mainPaused
           ? []
-          : [`Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (2 clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`]),
+          : [`Clean streak: ${st.cleanStreak}/${HOLD_CLEAN_SESSIONS_REQUIRED} (${HOLD_CLEAN_SESSIONS_REQUIRED} clean sessions → +${HOLD_PROGRESS_INCREMENT}s all sets)`]),
         'Eyes off the timer',
       ]
       exercises.push({

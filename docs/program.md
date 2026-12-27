@@ -147,8 +147,10 @@ Four sets each. *Flat* repeats the same reps; *descending* drops one rep a set.
 | DB overhead tricep extensions | Flat | 10 | 20 | Session 2 |
 
 **Double progression.** Each exercise has one push day a week, where the target is one more rep than
-last time. Hit it on the first set and the app offers to keep the new number, or a higher one if you
-did more. The other days repeat the current reps. Reps count only at the weight on file or above.
+last time. Hit it on the first set and the app offers to keep the new number. The next push day then
+repeats it, so reps go up at most every two weeks. Miss the target, or decline the raise, and the push
+comes round again a week later. The other days repeat the current reps. Extra reps still count as one,
+unless they reach the threshold. Reps count only at the weight on file or above.
 Tricep extensions open with a light feeler, so they are judged on the first set at the day's heaviest
 weight instead. When the first set reaches the threshold, the app
 offers the next dumbbell up and the reps go back to the start.
@@ -158,8 +160,8 @@ climbing past the threshold instead.
 
 ## Timed holds
 
-Deadhangs, plank and farmer carries: four sets, each 5 seconds shorter than the one before. Two clean
-sessions in a row earn 5 seconds on every set.
+Deadhangs, plank and farmer carries: four sets, each 5 seconds shorter than the one before. Four clean
+sessions in a row, two weeks' worth, earn 5 seconds on every set.
 
 - **Clean means every set reached its time.** One short set resets the streak, on every hold and
   every day. Log the time really held.
@@ -223,6 +225,9 @@ Saving a weight you really lifted is offered either way, because that number is 
   lift for similar strength gains.
 - **Weekly jumps are sized to the lift.** A flat 5 lb overshot RPE 9 on a light press and fell well short on
   a heavy deadlift.
+- **Accessories and holds went to half speed.** Reps went up weekly, by as many extra as were done, and holds
+  after two clean sessions. Both outran what one good set can prove. A push every other week was
+  considered, but one miss would have cost two weeks.
 - **Five days became four.** The third session used to be an Arms day with no barbell work, so that is
   the one that went. Its accessories moved into the other sessions: every movement kept its weekly
   frequency, none lands twice in a session, and the gaps between heavy days didn't change.

@@ -39,6 +39,11 @@ lift) are from 27 December 2026 and haven't been through a real month yet. Watch
 - **Are the jump sizes right?** The 150 and 300 lb lines are a judgement from typical percentages per RPE,
   not measured on these lifts.
 
+**Half-speed accessories and holds** are from 27 December 2026. Watch for:
+
+- **Is it now too slow for the long rep ranges?** At a rep every two weeks, lateral raises take about six
+  months to go from 12 to 25, and flyes about nine from 10 to 30. Reaching the threshold early skips the wait.
+
 ## Known problems
 
 - **There are no earlier versions of your data.** The server keeps one copy. Until the app keeps its own,

@@ -212,7 +212,7 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
             <h3>Timed holds</h3>
             <div className="note">
               Top-set seconds; sets 2–4 drop 5s each. If you're mid-progression, enter your current
-              top-set time. Two clean sessions add +5s automatically.
+              top-set time. Four clean sessions in a row earn +5s.
             </div>
             {HOLDS.map((h) => (
               <div className="settingsrow" key={h.id}>
