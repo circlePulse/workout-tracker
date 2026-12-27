@@ -11,6 +11,7 @@ import SettingsView from './views/SettingsView'
 import HistoryView from './views/HistoryView'
 import TrendsView from './views/TrendsView'
 import LoginView from './views/LoginView'
+import ConflictDialog from './components/ConflictDialog'
 import SyncBar from './components/SyncBar'
 import TestDataBanner from './components/TestDataBanner'
 import { useWide } from './components/useWide'
@@ -21,15 +22,19 @@ type Tab = 'today' | 'trends' | 'history' | 'settings'
 export default function App() {
   const {
     state,
+    realState,
     status,
     authed,
     conflict,
     lastSyncedAt,
+    notKept,
+    hasUnsent,
     setState,
     login,
     logout,
     resolveConflict,
     syncNow,
+    retry,
     resetAll,
     testing,
     enableTestData,
@@ -101,6 +106,20 @@ export default function App() {
     )
   }
 
+  // Not Setup: a program that couldn't be fetched is not the same as not having
+  // one, and setting up again here would end in replacing the real one.
+  if (!state && status !== 'synced') {
+    return (
+      <div className="setupwrap">
+        <h1>Workout Tracker</h1>
+        <p className="note">Couldn’t reach the server, and there’s no copy of your program on this device.</p>
+        <button className="primary" onClick={() => void retry()}>
+          Try again
+        </button>
+      </div>
+    )
+  }
+
   if (!state) return <SetupView onDone={setState} />
 
   const handleComplete = (logged: LoggedExercise[], accepted: Acceptance) => {
@@ -118,7 +137,7 @@ export default function App() {
   // On a phone the workout takes the whole screen and the sync line moves into
   // its menu, unless something is wrong with it.
   const fullScreen = tab === 'today' && !cards && !wide
-  const syncBar = !testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} onSync={() => void syncNow()} />
+  const syncBar = !testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} notKept={notKept} onSync={() => void syncNow()} />
 
   return (
     <>
@@ -145,7 +164,7 @@ export default function App() {
 
       {/* Phones get the mark alone, sharing this line with the sync status so it
           costs no height. Desktop carries the full lockup in the nav instead. */}
-      {(!fullScreen || status === 'offline' || status === 'error') && (
+      {(!fullScreen || status === 'offline' || status === 'error' || notKept) && (
         <div className="topbar">
           <div className="brandmobile">
             <img src={mark} alt="Workout Tracker" />
@@ -188,6 +207,7 @@ export default function App() {
           onBackToWorkout={detourFrom !== null ? backToWorkout : undefined}
           onReset={resetAll}
           onLogout={logout}
+          hasUnsent={hasUnsent}
           testing={testing}
           onEnableTestData={enableTestData}
           onRevertTestData={revertTestData}
@@ -198,22 +218,8 @@ export default function App() {
         />
       )}
 
-      {conflict && (
-        <div className="overlay">
-          <div className="sheet">
-            <h3>Changed on another device</h3>
-            <div className="note">
-              This program was updated somewhere else since this device loaded it. Keeping one copy
-              discards the other — pick whichever is further along.
-            </div>
-            <div className="sheetnav">
-              <button onClick={() => resolveConflict('server')}>Use the other device's</button>
-              <button className="primary" onClick={() => resolveConflict('mine')}>
-                Keep this device's
-              </button>
-            </div>
-          </div>
-        </div>
+      {conflict && realState && (
+        <ConflictDialog mine={realState} server={conflict.serverState} onChoose={resolveConflict} />
       )}
     </>
   )

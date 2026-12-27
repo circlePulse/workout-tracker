@@ -129,13 +129,35 @@ Dumbbells are grey, because theirs aren't standard and the number is what you lo
 ## Data and sync
 
 **The server is the record.** D1 holds the whole program as one JSON document, and `localStorage` is a
-cache so the app opens instantly. Edits update the cache at once and are sent about a second later.
+cache so the app opens instantly. Edits update the cache at once and are sent about a second later, or
+straight away when the app is put away.
+
+**Unsent changes are never replaced by a download.** The device records that it holds something unsent,
+so it survives the app being closed. On opening, that is sent before anything is fetched, and a download
+is ignored if anything changed while it was coming. This was once kept only in memory, and reopening the
+app after training without signal erased the workout.
+
+**A save can land without the app hearing.** A request is given up after 20 seconds, so that one stuck on
+weak signal doesn't hold up the rest. The device remembers a fingerprint of what it sent, so finding its
+own save on the server isn't reported as another device.
 
 **The session in progress syncs too**, so a workout started on the phone shows up on the computer.
 
 **A stale device can't overwrite a newer one.** Every write carries the version it was based on. If the
-server has moved on, the app asks which copy to keep. Two devices rarely clash for one person, so it is
-a choice rather than a merge.
+server has moved on, the app asks which copy to keep, says what is in each, and highlights the one with
+more finished sessions. Two devices rarely clash for one person, so it is a choice rather than a merge.
+An open app also fetches when it comes back on screen, which avoids most clashes.
+
+**A reset on one device is not undone by another.** A device that still has the old program is asked
+whether to erase it too. A new program's version starts from the clock, not from 1, so an old copy can't
+match its number by chance.
+
+**It says when something isn't safe.** Setup only appears once the server has said there is no program,
+not when it can't be reached. If this device's storage is full, the sync line says so instead of "saved on
+this device". Signing out with unsent changes asks first.
+
+**Importing** checks the whole file, shows what is in the backup beside what you have now, and asks. A
+damaged file used to be saved, and then crashed the app on every device.
 
 **Only this device:** the Classic switch and Windows 98 are stored locally. The accent colour and plain
 mode sync.

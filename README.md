@@ -66,7 +66,9 @@ src/views/       Screens: Today, Trends, History, Settings, Setup, Login
   workout/         The workout screen: Two bars (phone) and Whole day (computer)
   classic/         The previous workout screen, kept behind a switch
 src/components/  Shared pieces and hooks
-src/state/       api.ts (HTTP) · storage.ts (cache, device settings, export) · sync.ts
+src/state/       api.ts (HTTP) · storage.ts (cache, device settings, export) ·
+                 syncStore.ts (what gets sent and fetched, and when) · sync.ts (its React hook) ·
+                 importCheck.ts (backups)
 functions/       Cloudflare Pages Functions: the API, same origin as the app
   api/login.ts     Passphrase → long-lived token
   api/state.ts     Read, write and erase the program, with version checks

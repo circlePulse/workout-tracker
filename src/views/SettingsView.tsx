@@ -19,6 +19,7 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import { useFormFields } from '../components/useFormFields'
 import { ACTIVE_ACCESSORIES, DAY_SEQUENCE, HOLDS } from '../engine/program'
 import type { DayLabel, Equipment, ProgramState } from '../engine/types'
+import { describeCopy } from '../state/importCheck'
 import { exportJson, importJson } from '../state/storage'
 import { ACCENTS } from '../theme'
 import { stage, unstage, withEdits, type Edit, type StagedEdits } from './stagedEdits'
@@ -33,6 +34,7 @@ export default function SettingsView({
   onBackToWorkout,
   onReset,
   onLogout,
+  hasUnsent,
   testing,
   onEnableTestData,
   onRevertTestData,
@@ -48,6 +50,8 @@ export default function SettingsView({
   onBackToWorkout?: () => void
   onReset: () => Promise<boolean>
   onLogout: () => void
+  /** Whether this device holds changes the server hasn't got. */
+  hasUnsent: () => boolean
   testing: boolean
   onEnableTestData: () => void
   onRevertTestData: () => void
@@ -59,6 +63,8 @@ export default function SettingsView({
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
+  const [confirmingLogout, setConfirmingLogout] = useState(false)
+  const [importing, setImporting] = useState<ProgramState | null>(null)
   const [editingPending, setEditingPending] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const savedTimer = useRef<number | undefined>(undefined)
@@ -536,7 +542,15 @@ export default function SettingsView({
         <h3>Data</h3>
         <div className="cardactions">
           <button onClick={() => exportJson(state)}>Export JSON</button>
-          <button onClick={() => fileRef.current?.click()}>Import JSON</button>
+          <button
+            onClick={() =>
+              testing
+                ? setNotice('Revert to your own data before importing, or the backup would only replace the test data.')
+                : fileRef.current?.click()
+            }
+          >
+            Import JSON
+          </button>
           <button
             className="subtle"
             onClick={() =>
@@ -547,7 +561,7 @@ export default function SettingsView({
           >
             Reset app
           </button>
-          <button className="subtle" onClick={onLogout}>
+          <button className="subtle" onClick={() => (hasUnsent() ? setConfirmingLogout(true) : onLogout())}>
             Sign out
           </button>
         </div>
@@ -564,14 +578,9 @@ export default function SettingsView({
             const file = e.target.files?.[0]
             if (!file) return
             try {
-              const imported = await importJson(file)
-              onChange(imported)
-              // Typed against the program that was just replaced.
-              setStaged({})
-              fields.clearAll()
-              setNotice('Import complete — your program has been replaced.')
+              setImporting(await importJson(file))
             } catch (err) {
-              setNotice(`Import failed: ${err instanceof Error ? err.message : String(err)}`)
+              setNotice(`Nothing was imported. ${err instanceof Error ? err.message : String(err)}`)
             } finally {
               e.target.value = ''
             }
@@ -638,6 +647,48 @@ export default function SettingsView({
             setConfirmingReset(false)
             if (!ok) setNotice("Couldn't reach the server, so nothing was erased. Try again when you're back online.")
           }}
+        />
+      )}
+
+      {importing && (
+        <ConfirmDialog
+          title="Replace your program?"
+          destructive
+          confirmLabel="Replace it"
+          body={
+            <>
+              <p>
+                <b>The backup:</b> {describeCopy(importing)}
+              </p>
+              <p>
+                <b>What you have now:</b> {describeCopy(state)}
+              </p>
+              <p>
+                The backup replaces your program and history on every device. It cannot be undone, so
+                export what you have now first if there’s any doubt.
+              </p>
+            </>
+          }
+          onCancel={() => setImporting(null)}
+          onConfirm={() => {
+            onChange(importing)
+            // Typed against the program that was just replaced.
+            setStaged({})
+            fields.clearAll()
+            setImporting(null)
+            setNotice('Import complete. Your program has been replaced.')
+          }}
+        />
+      )}
+
+      {confirmingLogout && (
+        <ConfirmDialog
+          title="Sign out and lose changes?"
+          destructive
+          confirmLabel="Sign out anyway"
+          body="Some changes on this device haven’t reached the server yet. Signing out deletes them. To keep them, wait until it says Synced."
+          onCancel={() => setConfirmingLogout(false)}
+          onConfirm={onLogout}
         />
       )}
 

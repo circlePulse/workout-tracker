@@ -61,21 +61,35 @@ export const onRequestPut: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const expectedVersion = body.version
+  const now = Date.now()
+
+  // An edit based on a version means there was a program, so finding none means
+  // it was erased from another device. Writing here would bring it back.
+  if (expectedVersion !== 0) {
+    const exists = await env.DB.prepare('SELECT 1 FROM app_state WHERE id = ?').bind(STATE_ID).first()
+    if (!exists) {
+      return withRenewal(json({ error: 'conflict', state: null, version: 0 }, { status: 409 }), auth.renewed)
+    }
+  }
   const serialized = JSON.stringify(body.state)
 
   // Atomic optimistic write: the upsert only applies when the stored version is
   // the one this edit was based on, so a write from a device holding stale data
   // reports a conflict instead of silently clobbering.
+  //
+  // A new program starts from the clock rather than from 1. Counting from 1 again
+  // after a reset let a device still holding the old program match the new one's
+  // number and overwrite it.
   const result = await env.DB.prepare(
     `INSERT INTO app_state (id, state, version, updated_at)
-     VALUES (?1, ?2, 1, ?3)
+     VALUES (?1, ?2, ?3, ?3)
      ON CONFLICT(id) DO UPDATE SET
        state = excluded.state,
        version = app_state.version + 1,
        updated_at = excluded.updated_at
      WHERE app_state.version = ?4`,
   )
-    .bind(STATE_ID, serialized, Date.now(), expectedVersion)
+    .bind(STATE_ID, serialized, now, expectedVersion)
     .run()
 
   if (result.meta.changes === 0) {
