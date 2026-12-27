@@ -1,7 +1,7 @@
 // Fighter Pull-up Program — Pavel, "The Fighter Pullup" (© 2004, 2007 Power by
 // Pavel, Inc.). Encodes the printed 3RM and 5RM Russian Pullup Program tables.
 //
-// This is a different animal from the greased-singles phase in spec §3.4: the
+// This is a different animal from greased singles: the
 // first rung of each ladder is an all-out set, not a fresh single. The two modes
 // are switched by hand in Settings.
 

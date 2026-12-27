@@ -238,7 +238,7 @@ export default function SettingsView({
         <h3>Barbell weights</h3>
         <div className="note">
           S1 base = Week 1 weight of the current month's wave (the app adds +5/week and +5/month).
-          S2 and maintenance are fixed weights. Stall protocol (§3.1): raise S2 by 5–10 and restart
+          S2 and maintenance are fixed weights. If a lift stalls: raise S2 by 5–10 and restart
           the wave from a lighter S1 base — edit both here.
         </div>
         {allWeightFields().map(({ exercise, fields: weightFields }) => (
@@ -449,7 +449,7 @@ export default function SettingsView({
       <div className="card">
         <h3>Pull-ups (FPP)</h3>
         <div className="note">
-          Two modes: greased singles (spec §3.4 — spread through the day, never to failure) or the
+          Two modes: greased singles (spread through the day, never to failure) or the
           Fighter Pull-up ladder, whose first rung is an all-out set. Switch whenever you want; each
           mode keeps its own place.
         </div>

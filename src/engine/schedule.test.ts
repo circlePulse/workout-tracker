@@ -59,7 +59,7 @@ function completeCycle(state: ProgramState): ProgramState {
   return s
 }
 
-describe('resolveSchedule (§ calendar-free)', () => {
+describe('resolveSchedule (calendar-free)', () => {
   const at = (week: number, label: DayLabel) => ({ block: 'A' as const, month: 1, week, dayIx: dayIxOf(label) })
 
   it('counts a week as one pass through the day sequence', () => {

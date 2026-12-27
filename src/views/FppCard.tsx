@@ -100,7 +100,7 @@ export default function FppCard({
           </div>
           <div className="note">
             Enter {FPP_MIN_MAX}–{FPP_MAX_SUPPORTED} strict reps in a row. Above {FPP_MAX_SUPPORTED} the
-            document switches to its 15RM/25RM patterns, which drop reps faster and aren't specced here.
+            document switches to its 15RM/25RM patterns, which drop reps faster and aren't in the app.
           </div>
         </>
       ) : ladder === 'off' ? (

@@ -32,7 +32,7 @@ function logAsPrescribed(state: ProgramState): LoggedExercise[] {
 export function generateTestState(weeks = 6, now = Date.now()): ProgramState {
   let state = defaultState('A')
 
-  // Starting weights in the range the spec's seed notes describe (§7).
+  // Plausible starting weights, made up for the sample.
   state.barbell = {
     OHP: { s1Base: 140, s2: 115 },
     'Bench Press': { maint: 185, slots: { 'MAINT:2': 195 } },

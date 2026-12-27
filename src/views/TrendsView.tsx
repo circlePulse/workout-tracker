@@ -79,7 +79,7 @@ export default function TrendsView({ state }: { state: ProgramState }) {
           </div>
           <div className="note">
             How far the top set has climbed above its working weight. The gap widens by design as the
-            wave runs; an unusually wide one is the shape that precedes a stall (§3.1).
+            wave runs; an unusually wide one is the shape that precedes a stall.
           </div>
           <LineChart
             plot={charts.gaps}

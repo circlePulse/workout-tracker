@@ -43,7 +43,7 @@ function findBarbell(session: ProgramState['history'][number], lift: string, typ
 /**
  * The top set climbs +5/week while the working weight stays put until you
  * intervene, so this gap widens by design. A gap that has grown unusually wide
- * is the shape that precedes a stall (§3.1) — it leads the actual failure.
+ * is the shape that precedes a stall — it leads the actual failure.
  *
  * One series per S1 lift of the given block: three in Block A (OHP, Deadlift,
  * Row), two in Block B (Bench, Squat).
