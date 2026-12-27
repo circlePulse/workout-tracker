@@ -3,6 +3,7 @@ import { stepKey, type Lift } from '../../engine/session'
 import type { Step } from '../../engine/superset'
 import type { Turn } from '../../engine/types'
 import { BarPicture, DumbbellPicture, Icon, TurnPicture } from './pictures'
+import type { Reopen } from '../TodayView'
 import type { Session } from './useSession'
 
 /** Pieces both layouts use. */
@@ -138,7 +139,25 @@ export function Undo({ s }: { s: Session }) {
 }
 
 /** The one thing worth asking for before starting, if there is one. */
-export function Ask({ s, onEditWeights, onDismiss }: { s: Session; onEditWeights: () => void; onDismiss: () => void }) {
+export function Ask({
+  s,
+  reopen,
+  onEditWeights,
+  onDismiss,
+}: {
+  s: Session
+  reopen: Reopen | null
+  onEditWeights: () => void
+  onDismiss: () => void
+}) {
+  if (reopen) {
+    return (
+      <div className="wk-ask">
+        <span>{reopen.title} is saved.</span>
+        <button onClick={reopen.undo}>Reopen it</button>
+      </div>
+    )
+  }
   const { equipment: eq, equipmentDismissed } = s.state
   const owns = !!eq && (eq.dumbbells.length > 0 || Object.values(eq.pairs).some((n) => n > 0))
   if (!owns) {
@@ -160,27 +179,6 @@ export function Ask({ s, onEditWeights, onDismiss }: { s: Session; onEditWeights
       <span>Add your second bar to see what goes on each one.</span>
       <button className="wk-main" onClick={onEditWeights}>
         Add it
-      </button>
-    </div>
-  )
-}
-
-export function AllDone({ s, onFinish }: { s: Session; onFinish: () => void }) {
-  const { pulls } = s.counts
-  const sets = s.lifts.reduce((n, l) => n + l.steps.length, 0)
-  const pulled = s.state.fpp.mode === 'singles' ? `${s.singles} pull-ups` : `${pulls.done} of ${pulls.total} pull-up rungs`
-  return (
-    <div className="wk-alldone">
-      <h3>
-        {s.rx.title}
-        <br />
-        done
-      </h3>
-      <p>
-        {sets} sets{pulls.total > 0 && `, ${pulled}`}
-      </p>
-      <button className="wk-main" onClick={onFinish}>
-        Finish day
       </button>
     </div>
   )

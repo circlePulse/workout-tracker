@@ -164,6 +164,20 @@ describe('undo', () => {
   })
 })
 
+describe('ticking from the finish screen', () => {
+  it('ticks what was missed as it was asked for, and takes only that back', () => {
+    const w = open()
+    const steps = w.lift('Bench Press').steps
+    w.do((s) => s.mark(steps[0]))
+    w.do((s) => s.setWeight(steps[2], undefined))
+    const left = steps.slice(1)
+    w.do((s) => s.setDone(left, true))
+    expect(w.sets('Bench Press')).toEqual(['120×4✓', '120×4✓', '120×4✓', '120×4✓'])
+    w.do((s) => s.setDone(left, false))
+    expect(w.sets('Bench Press')).toEqual(['120×4✓', '120×4', '120×4', '120×4'])
+  })
+})
+
 describe('changing the numbers', () => {
   it('carries a weight on to the sets after it, but not to ticked or already different ones', () => {
     const w = open()

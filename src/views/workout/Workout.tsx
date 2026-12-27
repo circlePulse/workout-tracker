@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 import EditExerciseDialog from '../EditExerciseDialog'
-import FinishSheets from '../FinishSheets'
 import FppCard from '../FppCard'
 import type { TodayProps } from '../TodayView'
+import FinishDay, { FinishDialog } from './FinishDay'
 import { Ask } from './parts'
 import { DaySheet, LiftSheet, Sheet } from './sheets'
 import TwoBars, { type Opens } from './TwoBars'
@@ -25,6 +25,7 @@ export default function Workout({
   state,
   onComplete,
   onPullUpsOnly,
+  reopen,
   onDraftChange,
   onStateChange,
   onEditWeights,
@@ -46,13 +47,16 @@ export default function Workout({
     finish: () => setOpen({ sheet: 'finish' }),
   }
   const ask = (
-    <Ask s={s} onEditWeights={onEditWeights} onDismiss={() => onStateChange({ ...state, equipmentDismissed: true })} />
+    <Ask s={s} reopen={reopen} onEditWeights={onEditWeights} onDismiss={() => onStateChange({ ...state, equipmentDismissed: true })} />
+  )
+  const finishDay = (
+    <FinishDay key={s.dayKey} s={s} onComplete={onComplete} onPullUpsOnly={onPullUpsOnly} onClose={open ? close : undefined} />
   )
   const lift = open?.sheet === 'lift' && s.lifts.find((l) => l.id === open.id)
 
   return (
     <>
-      {wide ? <WholeDay s={s} open={opens} ask={ask} onEditWeights={onEditWeights} /> : <TwoBars s={s} open={opens} ask={ask} />}
+      {wide ? <WholeDay s={s} open={opens} ask={ask} onEditWeights={onEditWeights} /> : <TwoBars s={s} open={opens} ask={ask} done={open?.sheet !== 'finish' && finishDay} />}
 
       <div className={`wk wk-over${wide ? ' wide' : ''}`}>
         {lift && (
@@ -93,16 +97,9 @@ export default function Workout({
           </Sheet>
         )}
         {open?.sheet === 'finish' && (
-          <FinishSheets
-            state={state}
-            title={s.rx.title}
-            draft={s.draft}
-            rungs={s.rungs}
-            singles={s.singles}
-            onComplete={onComplete}
-            onPullUpsOnly={onPullUpsOnly}
-            onClose={close}
-          />
+          <FinishDialog title={`Finish ${s.rx.title}`} onClose={close}>
+            {finishDay}
+          </FinishDialog>
         )}
       </div>
     </>

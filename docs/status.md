@@ -20,6 +20,13 @@ Classic is one switch away in Settings while it is tried out. Questions the tria
 If it stays, Classic can go, but Plain mode and Windows 98 depend on it. Decide what happens to those
 first.
 
+**The finish screen, Progress and Settings** were rebuilt on 27 December 2026. Watch for:
+
+- **Does "I did it" get used to skip ticking?** It logs what was prescribed, so it is only as true as you are.
+- **Is Reopen needed after closing the app?** It is only offered until then.
+- **Is anything missed from the old Settings?** Editing the ladder's start day and a hold's progress towards
+  its next increase went, and so did a jump size for accessories once your dumbbells are entered.
+
 **The barbell progression rules** (raises earned monthly, missed reps lower the weight, jumps sized to the
 lift) are from 27 December 2026 and haven't been through a real month yet. Watch for:
 
@@ -38,7 +45,7 @@ lift) are from 27 December 2026 and haven't been through a real month yet. Watch
 
 - How to keep and restore earlier versions of the program, for undoing an import, a reset or a mistake.
 - Block A's superset pairs, until Block A is run.
-- Marking ladder reps as band-assisted, so History can tell them from strict ones.
+- Marking ladder reps as band-assisted, so Progress can tell them from strict ones.
 - A push-up card with set sizes that step up. Push-ups are out of scope today.
 
 ## Not built

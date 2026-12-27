@@ -4,7 +4,7 @@
 
 import { FPP_CYCLE_DAYS, isRunComplete, todaysLadder } from './fpp'
 import { getPrescription, holdSetSeconds, jumpFrom, loadableDumbbell } from './prescription'
-import { barbellProposals, outcomeOf, s1StepOf, slotTargetOf } from './progression'
+import { barbellProposals, lb, outcomeOf, s1StepOf, slotTargetOf } from './progression'
 import { currentDayLabel, stepPosition } from './position'
 import {
   HOLD_CLEAN_SESSIONS_REQUIRED,
@@ -14,7 +14,7 @@ import {
   holdDef,
   slotKeyFor,
 } from './program'
-import { slotRepsOf } from './weights'
+import { s1Weight, slotRepsOf } from './weights'
 import type {
   ChangeEffect,
   LoggedExercise,
@@ -43,6 +43,8 @@ export interface Proposal {
   id: string
   kind: ProposalKind
   label: string
+  /** The same thing in parts, for a screen that lays it out rather than reading it. */
+  change: { name: string; from: string; to: string; note?: string }
   /** What accepting it writes. The older kinds work theirs out in completeDay. */
   effect?: ChangeEffect
 }
@@ -203,6 +205,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
           id: `w:${entry.id}`,
           kind: 'weight-update',
           label: `${def.name}: save working weight ${st.weight > 0 ? st.weight : '—'} → ${loggedW}`,
+          change: { name: def.name, from: lb(st.weight), to: lb(loggedW) },
         })
       }
 
@@ -215,12 +218,19 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
           id: `threshold:${entry.id}`,
           kind: 'accessory-threshold',
           label: `${def.name}: threshold hit — weight ${earned.from} → ${earned.jump}, top reps reset to ${def.resetTopReps}`,
+          change: {
+            name: def.name,
+            from: lb(earned.from),
+            to: lb(earned.jump),
+            note: `Reps start again at ${def.resetTopReps}`,
+          },
         })
       } else {
         proposals.push({
           id: `push:${entry.id}`,
           kind: 'accessory-push',
           label: `${def.name}: top-set reps ${st.topReps} → ${earned.reps} for the rest of the cycle`,
+          change: { name: def.name, from: `${st.topReps} reps`, to: `${earned.reps} reps` },
         })
       }
     } else if (entry.kind === 'barbell') {
@@ -243,6 +253,12 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
             id: `w:S1:${entry.id}`,
             kind: 'weight-update',
             label: `${entry.id}: S1 base ${stored.s1Base ?? '—'} → ${impliedBase} (matches the ${w} you logged in Week ${state.week})`,
+            change: {
+              name: `${entry.id} top set`,
+              from: lb(s1Weight(stored.s1Base, state.week, s1StepOf(stored)) ?? undefined),
+              to: lb(w),
+              note: `For Week ${state.week}. The other weeks move with it`,
+            },
           })
         }
       } else if (entry.type && hasMultipleSchemes(state.block, entry.id, entry.type)) {
@@ -257,6 +273,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
             id: `w:slot:${entry.id}:${key}`,
             kind: 'weight-update',
             label: `${entry.id}: save the ×${reps} weight ${stored.slots?.[key] ?? '—'} → ${w}`,
+            change: { name: `${entry.id} ×${reps}`, from: lb(stored.slots?.[key]), to: lb(w) },
           })
         }
       } else if (entry.type === 'S2' && stored.s2 !== w) {
@@ -264,12 +281,14 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
           id: `w:S2:${entry.id}`,
           kind: 'weight-update',
           label: `${entry.id}: save S2 working weight ${stored.s2 ?? '—'} → ${w}`,
+          change: { name: `${entry.id} working sets`, from: lb(stored.s2), to: lb(w) },
         })
       } else if (entry.type === 'MAINT' && stored.maint !== w) {
         proposals.push({
           id: `w:MAINT:${entry.id}`,
           kind: 'weight-update',
           label: `${entry.id}: save maintenance weight ${stored.maint ?? '—'} → ${w}`,
+          change: { name: entry.id, from: lb(stored.maint), to: lb(w) },
         })
       }
     } else if (entry.kind === 'hold') {
@@ -285,6 +304,11 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
           id: `hold:${entry.id}`,
           kind: 'hold-progress',
           label: `${def.name}: ${HOLD_CLEAN_SESSIONS_REQUIRED} clean sessions — every set +${HOLD_PROGRESS_INCREMENT}s (top set ${st.topSeconds} → ${st.topSeconds + HOLD_PROGRESS_INCREMENT})`,
+          change: {
+            name: def.name,
+            from: `${st.topSeconds} sec`,
+            to: `${st.topSeconds + HOLD_PROGRESS_INCREMENT} sec`,
+          },
         })
       }
     }
@@ -341,6 +365,7 @@ export function ladderProposals(state: ProgramState, logged: LoggedExercise[]): 
         label: entry.sets.length
           ? `Pull-ups: ladder Day ${state.fpp.day} done → Day ${state.fpp.day + 1}`
           : `Pull-ups: rest day → Day ${state.fpp.day + 1}`,
+        change: { name: 'Pull-up ladder', from: `Day ${state.fpp.day}`, to: `Day ${state.fpp.day + 1}` },
       })
     } else {
       const target = Math.max(1, state.fpp.day - FPP_CYCLE_DAYS)
@@ -348,6 +373,7 @@ export function ladderProposals(state: ProgramState, logged: LoggedExercise[]): 
         id: 'fpp:backoff',
         kind: 'fpp-backoff',
         label: `Pull-ups: Day ${state.fpp.day} unfinished → back off a week to Day ${target}`,
+        change: { name: 'Pull-up ladder', from: `Day ${state.fpp.day}`, to: `Day ${target}` },
       })
     }
   }

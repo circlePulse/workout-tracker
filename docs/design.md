@@ -6,6 +6,9 @@ the principles, how each part works, and what was tried and dropped.
 - [Principles](#principles)
 - [How it behaves](#how-it-behaves)
 - [The workout screen](#the-workout-screen)
+- [Finishing a day](#finishing-a-day)
+- [Progress](#progress)
+- [Settings](#settings)
 - [Weights and plates](#weights-and-plates)
 - [Data and sync](#data-and-sync)
 - [Look and feel](#look-and-feel)
@@ -54,20 +57,16 @@ lets you change, apply or drop it.
 **Pauses are visible.** Either pause is marked on Today, so it can't be left on by accident.
 
 **Missed barbell reps are proposals too.** A weight that should come down is offered the same way as one
-that should go up, and says why and what next week will be. At a month's end the sheet also names the
+that should go up, and says why and what next week will be. At a month's end the finish screen also names the
 lifts that are staying at the same weight, so a missing raise doesn't look like a fault. The rules are in
 [program.md](program.md#set-roles).
 
-**Pull-ups-only days are offered at the finish** rather than scheduled. The sheet has Cancel, "Finish
-anyway" for the usual finish, and "Pull-ups only". One ticked set of anything else gives the usual
-finish.
+**Pull-ups-only days are offered at the finish** rather than scheduled. With pull-ups done and nothing
+else ticked, the finish screen asks which to log, "Only pull-ups" or "The whole day". One ticked set of
+anything else gives the usual finish.
 
 **A tick is the claim.** A blank box ticked logs what was prescribed. A blank is allowed while typing
 and is only judged when the set is ticked or the form is submitted.
-
-**Settings cards save separately.** A card with an Update button saves its own boxes and no other
-card's. Numbers typed but not saved stay put when something else saves, such as the accent, a pause or a
-sync. Leaving Settings, importing, or switching test data drops them.
 
 **The screen stays awake on Today**, because unlocking a phone with chalky hands to tick a box is the
 friction the app exists to remove. The browser drops the lock whenever the page is hidden, so it is
@@ -89,10 +88,10 @@ it says how many reps that is. On the phone, a double tap logs one set. A lift's
 pencil) opens everything else: every set's numbers, its superset partner, its notes, and changes for
 later sessions.
 
-**The old screen is archived, not gone.** Settings → Workout screen → Classic brings back the cards, on
+**The old screen is archived, not gone.** Settings → App → Classic workout screen brings back the cards, on
 that device only. Both screens write the same draft, so switching mid-workout keeps every ticked set.
 Classic does straight sets only. It lives in `src/views/classic/`, and retiring it means deleting that
-folder, the switch, and the card styles in `index.css`. Plain mode and Windows 98 still use it, so they
+folder, `FinishSheets.tsx`, the switch, and the card styles in `index.css`. Plain mode and Windows 98 still use it, so they
 would have to go or be moved first.
 
 **Supersets change order only.** Pairs are remembered per session, and the lift with a top set goes
@@ -101,6 +100,54 @@ first. See [program.md](program.md#supersets).
 **Carries say which way to turn.** The direction comes from the set number, not from memory. Four sets
 always come out even, so remembering it would add a synced field to answer a question the set number
 already answers.
+
+## Finishing a day
+
+**It is one page.** The three sheets before it asked about missed sets, then pull-ups, then each change,
+and the last hid half its list under the button. Now, top to bottom:
+
+- **What wasn't ticked, by name.** "4 sets not done" sent you back to look for which. "I did it" ticks the
+  rest of a lift as prescribed, and the row stays with an Undo in case of a wrong tap.
+- **What goes down, and weights you changed,** always shown, because those are news.
+- **Increases, folded into one line.** They are the program doing what it always does, and are on unless
+  you open the line and pick another time or "Not now".
+
+Once every set is ticked it takes the place of the two bars, so an ordinary finish is one tap. Finishing
+early opens it over the workout: the whole screen on a phone, a dialog on a computer.
+
+**An unfinished ladder repeats its day** unless you choose to go back. Going back used to be ticked
+already, so finishing without reading cost a week of the ladder. Classic's sheet still works that way.
+
+**A finished day can be reopened** from the next workout, with every tick where it was. It is offered
+only until something else changes, because it puts the whole program back to how it was. It is held in
+memory, so closing or reloading the app ends the offer.
+
+## Progress
+
+**One lift at a time.** Trends could only answer for a block's focus lifts, and History meant opening
+every session to follow one lift. Progress lists every lift with its line and its last set. Opening one
+gives its best, the change since the start, the chart, and every session it was done in. "Sessions" has the
+same history by program week.
+
+- A barbell lift has two lines, its top set and its working sets. A top set of 2 and a set of 4 on one
+  line would zigzag.
+- A dumbbell lift starts a new line at each weight. Reps start again when the weight goes up, and one
+  line drew that as a loss.
+- Dragging along the chart reads out each session.
+- A weight that got no reps is never a best.
+
+## Settings
+
+**Four short pages**, by what you came to do: My weights, Program, Lift numbers, App. Each row says what
+it is set to, so most questions are answered without opening it.
+
+**Everything saves as it is changed**, with an Undo for a few seconds. Update buttons lost edits when you
+left the page, and once saved another card's half-typed numbers. A typed number saves on leaving the box,
+not digit by digit, and leaving the page counts. Import, erase, and signing out with unsent changes ask
+first.
+
+**A top set shows this week's weight**, not the Week 1 weight it is stored as. The sum in between was
+yours to do.
 
 ## Weights and plates
 
@@ -170,7 +217,7 @@ positions are stored as an index, so they are translated through the sequence th
 and a session in progress moves with its position. Labels and accessory ids are never renamed or
 deleted, because old sessions refer to them.
 
-**Test data** (in Settings) swaps in a generated sample program for looking at charts and layouts. It is
+**Sample data** (Settings → App) swaps in a generated sample program for looking at charts and layouts. It is
 kept apart from the real program, is never sent to the server, and shows a banner while it's on.
 
 **Login** is one passphrase, held in Cloudflare's encrypted settings, never in the database or the
@@ -180,7 +227,8 @@ per device. Changing `TOKEN_SIGNING_KEY` logs every device out.
 ## Look and feel
 
 - Near-black ground, white text, one accent. Oswald for headings, Barlow Condensed for labels, Barlow
-  for text. Square corners everywhere except the two workout layouts, which are rounded.
+  for text. The workout screens, Progress and Settings share
+  one set of rounded cards and rows. Setup, login and Classic still have the older square corners.
 - Three accents: Signal (red), Safety (orange), Amber (yellow). Text on an accent uses `--on-accent`,
   never a fixed white, because white can't be read on the brighter two.
 - Red means "act on this" or "done". Finished work fades back, so what's left stands out, but controls
@@ -209,6 +257,8 @@ What was tried in the training itself is in
 | Supersets as a two-column card | The same long form rearranged. The answer was a new screen, not a tidier card |
 | *One set* layout: only the current set, with a big Done button | A good mockup, but Two bars fits training on two bars better |
 | Rounding a typed weight to one the plates can make | It would log a weight that was never lifted |
+| Trends and History as two tabs | Neither could show how one lift was going |
+| One long Settings page of cards, each with an Update button | Hard to find things in, and it lost and mixed up edits |
 | "Edit my weights" on every card | Repeated. It's in the menu and in each lift's sheet |
 
 **A program builder** was designed but not built: a way to make your own programs, with blocks and text

@@ -1,15 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { completeDay, completePullUpsOnly, setEquipment } from './engine/engine'
+import { completeDay, completePullUpsOnly, getPrescription } from './engine/engine'
 import { graduateTo5RM, startLadder } from './engine/fpp'
-import type { Acceptance, LoggedExercise } from './engine/types'
+import type { Acceptance, LoggedExercise, ProgramState } from './engine/types'
 import { useSyncedState } from './state/sync'
 import { accentById, applyAccent, applyPlain, applyWin98 } from './theme'
 import { loadClassic, loadWin98, saveClassic, saveWin98 } from './state/storage'
 import SetupView from './views/SetupView'
 import TodayView from './views/TodayView'
-import SettingsView from './views/SettingsView'
-import HistoryView from './views/HistoryView'
-import TrendsView from './views/TrendsView'
+import SettingsView from './views/settings/SettingsView'
+import ProgressView from './views/progress/ProgressView'
 import LoginView from './views/LoginView'
 import ConflictDialog from './components/ConflictDialog'
 import SyncBar from './components/SyncBar'
@@ -17,7 +16,7 @@ import TestDataBanner from './components/TestDataBanner'
 import { useWide } from './components/useWide'
 import type { Place } from './views/workout/useSession'
 
-type Tab = 'today' | 'trends' | 'history' | 'settings'
+type Tab = 'today' | 'progress' | 'settings'
 
 export default function App() {
   const {
@@ -94,6 +93,8 @@ export default function App() {
   const wide = useWide()
   // Kept here so it outlives a trip to Settings in the middle of a workout.
   const [place, setPlace] = useState<Place | null>(null)
+  // The program either side of finishing a day, so a finish can be taken back.
+  const [finished, setFinished] = useState<{ title: string; before: ProgramState; after: ProgramState } | null>(null)
 
   if (!authed) return <LoginView onLogin={login} />
 
@@ -122,15 +123,32 @@ export default function App() {
 
   if (!state) return <SetupView onDone={setState} />
 
+  const finishWith = (after: ProgramState) => {
+    setFinished({ title: getPrescription(state).title, before: state, after })
+    setState(after)
+  }
+  // Offered only while nothing has changed since, so taking it back can't also
+  // take back a tick, an edit, or something that came in from another device.
+  const reopen =
+    finished?.after === state
+      ? {
+          title: finished.title,
+          undo: () => {
+            setState(finished.before)
+            setFinished(null)
+          },
+        }
+      : null
+
   const handleComplete = (logged: LoggedExercise[], accepted: Acceptance) => {
     // completeDay clears the draft as part of logging the session.
-    setState(completeDay(state, logged, accepted))
+    finishWith(completeDay(state, logged, accepted))
     window.scrollTo(0, 0)
   }
 
   const handlePullUpsOnly = (logged: LoggedExercise[], accepted: Acceptance) => {
     // Lifting stays where it is, so the same session is still on screen after.
-    setState(completePullUpsOnly(state, logged, accepted))
+    finishWith(completePullUpsOnly(state, logged, accepted))
     window.scrollTo(0, 0)
   }
 
@@ -151,11 +169,8 @@ export default function App() {
         <button className={tab === 'today' ? 'active' : ''} onClick={() => go('today')}>
           Today
         </button>
-        <button className={tab === 'trends' ? 'active' : ''} onClick={() => go('trends')}>
-          Trends
-        </button>
-        <button className={tab === 'history' ? 'active' : ''} onClick={() => go('history')}>
-          History
+        <button className={tab === 'progress' ? 'active' : ''} onClick={() => go('progress')}>
+          Progress
         </button>
         <button className={tab === 'settings' ? 'active' : ''} onClick={() => go('settings')}>
           Settings
@@ -183,6 +198,7 @@ export default function App() {
           state={state}
           onComplete={handleComplete}
           onPullUpsOnly={handlePullUpsOnly}
+          reopen={reopen}
           onDraftChange={(draft) => setState({ ...state, draft })}
           onStateChange={setState}
           onEditWeights={openWeights}
@@ -192,18 +208,14 @@ export default function App() {
           }}
         />
       )}
-      {tab === 'trends' && <TrendsView state={state} />}
-      {tab === 'history' && <HistoryView state={state} />}
+      {tab === 'progress' && <ProgressView key={testing ? 'test' : 'mine'} state={state} wide={wide} />}
       {tab === 'settings' && (
         <SettingsView
-          // Test data is another program, so nothing half-typed carries over to it or back.
+          // Test data is another program, so what was open in one means nothing in the other.
           key={testing ? 'test' : 'mine'}
           state={state}
           onChange={setState}
-          onEquipment={(equipment) => {
-            setState(setEquipment(state, equipment))
-            if (detourFrom !== null) backToWorkout()
-          }}
+          wide={wide}
           onBackToWorkout={detourFrom !== null ? backToWorkout : undefined}
           onReset={resetAll}
           onLogout={logout}

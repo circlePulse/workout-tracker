@@ -5,10 +5,7 @@ import {
   formatDuration,
   niceTicks,
   plot,
-  prSeries,
-  s1GapSeries,
   timeUnderTensionSeries,
-  durationAxisFormatter,
   tonnageComparison,
   tonnageSeries,
 } from './trends'
@@ -37,74 +34,6 @@ function withHistory(history: SessionLog[], block: 'A' | 'B' = 'A'): ProgramStat
   state.history = history
   return state
 }
-
-describe('S1–S2 gap', () => {
-  it('tracks the spread between top set and working weight', () => {
-    const state = withHistory([
-      session(DAY, [barbell('OHP', 'S1', 140, 2), barbell('OHP', 'S2', 115, 4, 3)]),
-      session(2 * DAY, [barbell('OHP', 'S1', 145, 2), barbell('OHP', 'S2', 115, 4, 3)]),
-      session(3 * DAY, [barbell('OHP', 'S1', 150, 2), barbell('OHP', 'S2', 115, 4, 3)]),
-    ])
-    const ohp = s1GapSeries(state).find((s) => s.label === 'OHP')!
-    expect(ohp.points.map((p) => p.v)).toEqual([25, 30, 35]) // widens as the wave climbs
-  })
-
-  it('covers each S1 lift of the block and nothing else', () => {
-    expect(s1GapSeries(defaultState('A')).map((s) => s.label).sort()).toEqual([
-      'Barbell Row',
-      'Deadlift',
-      'OHP',
-    ])
-    expect(s1GapSeries(defaultState('B')).map((s) => s.label).sort()).toEqual(['Bench Press', 'Squat'])
-  })
-
-  it('ignores sessions from the other block', () => {
-    const state = withHistory([
-      session(DAY, [barbell('OHP', 'S1', 140, 2), barbell('OHP', 'S2', 115, 4)], 'A'),
-      session(2 * DAY, [barbell('OHP', 'S1', 200, 2), barbell('OHP', 'S2', 100, 4)], 'B'),
-    ])
-    expect(s1GapSeries(state, 'A').find((s) => s.label === 'OHP')!.points).toHaveLength(1)
-  })
-
-  it('skips a session that logged no weight', () => {
-    const state = withHistory([
-      session(DAY, [
-        { kind: 'barbell', id: 'OHP', type: 'S1', sets: [{ reps: 2, done: true }] },
-        barbell('OHP', 'S2', 115, 4),
-      ]),
-    ])
-    expect(s1GapSeries(state).find((s) => s.label === 'OHP')!.points).toHaveLength(0)
-  })
-})
-
-describe('PR timeline', () => {
-  it('marks only weights that beat a previous best', () => {
-    const state = withHistory([
-      session(DAY, [barbell('OHP', 'S1', 140, 2)]), // baseline, not a PR
-      session(2 * DAY, [barbell('OHP', 'S1', 140, 2)]), // equal — not a PR
-      session(3 * DAY, [barbell('OHP', 'S1', 145, 2)]),
-      session(4 * DAY, [barbell('OHP', 'S1', 142, 2)]), // below best
-      session(5 * DAY, [barbell('OHP', 'S1', 150, 2)]),
-    ])
-    const ohp = prSeries(state).find((s) => s.label === 'OHP')!
-    expect(ohp.points.map((p) => p.v)).toEqual([145, 150])
-  })
-
-  it('keeps each lift in its own series, so unrelated PRs are never joined', () => {
-    const state = withHistory([
-      session(DAY, [barbell('OHP', 'S1', 140, 2), barbell('Deadlift', 'S1', 300, 2)]),
-      session(2 * DAY, [barbell('OHP', 'S1', 145, 2), barbell('Deadlift', 'S1', 305, 2)]),
-    ])
-    const series = prSeries(state)
-    expect(series.map((s) => s.label).sort()).toEqual(['Deadlift', 'OHP'])
-    expect(series.every((s) => s.points.length === 1)).toBe(true)
-  })
-
-  it('returns nothing when no lift has improved', () => {
-    const state = withHistory([session(DAY, [barbell('OHP', 'S1', 140, 2)])])
-    expect(prSeries(state)).toEqual([])
-  })
-})
 
 describe('cumulative tonnage', () => {
   it('accumulates weight × reps across sessions', () => {
@@ -152,13 +81,6 @@ describe('time under tension', () => {
     expect(formatDuration(45)).toBe('45s')
     expect(formatDuration(300)).toBe('5.0 min')
     expect(formatDuration(7200)).toBe('2.0 hr')
-  })
-
-  it('keeps every axis tick in a single unit', () => {
-    const hours = durationAxisFormatter(6500)
-    expect([0, 2000, 6500].map(hours)).toEqual(['0.0h', '0.6h', '1.8h'])
-    const minutes = durationAxisFormatter(600)
-    expect([0, 300, 600].map(minutes)).toEqual(['0m', '5m', '10m'])
   })
 })
 

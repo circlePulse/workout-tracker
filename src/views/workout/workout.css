@@ -169,27 +169,6 @@
   padding: 0 12px;
 }
 
-.wk .wk-alldone {
-  flex: 1;
-  display: grid;
-  place-content: center;
-  gap: 18px;
-  text-align: center;
-  padding: 24px;
-}
-
-.wk .wk-alldone h3 {
-  font-size: 44px;
-  line-height: 1.05;
-}
-
-.wk .wk-alldone .wk-main {
-  height: 66px;
-  border-radius: 14px;
-  padding: 0 34px;
-  font-size: 24px;
-}
-
 /* ---------- two bars ---------- */
 
 /* The workout is the screen here, so the page gives up its margins and its own
@@ -1061,8 +1040,252 @@
   background: var(--raised);
 }
 
+/* ---------- rows and cards, for finishing, Progress and Settings ---------- */
+
+.wk .wk-card {
+  background: var(--half);
+  border-radius: 18px;
+  padding: 4px 14px;
+  margin-top: 10px;
+}
+
+.wk .wk-card.lit {
+  background: var(--lit);
+  color: var(--on-lit);
+  --muted: #555;
+  --rule: rgba(0, 0, 0, 0.14);
+  --raised: #e6e6e6;
+}
+
+.wk .wk-card h4,
+.wk .wk-label {
+  margin: 0;
+  color: var(--muted);
+  font: 600 15px/1.3 var(--body);
+}
+
+.wk .wk-card h4 {
+  padding: 10px 0 6px;
+}
+
+.wk .wk-label {
+  padding: 18px 4px 0;
+}
+
+.wk .wk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+}
+
+.wk .wk-row:first-child {
+  border-top: 0;
+}
+
+.wk .wk-row > :first-child:not(svg, i) {
+  flex: 1;
+  min-width: 0;
+}
+
+.wk .wk-row b {
+  display: block;
+  font: 700 19px/1.15 var(--cond);
+}
+
+.wk .wk-row small {
+  display: block;
+  color: var(--muted);
+  font-size: 14.5px;
+  line-height: 1.3;
+}
+
+.wk .wk-row small i {
+  display: block;
+  font-style: normal;
+}
+
+.wk .wk-row .wk-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  color: var(--muted);
+}
+
+.wk .wk-value {
+  font: 600 18px/1.15 var(--head);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.wk .wk-row select {
+  flex: none;
+  width: 124px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background-color: var(--raised);
+  font-weight: 600;
+}
+
+.wk div.wk-row > button:not(.wk-nudge),
+.wk form.wk-row > button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: var(--raised);
+  font-weight: 600;
+}
+
+.wk .wk-pick {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 10px 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: #000;
+}
+
+.wk .wk-pick button {
+  min-height: 44px;
+  border-radius: 9px;
+  color: #b4b4b4;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.wk .wk-pick button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+
+/* ---------- finishing ---------- */
+
+/* Takes the whole phone: what it says decides the next workout, and in a sheet
+   half of it sat under the button. */
+.wk:not(.wide) .sheet.wk-finishing {
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  padding: 14px 12px calc(10px + env(safe-area-inset-bottom));
+  border-radius: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+.wk.wide .sheet.wk-finishing {
+  max-width: 860px;
+  display: flex;
+  border: 1px solid #333;
+  background: #000;
+  overflow: hidden;
+}
+
+/* So a long list scrolls inside and Finish day stays in sight. */
+.wk.wide .wk-finishing > .wk-finish {
+  flex: 1;
+  height: auto;
+}
+
+.wk .wk-finish {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.wk .wk-finish h3 {
+  padding: 0 4px 4px;
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.wk .wk-finish p {
+  margin: 0;
+  padding: 0 4px;
+  color: #c4c4c4;
+}
+
+.wk .wk-finish p.wk-aside {
+  margin-top: 12px;
+  font-size: 14.5px;
+}
+
+.wk .wk-finishin {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Standing in for the two bars, once there is nothing left to lift. */
+.wk-phone > .wk-finish {
+  flex: 1;
+  height: auto;
+  padding: 8px 12px;
+}
+
+.wk .wk-finishfoot {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  padding-top: 10px;
+}
+
+.wk .wk-finishfoot .wk-main {
+  min-height: 62px;
+  border-radius: 14px;
+  font-size: 22px;
+}
+
+.wk .wk-finishfoot button:not(.wk-main) {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.wk.wide .wk-finishcols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  align-items: start;
+}
+
+/* With nothing missed there is one column's worth, and it takes the room. */
+.wk.wide .wk-finishcols > :only-child {
+  grid-column: 1 / -1;
+}
+
+.wk.wide .wk-finishfoot {
+  grid-template-columns: 240px auto;
+  justify-content: start;
+  gap: 16px;
+}
+
+.wk.wide .wk-finishfoot .wk-main {
+  min-height: 54px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wk * {
     animation: none !important;
   }
+}
+
+/* Grey on grey looked switched off, on the button that backs out of an erase. */
+.wk .sheetnav .subtle {
+  color: var(--text);
+}
+
+/* Outlined, like every other step that can't be taken back. */
+.wk .sheetnav .primary.danger {
+  border: 1px solid var(--red);
+  background: transparent;
+  color: var(--text);
 }

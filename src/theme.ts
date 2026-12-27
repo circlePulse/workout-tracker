@@ -389,11 +389,8 @@ const WIN98_CSS = `
 [data-win98] .badge,
 [data-win98] .sugglabel,
 [data-win98] .whenlabel,
-[data-win98] .accentname,
 [data-win98] .sheetsection,
-[data-win98] .plainrow,
 [data-win98] .tabs button,
-[data-win98] .pendingchip b,
 [data-win98] .pos,
 [data-win98] .syncbar,
 [data-win98] .unit,
@@ -412,8 +409,7 @@ const WIN98_CSS = `
 [data-win98] .header h2,
 [data-win98] .header .pos,
 [data-win98] .syncbar,
-[data-win98] .syncbar span,
-[data-win98] .statline {
+[data-win98] .syncbar span {
   color: #ffffff;
 }
 
@@ -526,22 +522,14 @@ const WIN98_CSS = `
 }
 
 /* The default button wears a heavy outer ring, as it always did. */
-[data-win98] button.primary,
-[data-win98] .updatebtn {
+[data-win98] button.primary {
   background: var(--w98-face);
   color: #000;
   box-shadow: 0 0 0 1px #0a0a0a, var(--w98-raise);
 }
 
-[data-win98] button.primary:active,
-[data-win98] button.updatebtn:active {
+[data-win98] button.primary:active {
   box-shadow: 0 0 0 1px #0a0a0a, var(--w98-sink);
-}
-
-[data-win98] .updatebtn.saved {
-  animation: none;
-  background: var(--w98-face);
-  color: #000;
 }
 
 [data-win98] input[type='number'],
@@ -671,8 +659,7 @@ const WIN98_CSS = `
 }
 
 [data-win98] .badge,
-[data-win98] .flag,
-[data-win98] .pendingchip {
+[data-win98] .flag {
   background: var(--w98-face);
   border: none;
   color: #000;
@@ -695,9 +682,6 @@ const WIN98_CSS = `
   color: #000;
   box-shadow: var(--w98-sink);
 }
-
-[data-win98] .chartgrid { stroke: #808080; }
-[data-win98] .charttick { fill: #000; }
 
 [data-win98] .testbanner {
   background: #ffffe1;
@@ -725,13 +709,7 @@ const WIN98_CSS = `
   padding: 8px 10px 10px;
 }
 
-/* A white 10 on silver is barely there. */
-[data-win98] .platerow svg {
-  background: #111111;
-}
-
-[data-win98] .loadhead,
-[data-win98] .weightslabel {
+[data-win98] .loadhead {
   text-transform: none;
   letter-spacing: 0;
 }
@@ -769,10 +747,6 @@ const WIN98_CSS = `
   background: var(--red);
   color: var(--on-accent);
   box-shadow: var(--w98-sink);
-}
-
-[data-win98] .backlink .icon {
-  color: #000;
 }
 
 [data-win98] .platelegend {
