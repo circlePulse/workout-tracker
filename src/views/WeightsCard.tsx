@@ -12,7 +12,7 @@ import {
   maxBarbell,
 } from '../engine/plates'
 import type { Equipment } from '../engine/types'
-import { PLATE_LOOK } from './LoadPanel'
+import { PLATE_LOOK } from '../components/plateLook'
 
 const same = (a: Equipment, b: Equipment) =>
   a.bar === b.bar &&

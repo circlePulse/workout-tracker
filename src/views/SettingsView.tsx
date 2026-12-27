@@ -34,6 +34,8 @@ export default function SettingsView({
   onRevertTestData,
   win98,
   onWin98,
+  classic,
+  onClassic,
 }: {
   state: ProgramState
   onChange: (s: ProgramState) => void
@@ -47,6 +49,9 @@ export default function SettingsView({
   onRevertTestData: () => void
   win98: boolean
   onWin98: (on: boolean) => void
+  /** The workout screen from before Two bars and Whole day. */
+  classic: boolean
+  onClassic: (on: boolean) => void
 }) {
   const fileRef = useRef<HTMLInputElement>(null)
   const [confirmingReset, setConfirmingReset] = useState(false)
@@ -340,6 +345,23 @@ export default function SettingsView({
           HOLDS.map((h) => `hold-t-${h.id}`),
           'Update timed holds',
         )}
+      </div>
+
+      <div className="card">
+        <h3>Workout screen</h3>
+        <div className="weightsbar" role="group" aria-label="Workout screen">
+          <button className="chip" aria-pressed={!classic} onClick={() => onClassic(false)}>
+            New
+          </button>
+          <button className="chip" aria-pressed={classic} onClick={() => onClassic(true)}>
+            Classic
+          </button>
+        </div>
+        <div className="note">
+          New is Two bars on a phone and Whole day on a computer. Classic is the cards from before,
+          without supersets. Switching keeps every set you've ticked, and it's for this device only.
+          {(state.plain || win98) && ` ${win98 ? 'Windows 98' : 'Plain mode'} always uses Classic.`}
+        </div>
       </div>
 
       <div className="card">

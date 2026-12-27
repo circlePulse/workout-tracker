@@ -210,31 +210,34 @@ export interface Loader {
   bar: number
   plates: (weight: number) => number[] | null
   options: (weight: number) => number[]
+  /** The next weight up or down that can be made, or null at either end. */
+  next: (weight: number, dir: 1 | -1) => number | null
   why: (weight: number) => WhyNot
 }
 
 export function loaderFor(eq: Equipment, beside?: Load, second = false): Loader {
+  const nextOf = (plates: Loader['plates']): Loader['next'] => (w, dir) => {
+    const totals = totalsOn(eq).sort((x, y) => (x - y) * dir)
+    return totals.find((t) => (t - w) * dir > 0 && plates(t)) ?? null
+  }
   // An unloadable weight on the other bar says nothing about this one.
   if (!beside || platesFor(beside.eq, beside.weight) === null) {
     return {
       bar: eq.bar,
       plates: (w) => platesFor(eq, w),
       options: (w) => fitBarbell(eq, w).options,
+      next: nextOf((w) => platesFor(eq, w)),
       why: (w) => whyNot(eq, w),
     }
   }
   const plates = (w: number) =>
     (second ? platesForBoth(beside, { eq, weight: w })?.[1] : platesForBoth({ eq, weight: w }, beside)?.[0]) ?? null
+  const next = nextOf(plates)
   return {
     bar: eq.bar,
     plates,
-    options: (w) => {
-      if (plates(w)) return []
-      const totals = totalsOn(eq).sort((x, y) => x - y)
-      const below = totals.filter((t) => t < w).reverse().find((t) => plates(t))
-      const above = totals.filter((t) => t > w).find((t) => plates(t))
-      return [below, above].filter((t): t is number => t !== undefined)
-    },
+    options: (w) => (plates(w) ? [] : [next(w, -1), next(w, 1)].filter((t): t is number => t !== null)),
+    next,
     why: (w) => {
       if (platesFor(eq, w) === null) return whyNot(eq, w)
       for (const size of [...PLATE_SIZES].reverse()) {

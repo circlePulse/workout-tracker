@@ -21,6 +21,10 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Square everywhere but the workout screens, which have their own look. */
+*:not(.wk, .wk *) {
   border-radius: 0 !important;
 }
 
@@ -182,21 +186,6 @@ input[type='checkbox']:checked {
   letter-spacing: 0.5px;
   /* Never broken across lines by a neighbour taking half the row. */
   flex: 0 1 auto;
-}
-
-.header .posrow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 16px;
-}
-
-/* Under the name it takes the whole width, so the link sits at the far end. */
-@media (max-width: 559px) {
-  .header .posrow {
-    width: 100%;
-  }
 }
 
 .header .pos {
@@ -1437,6 +1426,19 @@ button .icon {
   opacity: 0.45;
 }
 
+.loadhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
 /* A link in looks, a button underneath. The tall hit area is pulled back out of
    the layout so it can be thumbed without pushing the picture down. */
 .weightslink {
@@ -1473,10 +1475,10 @@ button .icon {
 
 .loadrow {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-height: 40px;
+  gap: 12px;
+  min-height: 34px;
 }
 
 .loadnumbers {
@@ -1486,192 +1488,138 @@ button .icon {
   line-height: 1.15;
 }
 
-.loadnumbers .plus {
+.dumbbellpicture {
+  flex-shrink: 0;
+}
+
+.dumbbellpicture + span {
+  flex: 1;
+}
+
+.loadnumbers .plus,
+.loadoptplates .plus {
   color: var(--muted);
 }
 
-.loadside {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.loadmiss,
-.loadwhy {
+.loadmath {
+  font-family: var(--cond);
   font-size: 14px;
-  line-height: 1.4;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.loadmiss {
+  font-size: 14px;
+  line-height: 1.35;
 }
 
 .platechange {
+  margin-top: 6px;
   font-family: var(--cond);
   font-weight: 700;
   font-size: 16px;
-  line-height: 1.3;
   letter-spacing: 0.4px;
   color: var(--red);
 }
 
-.platechange + .loadwhy,
-.loadrow + .loadwhy {
-  margin-top: 4px;
+.loadwhy {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.4;
 }
 
-.loadpicks {
-  display: inline-flex;
-  gap: 6px;
-  vertical-align: middle;
-}
-
-.loadpicks button {
-  min-width: 48px;
-  min-height: 40px;
-  padding: 0 8px;
-  background: transparent;
-  color: var(--text);
-  border: 1px solid var(--line);
-  font-family: var(--head);
-  font-weight: 500;
-  font-size: 17px;
-}
-
-.loadpicks button[aria-pressed='true'] {
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--on-accent);
-}
-
-/* Half a card: one lift of a pair. */
-.loadpanel.half {
-  height: 100%;
-  margin: 0;
-  padding: 6px 8px 8px;
-}
-
-.loadpanel.half .loadnumbers {
-  font-size: 20px;
-}
-
-.loadpanel.half .loadrow {
-  min-height: 30px;
-}
-
-.loadpanel.half .platechange {
-  font-size: 15px;
-}
-
-/* ---------- supersets ---------- */
-
-.superhow {
-  margin-left: auto;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-/* A column for each lift, read across and then down. */
-.supergrid {
+.loadoptions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 10px;
+  gap: 8px;
   margin-top: 10px;
 }
 
-.superhead {
+.loadopt {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: flex-start;
-  column-gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 10px;
+  text-align: left;
+  background: transparent;
+  color: var(--text);
+  border: 1px solid var(--line);
 }
 
-.superhead h4 {
-  flex: 1;
-  margin: 0;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 18px;
-  line-height: 1.15;
-  letter-spacing: 0.5px;
-}
-
-.superhead .rpe,
-.superhead .suggested {
-  flex-basis: 100%;
-}
-
-.superhead .suggested {
-  margin-top: 4px;
-}
-
-.superhead .resetset {
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
-.supercell {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--line-dim);
-}
-
-.supercell input[type='number'] {
-  width: 50px;
-  min-height: 38px;
-  padding: 4px 0;
-  font-size: 16px;
-}
-
-.supercell .unit + input[type='number'] {
-  width: 36px;
-}
-
-.supercell input[type='checkbox'] {
-  width: 28px;
-  height: 28px;
-  margin-left: auto;
-}
-
-.supercell.next {
+.loadopt[aria-pressed='true'] {
   border-color: var(--red);
   box-shadow: inset 0 0 0 1px var(--red);
 }
 
-.supercell.done,
-.card.done .superhead {
-  opacity: 0.45;
+.loadoptweight {
+  font-family: var(--head);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.15;
 }
 
-@media (max-width: 359px) {
-  .supergrid {
-    column-gap: 6px;
-  }
-
-  .supercell {
-    padding: 5px 4px;
-    gap: 4px;
-  }
-
-  .supercell input[type='number'] {
-    width: 42px;
-  }
-
-  .supercell .unit + input[type='number'] {
-    width: 28px;
-  }
+.loadoptplates {
+  font-family: var(--cond);
+  font-weight: 700;
+  font-size: 15px;
 }
 
-.pairlist {
+.dumbbellrack {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dumbbellrack span {
+  padding: 6px 0;
+  text-align: center;
+  border: 1px solid var(--line-dim);
+  color: var(--muted);
+  font-family: var(--cond);
+  font-size: 15px;
+}
+
+.dumbbellrack .on {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.platelegend {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 2px 0;
+  font-family: var(--cond);
+  font-size: 14px;
+  color: var(--muted);
 }
 
-.pairlist button {
-  min-height: 46px;
-  text-align: left;
-  padding: 0 14px;
+.platelegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.platelegend i {
+  display: inline-block;
+  width: 10px;
+  height: 16px;
+  background: var(--muted);
+}
+
+.platelegend .added {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.platelegend .off {
+  background: transparent;
+  border: 2px dashed var(--muted);
 }
 
 /* ---------- my weights ---------- */

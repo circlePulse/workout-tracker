@@ -110,6 +110,29 @@ export function saveWin98(on: boolean) {
   }
 }
 
+// ---------- workout screen ----------
+// Which workout screen this device shows. Device-local like the theme above,
+// so a phone and a computer can each keep the one that suits them.
+
+const CLASSIC_KEY = 'workout-tracker-classic-v1'
+
+export function loadClassic(): boolean {
+  try {
+    return localStorage.getItem(CLASSIC_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+export function saveClassic(on: boolean) {
+  try {
+    if (on) localStorage.setItem(CLASSIC_KEY, '1')
+    else localStorage.removeItem(CLASSIC_KEY)
+  } catch {
+    // Non-fatal; the choice just won't survive a reload.
+  }
+}
+
 // ---------- portable backup ----------
 
 export function exportJson(state: ProgramState) {
