@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { pullUpSets, todaysLadder } from '../../engine/fpp'
 import { draftKey, getPrescription, setPairs } from '../../engine/engine'
 import { blocksFor, currentStep, loadsFor, numbersAt, orderOf, stepKey, type Lift } from '../../engine/session'
 import { pairsFor, type Step } from '../../engine/superset'
@@ -13,11 +14,12 @@ import { countSets, draftFrom, fillBlanks, mergeDraft, sameAsSuggested } from '.
 export interface Place {
   dayKey: string
   lift: string | null
-  /** Sets by key, or a pull-up, newest last. */
+  /** Sets by key, a pull-up single, or a ladder rung, newest last. */
   log: string[]
 }
 
 const PULL = 'pull-up'
+const RUNG = 'rung:'
 
 /** Everything both layouts need to show a session and change it. */
 export function useSession({
@@ -87,14 +89,29 @@ export function useSession({
     go({ log: [...here.log, PULL] })
   }
 
+  // The ladder is done top rung first, so the next one is the first not ticked.
+  const ladder = state.fpp.mode === 'ladder' && pullUpSets(state.fpp, rungs, singles).total > 0 ? todaysLadder(state.fpp) : null
+  const rungIx = Array.isArray(ladder) ? ladder.findIndex((_, i) => !rungs[i]) : -1
+  const nextRung = Array.isArray(ladder) && rungIx >= 0 ? { index: rungIx, reps: ladder[rungIx] } : null
+  const toggleRung = (i: number) => {
+    commit(draft, { ...rungs, [i]: !rungs[i] })
+    go({ log: rungs[i] ? here.log.filter((k) => k !== RUNG + i) : [...here.log, RUNG + i] })
+  }
+
   // The newest thing that still stands. After a reload there is no record of
   // what order things were done in, so it falls back to the last set ticked in
   // the order of the day.
-  const standing = here.log.filter((k) => (k === PULL ? singles > 0 : order.some((s) => stepKey(s) === k && at(s).done)))
+  const stands = (k: string) => {
+    if (k === PULL) return singles > 0
+    if (k.startsWith(RUNG)) return !!rungs[Number(k.slice(RUNG.length))]
+    return order.some((s) => stepKey(s) === k && at(s).done)
+  }
+  const standing = here.log.filter(stands)
   const lastDone = [...order].reverse().find((s) => at(s).done)
   const newest = standing[standing.length - 1] ?? (lastDone && stepKey(lastDone))
   const undo = () => {
     if (!newest) return
+    if (newest.startsWith(RUNG)) return toggleRung(Number(newest.slice(RUNG.length)))
     if (newest !== PULL) return unmark(order.find((s) => stepKey(s) === newest)!)
     setSingles(singles - 1)
     go({ log: standing.slice(0, -1) })
@@ -188,7 +205,8 @@ export function useSession({
     swapBars,
     addSingle,
     setSingles,
-    toggleRung: (i: number) => commit(draft, { ...rungs, [i]: !rungs[i] }),
+    toggleRung,
+    nextRung,
   }
 }
 

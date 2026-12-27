@@ -112,7 +112,7 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           <h3>Where are you in Block {draft.block}?</h3>
           <div className="note">
             Already running this block on paper? Set the month, week, and next session — the
-            program continues from there. Starting fresh, leave it at Month 1 · Week 1 · Tuesday.
+            program continues from there. Starting fresh, leave it at Month 1 · Week 1 · Day 1.
             The day you pick is the next session the app will show; nothing advances until you
             complete it.
           </div>

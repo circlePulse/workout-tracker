@@ -71,14 +71,16 @@ taken again on return. Where the browser doesn't support it, nothing changes.
 ## The workout screen
 
 **It is two layouts of one session.** On a phone it is *Two bars*: the screen is split in half, the
-white half is the bar to lift, and tapping it logs the set and lights the other. A lift on its own
+white half is the bar to lift, and tapping it logs the set and lights the other. Tapping a dark half only
+lights it, so only the white one ever logs. A lift on its own
 takes the bigger half, and the smaller one shows what to set up next. On a computer (900px and wider)
 it is *Whole day*: every set in a table, typed over in place, with Enter ticking the set and moving to
 the next.
 
 Both draw the bar as it should look once loaded, with the numbers printed on the plates, and say at
 most one thing about it: what to swap, what to wait for, or that the weight can't be made. Undo takes
-back the last set or pull-up single. On the phone, a double tap logs one set. A lift's name (or
+back the last set, pull-up single or ladder rung. The pull-ups button ticks the next one, and on the ladder
+it says how many reps that is. On the phone, a double tap logs one set. A lift's name (or
 pencil) opens everything else: every set's numbers, its superset partner, its notes, and changes for
 later sessions.
 

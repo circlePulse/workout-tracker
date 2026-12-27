@@ -483,7 +483,7 @@ input[type='checkbox']:checked {
 
 .completebar {
   position: fixed;
-  bottom: 46px;
+  bottom: 57px;
   left: 0;
   right: 0;
   display: flex;
@@ -544,9 +544,10 @@ input[type='checkbox']:checked {
   border-left: 1px solid var(--line-dim);
   background: transparent;
   color: var(--muted);
-  padding: 12px;
-  font-size: 11px;
-  letter-spacing: 2px;
+  min-height: 48px;
+  padding: 0 4px;
+  font-size: 13px;
+  letter-spacing: 1px;
   text-transform: uppercase;
 }
 
@@ -1128,6 +1129,10 @@ input.invalid {
   max-width: 560px;
   max-height: 80vh;
   overflow-y: auto;
+}
+
+.sheet[tabindex]:focus {
+  outline: none;
 }
 
 .sheet h3 {

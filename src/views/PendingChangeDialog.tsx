@@ -11,6 +11,7 @@ import {
   withPendingValue,
 } from '../engine/engine'
 import NumField from '../components/NumField'
+import { useDialog } from '../components/useDialog'
 import type { ChangeSchedule, PendingChange, ProgramState } from '../engine/types'
 
 /**
@@ -29,6 +30,7 @@ export default function PendingChangeDialog({
   onChange: (s: ProgramState) => void
   onClose: () => void
 }) {
+  const dialog = useDialog(onClose)
   const original = pendingValueOf(change.effect)
   const [value, setValue] = useState<number | undefined>(original)
   const [schedule, setSchedule] = useState<ChangeSchedule>(change.schedule)
@@ -46,7 +48,7 @@ export default function PendingChangeDialog({
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label="Scheduled change" ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <h3>Scheduled change</h3>
         <div className="note">
           Queued by you rather than by the program. Nothing about it is fixed — the number, the

@@ -12,6 +12,8 @@ Classic is one switch away in Settings while it is tried out. Questions the tria
   and OHP has more sets. That order was a guess.
 - **Do stray taps log sets by accident?** Half the screen is a button. If it keeps happening, make the
   tap area smaller.
+- **Is lighting a dark half before logging it better?** It used to log straight away in a superset, and only
+  move there otherwise.
 - **Does it hold up on a real iPhone?** It was tested in Chrome at phone sizes, not in Safari.
 
 If it stays, Classic can go, but Plain mode and Windows 98 depend on it. Decide what happens to those
@@ -23,8 +25,6 @@ first.
   reloaded before they are sent, the next load with signal replaces them with the server's copy. The
   initial load in `src/state/sync.ts` doesn't check whether the cached copy has unsent changes. The
   same thing can lose a tick made about a second before a reload.
-- **Setup still says "Tuesday"** for the first session (`src/views/SetupView.tsx`). Sessions aren't
-  named for weekdays anywhere else.
 
 ## Not decided
 

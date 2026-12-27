@@ -74,7 +74,7 @@ export default function FppCard({
               : `${cyclesDone(fpp)} cycles done — take 2–3 days off, then retest your max.`}
           </div>
           <div className="note">
-            The document expects your max to climb 2.5–3× over a run, so retest before reprogramming.
+            The program expects your max to climb 2.5–3× over a run, so retest before reprogramming.
           </div>
           <div className="fpprungs">
             <input
@@ -100,7 +100,7 @@ export default function FppCard({
           </div>
           <div className="note">
             Enter {FPP_MIN_MAX}–{FPP_MAX_SUPPORTED} strict reps in a row. Above {FPP_MAX_SUPPORTED} the
-            document switches to its 15RM/25RM patterns, which drop reps faster and aren't in the app.
+            original program uses other tables, which aren't in the app.
           </div>
         </>
       ) : ladder === 'off' ? (
