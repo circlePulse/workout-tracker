@@ -291,6 +291,11 @@ export interface PrescribedExercise {
   type?: SetType
   sets: PrescribedSet[]
   rpe?: string
+  /** An accessory's day to add a rep. */
+  pushReps?: boolean
+  /** Where the top set is in its wave, e.g. "S1: Week 1 → RPE 6 @ 100". */
+  wave?: string
+  /** Remarks to show as they are. Anything a screen has to act on is its own field. */
   flags: string[]
   note?: string
   // Where the suggested weight came from: the program's stored setting, or the

@@ -170,7 +170,7 @@ describe('suggestions that fit what you own', () => {
     const top = getPrescription(withOhp(110)).exercises.find((ex) => ex.id === 'OHP' && ex.type === 'S1')!
     expect(top.sets[0].weight).toBe(105)
     expect(top.idealWeight).toBe(110)
-    expect(top.flags.join()).toContain('@ 105')
+    expect(top.wave).toContain('@ 105')
   })
 
   it('leaves the wave alone when a week of it can only be loaded nearby', () => {

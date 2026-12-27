@@ -203,7 +203,7 @@ describe('double progression', () => {
     const tue = getPrescription(s)
     const lat = tue.exercises.find((e) => e.id === 'lateral-raises')!
     expect(lat.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
-    expect(lat.flags).toContain('Push reps today')
+    expect(lat.pushReps).toBe(true)
     s = completeDay(s, asPrescribed(s)) // hit the push
     expect(s.accessories['lateral-raises'].topReps).toBe(13)
     // The next day lateral raises run repeats 13 rather than pushing again
@@ -211,7 +211,7 @@ describe('double progression', () => {
     const thu = getPrescription(s)
     const latThu = thu.exercises.find((e) => e.id === 'lateral-raises')!
     expect(latThu.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13])
-    expect(latThu.flags).not.toContain('Push reps today')
+    expect(latThu.pushReps).toBe(false)
   })
 
   it('does not advance reps when the push is missed', () => {
@@ -235,7 +235,7 @@ describe('double progression', () => {
     s = advanceTo(s, 'THU')
     const thu = getPrescription(s)
     const tri = thu.exercises.find((e) => e.id === 'tricep-ext')!
-    expect(tri.flags).toContain('Push reps today')
+    expect(tri.pushReps).toBe(true)
     expect(tri.sets.map((x) => x.reps)).toEqual([11, 11, 11, 11]) // flat scheme
     s = completeDay(s, asPrescribed(s))
     expect(s.accessories['tricep-ext'].topReps).toBe(11)
@@ -524,7 +524,7 @@ describe('pausing the main program', () => {
     const s = paused()
     s.accessories['lateral-raises'].weight = 15
     const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
-    expect(lat.flags).not.toContain('Push reps today')
+    expect(lat.pushReps).toBe(false)
     expect(lat.sets.map((x) => x.reps)).toEqual([12, 12, 12, 12])
     // Even beating the old push target earns nothing while paused.
     const logged = asPrescribed(s).map((e) =>
@@ -1482,7 +1482,7 @@ describe('prescription content', () => {
     ])
     const s1 = barbell[0]
     expect(s1.sets[0].weight).toBe(100)
-    expect(s1.flags[0]).toContain('Week 1 → RPE 6 @ 100')
+    expect(s1.wave).toContain('Week 1 → RPE 6 @ 100')
   })
 
   it('Row S1 is a triple', () => {

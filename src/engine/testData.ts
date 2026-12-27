@@ -1,4 +1,6 @@
-import { completeDay, defaultState, getPrescription, logFppSingle } from './engine'
+import { completeDay, logFppSingle } from './complete'
+import { getPrescription } from './prescription'
+import { defaultState } from './state'
 import { DAY_SEQUENCE } from './program'
 import type { LoggedExercise, ProgramState } from './types'
 
