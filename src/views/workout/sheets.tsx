@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
 import NumField from '../../components/NumField'
+import { useDialog } from '../../components/useDialog'
 import { accessoryDef } from '../../engine/program'
 import { hasDumbbells } from '../../engine/plates'
 import { stepKey, type Lift } from '../../engine/session'
@@ -10,16 +10,10 @@ import type { Session } from './useSession'
 
 /** Slides up on a phone, sits in the middle on a computer. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+  const dialog = useDialog(onClose)
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <div className="wk-sheethead">
           <h3>{title}</h3>
           <button className="wk-round" aria-label="Close" onClick={onClose}>

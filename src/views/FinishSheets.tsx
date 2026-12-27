@@ -9,6 +9,7 @@ import {
   proposePullUpsOnly,
   resolveSchedule,
 } from '../engine/engine'
+import { useDialog } from '../components/useDialog'
 import { countSets, ladderEntry } from './draft'
 import type { Acceptance, ChangeSchedule, LoggedExercise, ProgramState } from '../engine/types'
 
@@ -36,6 +37,7 @@ export default function FinishSheets({
   onPullUpsOnly: (logged: LoggedExercise[], accepted: Acceptance) => void
   onClose: () => void
 }) {
+  const dialog = useDialog(onClose)
   const { done: doneCount, total: totalSets, pulls } = countSets(state, draft, rungs, singles)
   const fppEntry = ladderEntry(state, rungs)
 
@@ -92,7 +94,7 @@ export default function FinishSheets({
   if (sheet === 'pullups') {
     return (
       <div className="overlay" onClick={onClose}>
-        <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet" role="dialog" aria-modal="true" aria-label="Only pull-ups today?" ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
           <h3>Only pull-ups today?</h3>
           <div className="note">
             You did {pullsDone} and nothing from {title}.
@@ -138,7 +140,7 @@ export default function FinishSheets({
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={`Finish ${title}?`} ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <h3>Finish {title}?</h3>
         <div className="note">
           Next up: {nxt.title} — Block {nxt.block} · Month {nxt.month} · Week {nxt.week}

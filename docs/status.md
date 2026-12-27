@@ -12,6 +12,8 @@ Classic is one switch away in Settings while it is tried out. Questions the tria
   and OHP has more sets. That order was a guess.
 - **Do stray taps log sets by accident?** Half the screen is a button. If it keeps happening, make the
   tap area smaller.
+- **Is lighting a dark half before logging it better?** It used to log straight away in a superset, and only
+  move there otherwise.
 - **Does it hold up on a real iPhone?** It was tested in Chrome at phone sizes, not in Safari. That goes
   for saving without signal too: try a few sets in airplane mode, close the app, and reopen it.
 
@@ -31,8 +33,6 @@ lift) are from 27 December 2026 and haven't been through a real month yet. Watch
   the fallback is Cloudflare's history of the database (D1 Time Travel: 7 days on the free plan, 30 on
   paid), restored with `npx wrangler d1 time-travel restore workout-tracker --timestamp=<unix time>`. It
   replaces the whole database, so export first.
-- **Setup still says "Tuesday"** for the first session (`src/views/SetupView.tsx`). Sessions aren't
-  named for weekdays anywhere else.
 
 ## Not decided
 

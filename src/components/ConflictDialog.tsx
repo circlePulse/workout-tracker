@@ -1,5 +1,6 @@
 import { describeCopy, furtherAlong } from '../state/importCheck'
 import type { ProgramState } from '../engine/types'
+import { useDialog } from './useDialog'
 
 /**
  * Two devices changed the program and one copy has to go. It says what is in
@@ -16,10 +17,13 @@ export default function ConflictDialog({
   onChoose: (choice: 'server' | 'mine') => void
 }) {
   const better = furtherAlong(mine, server)
+  // No Escape: one of the two has to be chosen.
+  const dialog = useDialog()
+  const title = server ? 'Changed on another device' : 'Erased on another device'
   return (
     <div className="overlay">
-      <div className="sheet" role="alertdialog" aria-modal="true">
-        <h3>{server ? 'Changed on another device' : 'Erased on another device'}</h3>
+      <div className="sheet" role="alertdialog" aria-modal="true" aria-label={title} ref={dialog} tabIndex={-1}>
+        <h3>{title}</h3>
         <div className="note">
           <p>
             <b>This device:</b> {describeCopy(mine)}

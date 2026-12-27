@@ -15,7 +15,9 @@ export interface Opens {
 
 /**
  * The phone layout. The screen is the two bars: the white half is the one to
- * lift, and tapping it logs the set and lights the other. A lift on its own
+ * lift, and tapping it logs the set and lights the other. A tap on a dark half
+ * only lights it: the same grey card used to log a set in a superset and move to
+ * the next lift otherwise, and nothing on it said which. A lift on its own
  * takes the bigger half and the smaller one says what to set up next.
  */
 export default function TwoBars({ s, open, ask }: { s: Session; open: Opens; ask: React.ReactNode }) {
@@ -82,7 +84,7 @@ function Half({ s, lift, role, onEdit }: { s: Session; lift: Lift; role: 'lit' |
   const tap = (e: React.MouseEvent) => {
     if (!step || e.timeStamp - lastTap.current < 400) return
     lastTap.current = e.timeStamp
-    if (role === 'next') s.jump(lift)
+    if (role !== 'lit') s.jump(lift)
     else if (unknown) onEdit()
     else s.mark(step)
   }
@@ -95,7 +97,7 @@ function Half({ s, lift, role, onEdit }: { s: Session; lift: Lift; role: 'lit' |
           className="wk-hit"
           onClick={tap}
           aria-label={
-            role === 'next' ? `Go to ${lift.name}` : unknown ? `Set a weight for ${lift.name}` : `${lift.name}, ${numbersText(s, step)}, done`
+            role !== 'lit' ? `Go to ${lift.name}` : unknown ? `Set a weight for ${lift.name}` : `${lift.name}, ${numbersText(s, step)}, done`
           }
         />
       )}

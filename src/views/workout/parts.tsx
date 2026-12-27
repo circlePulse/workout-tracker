@@ -96,6 +96,27 @@ export function PullUps({ s, onOpen }: { s: Session; onOpen: () => void }) {
       </button>
     )
   }
+  // The ladder's rungs are different sizes, so it says how many to do now. One
+  // tap ticks the rung: opening the ladder, ticking and closing again was three,
+  // for something done five times in a session.
+  const rung = s.nextRung
+  if (rung) {
+    return (
+      <button
+        className="wk-pull"
+        onClick={() => s.toggleRung(rung.index)}
+        aria-label={`${rung.reps} pull-ups, rung ${rung.index + 1} of ${total}, done`}
+      >
+        <span className="wk-rung">
+          {rung.reps} pull-up{rung.reps === 1 ? '' : 's'}
+          <small>
+            {done} of {total} done
+          </small>
+        </span>
+        <Icon name="plus" />
+      </button>
+    )
+  }
   return (
     <button
       className="wk-pull"

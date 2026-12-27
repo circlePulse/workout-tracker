@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useDialog } from './useDialog'
 
 /**
  * Blocking confirmation in the app's own theme. Beyond looking native to the
@@ -24,18 +24,11 @@ export default function ConfirmDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
-  // Escape cancels, matching what the native dialog does.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !busy) onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy, onCancel])
+  const dialog = useDialog(() => !busy && onCancel())
 
   return (
     <div className="overlay" onClick={() => !busy && onCancel()}>
-      <div className="sheet" role="alertdialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="alertdialog" aria-modal="true" aria-label={title} ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <h3>{title}</h3>
         {body && <div className="note">{body}</div>}
         <div className="sheetnav">

@@ -94,6 +94,16 @@
   color: var(--red);
 }
 
+.wk .wk-rung {
+  line-height: 1.1;
+}
+
+.wk .wk-rung small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
 .wk .wk-main {
   background: var(--red);
   color: var(--on-accent);
@@ -332,9 +342,14 @@
 }
 
 .wk .wk-mid {
+  /* Takes what the header and footer leave, so a note that needs two lines
+     makes the bar smaller rather than printing over it. */
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2cqh;
 }
 
@@ -355,7 +370,8 @@
 
 .wk .wk-mid svg {
   width: 100%;
-  height: 27cqh;
+  flex: 0 1 27cqh;
+  min-height: 0;
 }
 
 .wk .wk-half:not(.lit) .wk-mid svg {
@@ -390,7 +406,12 @@
   }
 
   .wk .wk-mid svg {
-    height: 24cqh;
+    flex-basis: 24cqh;
+  }
+
+  .wk .wk-halfin .wk-note {
+    font-size: 17px;
+    line-height: 1.1;
   }
 }
 
