@@ -177,6 +177,8 @@ export default function App() {
       {tab === 'history' && <HistoryView state={state} />}
       {tab === 'settings' && (
         <SettingsView
+          // Test data is another program, so nothing half-typed carries over to it or back.
+          key={testing ? 'test' : 'mine'}
           state={state}
           onChange={setState}
           onEquipment={(equipment) => {

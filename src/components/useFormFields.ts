@@ -39,5 +39,5 @@ export function useFormFields() {
     setInvalid(new Set())
   }, [])
 
-  return { isBlank, isInvalid, markBlank, validate, clearAll, blanks }
+  return { isBlank, isInvalid, markBlank, validate, clearAll }
 }
