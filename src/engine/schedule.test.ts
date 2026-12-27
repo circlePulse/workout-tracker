@@ -131,14 +131,15 @@ describe('scheduled changes', () => {
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'next-week' })
     s = completeCycle(s)
     const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
-    expect(lat.sets.map((x) => x.reps)).toEqual([14, 14, 14, 14]) // 13 earned, pushed to 14
+    expect(lat.sets.map((x) => x.reps)).toEqual([13, 13, 13, 13]) // landed, on the week that repeats
   })
 
   it('does not re-offer a suggestion already queued unchanged', () => {
     let s = pushDay()
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-month' })
-    // Come back around to the next push day with the same work logged.
-    s = completeCycle(s)
+    // Come back around, past the week that repeats, with the same work logged.
+    s = completeCycle(completeDay(completeCycle(s), [], []))
+    expect(getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!.pushReps).toBe(true)
     const ids = proposeChanges(s, asPrescribed(s)).map((p) => p.id)
     expect(ids).not.toContain('push:lateral-raises')
   })
@@ -146,13 +147,10 @@ describe('scheduled changes', () => {
   it('re-offers it when the session earns something different', () => {
     let s = pushDay()
     s = completeDay(s, asPrescribed(s), { 'push:lateral-raises': 'same-day-next-month' })
-    s = completeCycle(s)
-    // A bigger top set than the queued change would apply.
-    const logged = asPrescribed(s).map((e) =>
-      e.id === 'lateral-raises'
-        ? { ...e, sets: e.sets.map((set, i) => (i === 0 ? { ...set, reps: 16 } : set)) }
-        : e,
-    )
+    s = completeCycle(completeDay(completeCycle(s), [], []))
+    // Raised by hand since, so the push now earns more than the queued one.
+    s.accessories['lateral-raises'].topReps = 15
+    const logged = asPrescribed(s)
     const p = proposeChanges(s, logged).find((x) => x.id === 'push:lateral-raises')
     expect(p?.label).toContain('16')
     // Accepting replaces the queued copy rather than stacking a second one.
@@ -163,9 +161,9 @@ describe('scheduled changes', () => {
 
   it('spends a hold streak when the bump is deferred, so it is not earned twice', () => {
     let s = defaultState('A')
-    s.holds['plank'].cleanStreak = 1
+    s.holds['plank'].cleanStreak = 3
     s = advanceTo(s, 'THU')
-    s = completeDay(s, asPrescribed(s), { 'hold:plank': 'next-month' }) // 2nd clean
+    s = completeDay(s, asPrescribed(s), { 'hold:plank': 'next-month' }) // 4th clean
     expect(s.holds['plank'].topSeconds).toBe(30) // not yet
     expect(s.holds['plank'].cleanStreak).toBe(0) // but banked and spent
     expect(s.pending!.some((c) => c.id === 'hold:plank')).toBe(true)
@@ -320,7 +318,7 @@ describe('flagging queued edits in Settings', () => {
 
   it('does not flag a threshold bump, which is the scheme, not you', () => {
     let s = pushDay()
-    s.accessories['lateral-raises'].topReps = 24 // one push from the threshold
+    s.accessories['lateral-raises'].topReps = 19 // one push from the threshold
     const next = completeDay(s, asPrescribed(s), { 'threshold:lateral-raises': 'next-month' })
     expect(next.pending![0].id).toBe('threshold:lateral-raises')
     expect(next.pending![0].manual).toBeFalsy()

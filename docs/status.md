@@ -39,6 +39,11 @@ lift) are from 27 December 2026 and haven't been through a real month yet. Watch
 - **Are the jump sizes right?** The 150 and 300 lb lines are a judgement from typical percentages per RPE,
   not measured on these lifts.
 
+**Half-speed accessories and holds** are from 27 December 2026. Watch for:
+
+- **Do the starting reps hold up on a new dumbbell?** If the first weeks fall well short, that exercise moves
+  up too soon. If they are easy, it could move up sooner.
+
 ## Known problems
 
 - **There are no earlier versions of your data.** The server keeps one copy. Until the app keeps its own,

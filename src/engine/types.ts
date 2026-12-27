@@ -93,11 +93,18 @@ export interface AccessoryState {
    * pair arrives and the jump is offered at whatever rep count you reached.
    */
   holdWeight?: boolean
+  /**
+   * The next push day repeats instead, because the last one was a raise. A flag
+   * rather than odd and even weeks, so a missed push is tried again a week later
+   * and not two, and rather than a session count, which moving the position in
+   * Settings would throw off.
+   */
+  repeatNext?: boolean
 }
 
 export interface HoldState {
   topSeconds: number // first set; sets 2-4 are -5s each
-  cleanStreak: number // consecutive clean sessions (2 -> +5s)
+  cleanStreak: number // consecutive clean sessions, spent on +5s
 }
 
 export type FppTable = '3RM' | '5RM'

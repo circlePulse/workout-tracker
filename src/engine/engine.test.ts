@@ -6,7 +6,6 @@ import {
   currentDayLabel,
   defaultState,
   draftKey,
-  earnedTopReps,
   getPrescription,
   holdSetSeconds,
   normalizeState,
@@ -214,6 +213,66 @@ describe('double progression', () => {
     expect(latThu.pushReps).toBe(false)
   })
 
+  describe('reps go up at most every two weeks', () => {
+    const lat = (s: ProgramState) => getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
+    const start = () => {
+      const s = defaultState('A')
+      s.accessories['lateral-raises'].weight = 15
+      return s
+    }
+    const nextWeek = (s: ProgramState) => advanceTo(completeDay(s, [], []), 'TUE')
+    const firstSet = (s: ProgramState, reps: number) =>
+      asPrescribed(s).map((e) =>
+        e.id === 'lateral-raises' ? { ...e, sets: e.sets.map((x, i) => (i === 0 ? { ...x, reps } : x)) } : e,
+      )
+
+    it('repeats for a week after a raise, then pushes again', () => {
+      let s = start()
+      const seen: number[] = []
+      for (let week = 0; week < 6; week++) {
+        seen.push(lat(s).sets[0].reps!)
+        s = advanceTo(completeDay(s, asPrescribed(s)), 'TUE')
+      }
+      expect(seen).toEqual([13, 13, 14, 14, 15, 15])
+    })
+
+    it('offers nothing on the repeat week, even for extra reps or the threshold', () => {
+      const s = advanceTo(completeDay(start(), asPrescribed(start())), 'TUE')
+      expect(lat(s).pushReps).toBe(false)
+      expect(lat(s).flags.join()).toContain('push next week')
+      const ids = proposeChanges(s, firstSet(s, 20)).map((p) => p.id)
+      expect(ids.filter((id) => id.endsWith(':lateral-raises'))).toEqual([])
+    })
+
+    it('tries again the next week after a miss, a skip or a declined raise', () => {
+      const s = start()
+      expect(lat(advanceTo(completeDay(s, firstSet(s, 12)), 'TUE')).pushReps).toBe(true)
+      expect(lat(nextWeek(s)).pushReps).toBe(true)
+      expect(lat(advanceTo(completeDay(s, asPrescribed(s), []), 'TUE')).pushReps).toBe(true)
+    })
+
+    it('gives one rep for extra reps, and the next weight only at the threshold', () => {
+      const s = start()
+      expect(completeDay(s, firstSet(s, 16)).accessories['lateral-raises'].topReps).toBe(13)
+      const jumped = completeDay(s, firstSet(s, 20))
+      expect(jumped.accessories['lateral-raises']).toMatchObject({ weight: 20, topReps: 12 })
+      expect(lat(advanceTo(jumped, 'TUE')).pushReps).toBe(false)
+    })
+
+    it('uses up the repeat week even if the exercise is skipped on it', () => {
+      const s = advanceTo(completeDay(start(), asPrescribed(start())), 'TUE')
+      expect(lat(nextWeek(s)).pushReps).toBe(true)
+    })
+
+    it('survives a save and load, and an older save with no flag still pushes', () => {
+      const s = advanceTo(completeDay(start(), asPrescribed(start())), 'TUE')
+      const loaded = normalizeState(JSON.parse(JSON.stringify(s)))
+      expect(lat(loaded).pushReps).toBe(false)
+      delete loaded.accessories['lateral-raises'].repeatNext
+      expect(lat(loaded).sets[0].reps).toBe(14)
+    })
+  })
+
   it('does not advance reps when the push is missed', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
@@ -244,7 +303,7 @@ describe('double progression', () => {
   it('threshold hit increases weight and resets reps', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24 // push to 25 = threshold
+    s.accessories['lateral-raises'].topReps = 19 // push to 20 = threshold
     s = completeDay(s, asPrescribed(s)) // TUE push hits 20
     expect(s.accessories['lateral-raises'].weight).toBe(20)
     expect(s.accessories['lateral-raises'].topReps).toBe(12) // reset scheme top
@@ -296,7 +355,7 @@ describe('double progression', () => {
     let s = defaultState('A')
     s.accessories['calf-raises'].holdWeight = true
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24 // at its own threshold
+    s.accessories['lateral-raises'].topReps = 19 // at its own threshold
     const ids = proposeChanges(s, asPrescribed(s)).map((p) => p.id)
     expect(ids).toContain('threshold:lateral-raises')
   })
@@ -313,35 +372,35 @@ describe('double progression', () => {
     }
   })
 
-  it('takes dumbbell flyes to 30', () => {
+  it('takes dumbbell flyes to 20', () => {
     const def = accessoryDef('flyes')!
-    expect(def.threshold).toBe(30)
+    expect(def.threshold).toBe(20)
 
     let s = defaultState('A')
     s.accessories['flyes'].weight = 20
-    s.accessories['flyes'].topReps = 29
+    s.accessories['flyes'].topReps = 19
     const flyes = getPrescription(s).exercises.find((e) => e.id === 'flyes')!
-    expect(flyes.sets.map((x) => x.reps)).toEqual([30, 30, 30, 30])
+    expect(flyes.sets.map((x) => x.reps)).toEqual([20, 20, 20, 20])
 
     s = completeDay(s, asPrescribed(s))
     expect(s.accessories['flyes'].weight).toBe(25)
     expect(s.accessories['flyes'].topReps).toBe(10)
   })
 
-  it('runs lateral raises flat, to 25', () => {
+  it('runs lateral raises flat, to 20', () => {
     // The dumbbell step is 5lb — a third more load on a 15lb raise — so the
     // runway to the jump is long on purpose.
     const def = accessoryDef('lateral-raises')!
     expect(def.scheme).toBe('flat')
-    expect(def.threshold).toBe(25)
+    expect(def.threshold).toBe(20)
 
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24
+    s.accessories['lateral-raises'].topReps = 19
     const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
-    expect(lat.sets.map((x) => x.reps)).toEqual([25, 25, 25, 25])
+    expect(lat.sets.map((x) => x.reps)).toEqual([20, 20, 20, 20])
 
-    // 25 earns the jump; 24 would not have.
+    // 20 earns the jump; 19 would not have.
     s = completeDay(s, asPrescribed(s))
     expect(s.accessories['lateral-raises'].weight).toBe(20)
     expect(s.accessories['lateral-raises'].topReps).toBe(12)
@@ -782,17 +841,19 @@ describe('timed holds', () => {
     expect(holdSetSeconds(30, 4)).toEqual([30, 25, 20, 15])
   })
 
-  it('adds 5s to every set after 2 clean sessions', () => {
+  it('adds 5s to every set after 4 clean sessions, two weeks of a hold', () => {
     let s = defaultState('A')
     s.holds['plank'].topSeconds = 30
     // Plank appears THU and SUN
-    s = advanceTo(s, 'THU')
-    s = completeDay(s, asPrescribed(s)) // clean 1
-    expect(s.holds['plank'].cleanStreak).toBe(1)
+    for (const [label, streak] of [['THU', 1], ['SUN', 2], ['THU', 3]] as const) {
+      s = advanceTo(s, label)
+      s = completeDay(s, asPrescribed(s))
+      expect(s.holds['plank']).toEqual({ topSeconds: 30, cleanStreak: streak })
+    }
     s = advanceTo(s, 'SUN')
-    s = completeDay(s, asPrescribed(s)) // clean 2 → +5s
-    expect(s.holds['plank'].topSeconds).toBe(35)
-    expect(s.holds['plank'].cleanStreak).toBe(0)
+    s = completeDay(s, asPrescribed(s))
+    expect(s.week).toBe(3)
+    expect(s.holds['plank']).toEqual({ topSeconds: 35, cleanStreak: 0 })
   })
 
   it('a dropped set breaks the streak', () => {
@@ -922,23 +983,23 @@ describe('suggested changes (nothing is forced)', () => {
   it('declined threshold bump keeps weight and reps unchanged', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24
+    s.accessories['lateral-raises'].topReps = 19
     const logged = asPrescribed(s)
     expect(proposeChanges(s, logged).some((p) => p.id === 'threshold:lateral-raises')).toBe(true)
     s = completeDay(s, logged, [])
     expect(s.accessories['lateral-raises'].weight).toBe(15)
-    expect(s.accessories['lateral-raises'].topReps).toBe(24) // declined, so untouched
+    expect(s.accessories['lateral-raises'].topReps).toBe(19) // declined, so untouched
   })
 
   it('declined hold bump keeps the streak banked and re-proposes next clean session', () => {
     let s = defaultState('A')
-    s.holds['plank'].cleanStreak = 1
+    s.holds['plank'].cleanStreak = 3
     s = advanceTo(s, 'THU') // plank doesn't run before this
     const thuLog = asPrescribed(s)
     expect(proposeChanges(s, thuLog).some((p) => p.id === 'hold:plank')).toBe(true)
     s = completeDay(s, thuLog, []) // decline the +5s
     expect(s.holds['plank'].topSeconds).toBe(30)
-    expect(s.holds['plank'].cleanStreak).toBe(2) // banked, not lost
+    expect(s.holds['plank'].cleanStreak).toBe(4) // banked, not lost
     s = advanceTo(s, 'SUN') // the next day plank runs
     const sunLog = asPrescribed(s)
     expect(proposeChanges(s, sunLog).some((p) => p.id === 'hold:plank')).toBe(true) // re-proposed
@@ -1187,18 +1248,6 @@ describe('weight suggestions (log anything, save if you want)', () => {
     expect(proposeChanges(s, logged).some((p) => p.id === 'w:S2:RDL')).toBe(false)
   })
 
-  it('credits extra reps beyond the pushed target', () => {
-    expect(earnedTopReps(12, 15)).toBe(15)
-    expect(earnedTopReps(12, 13)).toBe(13)
-    expect(earnedTopReps(12, undefined)).toBe(13)
-    let s = defaultState('A')
-    s.accessories['lateral-raises'].weight = 15
-    const logged = asPrescribed(s).map((e) =>
-      e.id === 'lateral-raises' ? { ...e, sets: e.sets.map((set, i) => (i === 0 ? { ...set, reps: 15 } : set)) } : e,
-    )
-    s = completeDay(s, logged, ['push:lateral-raises'])
-    expect(s.accessories['lateral-raises'].topReps).toBe(15)
-  })
 })
 
 describe('in-progress session', () => {

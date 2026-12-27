@@ -40,7 +40,7 @@ export {
   setEquipment,
   setPairs,
 } from './prescription'
-export { finishNotes, earnedTopReps, proposeChanges } from './proposals'
+export { finishNotes, proposeChanges } from './proposals'
 export type { ProposalKind, Proposal } from './proposals'
 export {
   scheduleChange,

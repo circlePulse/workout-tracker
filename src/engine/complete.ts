@@ -5,6 +5,7 @@
 import { currentDayLabel, resolveSchedule, stepPosition } from './position'
 import {
   DAY_SEQUENCE,
+  ACCESSORIES,
   HOLD_CLEAN_SESSIONS_REQUIRED,
   HOLD_PROGRESS_INCREMENT,
   PULL_UPS_ONLY,
@@ -143,6 +144,11 @@ export function completeDay(
   }
   next.history.push(log)
 
+  // A repeat lasts one push day, whether or not the exercise was done on it.
+  for (const def of ACCESSORIES) {
+    if (def.pushDay === label && next.accessories[def.id]) delete next.accessories[def.id].repeatNext
+  }
+
   // Accessory double progression — only on the exercise's push day, only
   // if the logged top set met the pushed target, and only if the user accepted.
   for (const entry of logged) {
@@ -158,6 +164,8 @@ export function completeDay(
       if (savedW !== undefined) route(`w:${entry.id}`, { target: 'accessory', id: entry.id, weight: savedW })
       const earned = accessoryEarned(state, entry)
       if (!earned) continue
+      // Spent once accepted, whenever it lands, like a hold's streak.
+      if (accepted.has(`threshold:${entry.id}`) || accepted.has(`push:${entry.id}`)) st.repeatNext = true
       // Same gate as proposeChanges — no jump to make means reps, never weight.
       if (earned.jump !== null) {
         route(`threshold:${entry.id}`, {
