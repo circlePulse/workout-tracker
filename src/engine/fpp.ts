@@ -118,7 +118,8 @@ export function isRunComplete(fpp: FppState): boolean {
 }
 
 export function cyclesDone(fpp: FppState): number {
-  return Math.floor((fpp.day - fpp.startDay) / FPP_CYCLE_DAYS)
+  // Backing off can land before the day the run started on.
+  return Math.max(0, Math.floor((fpp.day - fpp.startDay) / FPP_CYCLE_DAYS))
 }
 
 // Logs the day (rest days log an empty ladder) and steps the counter. The FPP

@@ -116,13 +116,13 @@ describe('S1 wave', () => {
     expect(b['Squat']).toEqual(['S1 base', 'S2'])
   })
 
-  it('bumps s1Base by 5 on month rollover', () => {
+  it('raises s1Base on month rollover', () => {
     let s = defaultState('A')
-    s.barbell['OHP'].s1Base = 140
+    s.barbell['OHP'].s1Base = 160
     s = completeWeeks(s, 4) // finish month 1
     expect(s.month).toBe(2)
     expect(s.week).toBe(1)
-    expect(s.barbell['OHP'].s1Base).toBe(145)
+    expect(s.barbell['OHP'].s1Base).toBe(165)
   })
 })
 
@@ -505,11 +505,11 @@ describe('pausing the main program', () => {
 
   it('keeps the S1 weight where the week puts it', () => {
     let s = paused({ week: 2 })
-    s.barbell['OHP'].s1Base = 140
+    s.barbell['OHP'].s1Base = 160
     const ohpS1 = (st: ProgramState) => getPrescription(st).exercises.find((e) => e.id === 'OHP' && e.type === 'S1')!
-    expect(ohpS1(s).sets[0].weight).toBe(145)
+    expect(ohpS1(s).sets[0].weight).toBe(165)
     s = cycle(cycle(s))
-    expect(ohpS1(s).sets[0].weight).toBe(145)
+    expect(ohpS1(s).sets[0].weight).toBe(165)
   })
 
   it('never rolls the month, so never offers the monthly bump', () => {
@@ -949,7 +949,7 @@ describe('suggested changes (nothing is forced)', () => {
 
   it('proposes S1 monthly bumps on month rollover, applied per-lift by acceptance', () => {
     let s = defaultState('A')
-    s.barbell['OHP'].s1Base = 140
+    s.barbell['OHP'].s1Base = 160
     s.barbell['Deadlift'].s1Base = 300
     s = completeWeeks(s, 4 - 1) // through week 3
     // The month rolls when the cycle's last day is finished.
@@ -960,7 +960,7 @@ describe('suggested changes (nothing is forced)', () => {
     expect(props.some((p) => p.id === 's1:Deadlift')).toBe(true)
     s = completeDay(s, lastLog, ['s1:OHP']) // accept OHP, decline Deadlift
     expect(s.month).toBe(2)
-    expect(s.barbell['OHP'].s1Base).toBe(145)
+    expect(s.barbell['OHP'].s1Base).toBe(165)
     expect(s.barbell['Deadlift'].s1Base).toBe(300)
   })
 
@@ -1169,13 +1169,13 @@ describe('weight suggestions (log anything, save if you want)', () => {
 
   it('derives the S1 base from a weight logged mid-wave', () => {
     let s = defaultState('A')
-    s.barbell['OHP'].s1Base = 140
-    s = completeWeeks(s, 1) // now Week 2: suggestion would be 145
-    const logged = logWith(s, 'OHP', 'S1', 150)
+    s.barbell['OHP'].s1Base = 160
+    s = completeWeeks(s, 1) // now Week 2: suggestion would be 165
+    const logged = logWith(s, 'OHP', 'S1', 170)
     const p = proposeChanges(s, logged).find((p) => p.id === 'w:S1:OHP')!
-    expect(p.label).toContain('140 → 145')
+    expect(p.label).toContain('160 → 165')
     s = completeDay(s, logged, ['w:S1:OHP'])
-    expect(s.barbell['OHP'].s1Base).toBe(145)
+    expect(s.barbell['OHP'].s1Base).toBe(165)
   })
 
   it('does not guess a stored weight when one role is logged at two weights', () => {
