@@ -150,7 +150,7 @@ export default function SetupView({ onDone }: { onDone: (state: ProgramState) =>
           <h3>Block {draft.block} weights</h3>
           <div className="note">
             Only the fields this block uses. S1 base = the <b>Week-1</b> top-set weight of your{' '}
-            <b>current month's</b> wave — the app adds +5/week and +5/month from there.
+            <b>current month's</b> wave — the app adds 2.5, 5 or 10 a week depending on the lift.
           </div>
           <div className="note">
             <b>Leave any lift blank if you don't know its weight yet.</b> For a lift you're new to,

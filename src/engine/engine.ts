@@ -1,7 +1,6 @@
 import {
   ACCESSORIES,
   BARBELL_EXERCISES,
-  BLOCKS,
   DAY_SEQUENCE,
   HOLDS,
   HOLD_CLEAN_SESSIONS_REQUIRED,
@@ -10,16 +9,20 @@ import {
   ISOLATION_SCHEDULE,
   PULL_UPS_ONLY,
   RACK_SETTINGS,
-  S1_MONTHLY_JUMP,
   S1_WEEKLY_JUMP,
   accessoryDef,
   barbellDayFor,
   dayTitle,
+  hasMultipleSchemes,
   holdDef,
+  s1LiftsOf,
+  schemesFor,
+  slotKeyFor,
 } from './program'
+import { barbellProposals, outcomeOf, s1StepOf, slotTargetOf, sameField, dueNext } from './progression'
 import { fitBarbell, fitBoth, fitDumbbell, hasDumbbells, hasPlates, loaderFor, nextDumbbell } from './plates'
 import { activePairs, barOf, equipmentOn, isBarbellPair, isTopSet, withPairs } from './superset'
-import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay, todaysLadder } from './fpp'
+import { FPP_CYCLE_DAYS, backOffWeek, completeFppDay, isRunComplete, todaysLadder } from './fpp'
 import type {
   Acceptance,
   BlockId,
@@ -31,12 +34,15 @@ import type {
   LoggedExercise,
   PendingChange,
   PrescribedExercise,
+  LoggedSet,
   ProgramState,
   SupersetPair,
   SessionLog,
   SetType,
   Turn,
 } from './types'
+
+export { hasMultipleSchemes, s1LiftsOf, slotKeyFor }
 
 // ---------- state creation ----------
 
@@ -66,6 +72,7 @@ export function defaultState(block: BlockId): ProgramState {
     // Stamped from the start, so the next change to the cycle knows what shape
     // this program was written against rather than having to guess.
     scheduleVersion: SCHEDULE_VERSION,
+    sizedJumps: true,
     accent: 'signal',
     plain: false,
     history: [],
@@ -147,6 +154,20 @@ function liftPosition(p: Position, from: DayLabel[]): Position {
   return { block, month, week, dayIx }
 }
 
+/**
+ * Every lift climbed 5 a week before jumps were sized to it. A program saved
+ * then keeps 5 until it accepts another, because sizing it on load would move
+ * this week's top set without asking.
+ */
+function keepOldJumps(barbell: ProgramState['barbell'] | undefined): ProgramState['barbell'] {
+  return Object.fromEntries(
+    Object.entries(barbell ?? {}).map(([lift, w]) => [
+      lift,
+      w.s1Base && w.s1Step === undefined ? { ...w, s1Step: S1_WEEKLY_JUMP } : w,
+    ]),
+  )
+}
+
 export function normalizeState(raw: ProgramState): ProgramState {
   const base = defaultState(raw.block ?? 'A')
   // Done once, marked, and never repeated: a program already carrying the
@@ -176,6 +197,8 @@ export function normalizeState(raw: ProgramState): ProgramState {
     ...here,
     scheduleVersion: lifting ? SCHEDULE_VERSION : raw.scheduleVersion,
     holds: foldPerDayHolds(raw.holds),
+    barbell: raw.sizedJumps ? raw.barbell : keepOldJumps(raw.barbell),
+    sizedJumps: true,
     fpp: { ...base.fpp, ...(raw.fpp ?? {}) },
     fppLog: raw.fppLog ?? [],
     fppLadderLog: raw.fppLadderLog ?? [],
@@ -196,44 +219,13 @@ export function normalizeState(raw: ProgramState): ProgramState {
 
 // ---------- S1 wave math ----------
 
-export function s1Weight(base: number | undefined, week: number): number | null {
+export function s1Weight(base: number | undefined, week: number, step = S1_WEEKLY_JUMP): number | null {
   if (base === undefined || base <= 0) return null
-  return base + S1_WEEKLY_JUMP * (week - 1)
+  return base + step * (week - 1)
 }
 
 export function s1TargetRpe(week: number): number {
   return 5 + week // Week 1 = 6 ... Week 4 = 9
-}
-
-// Weights are keyed by rep scheme rather than set count on purpose: Block A
-// rows run 3×6 and 2×6, which is the same load done twice or three times, while
-// RDLs run 1×3 and 2×8, which plainly is not. Reps distinguish the second case
-// without splitting the first.
-export function slotKeyFor(type: SetType, reps: number): string {
-  return `${type}:${reps}`
-}
-
-// exercise -> role -> the distinct rep schemes the block runs it at
-function schemesFor(block: BlockId): { order: string[]; map: Map<string, Map<SetType, Set<number>>> } {
-  const order: string[] = []
-  const map = new Map<string, Map<SetType, Set<number>>>()
-  for (const day of BLOCKS[block]) {
-    for (const slot of day.slots) {
-      if (!map.has(slot.exercise)) {
-        map.set(slot.exercise, new Map())
-        order.push(slot.exercise)
-      }
-      const byType = map.get(slot.exercise)!
-      if (!byType.has(slot.type)) byType.set(slot.type, new Set())
-      byType.get(slot.type)!.add(slot.reps)
-    }
-  }
-  return { order, map }
-}
-
-/** True when a block runs this lift and role at more than one rep scheme, so one weight can't cover it. */
-export function hasMultipleSchemes(block: BlockId, exercise: string, type: SetType): boolean {
-  return (schemesFor(block).map.get(exercise)?.get(type)?.size ?? 0) > 1
 }
 
 export interface WeightField {
@@ -345,15 +337,6 @@ export function allWeightFields(): { exercise: string; fields: WeightField[] }[]
     fields.push(...kept)
   }
   return order.map((exercise) => ({ exercise, fields: merged.get(exercise)! }))
-}
-
-// S1 lifts of a block (used for the monthly base bump)
-export function s1LiftsOf(block: BlockId): string[] {
-  const lifts = new Set<string>()
-  for (const day of BLOCKS[block]) {
-    for (const slot of day.slots) if (slot.type === 'S1') lifts.add(slot.exercise)
-  }
-  return [...lifts]
 }
 
 // ---------- prescription ----------
@@ -512,7 +495,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
       let weightSource: 'program' | 'history' | undefined
       const flags: string[] = []
       if (slot.type === 'S1') {
-        weight = s1Weight(w.s1Base, state.week)
+        weight = s1Weight(w.s1Base, state.week, s1StepOf(w))
         const target = s1TargetRpe(state.week)
         rpe = String(target)
       } else {
@@ -684,15 +667,20 @@ export type ProposalKind =
   | 'accessory-threshold'
   | 'hold-progress'
   | 's1-monthly-bump'
+  | 's1-step'
+  | 's2-monthly-raise'
+  | 'barbell-miss'
   | 'weight-update'
 
 export interface Proposal {
   id: string
   kind: ProposalKind
   label: string
+  /** What accepting it writes. The older kinds work theirs out in completeDay. */
+  effect?: ChangeEffect
 }
 
-interface Position {
+export interface Position {
   block: BlockId
   month: number
   week: number
@@ -747,6 +735,9 @@ const MAIN_PROGRESSION: ReadonlySet<ProposalKind> = new Set([
   'accessory-threshold',
   'hold-progress',
   's1-monthly-bump',
+  's1-step',
+  's2-monthly-raise',
+  'barbell-miss',
 ])
 
 /** Whether a pause holds this proposal back. */
@@ -845,7 +836,7 @@ export function describeDue(due: Position): string {
   return `Month ${due.month} · Week ${due.week} · Day ${due.dayIx + 1}`
 }
 
-function samePosition(a: Position, b: Position): boolean {
+export function samePosition(a: Position, b: Position): boolean {
   return a.block === b.block && a.month === b.month && a.week === b.week && a.dayIx === b.dayIx
 }
 
@@ -865,7 +856,11 @@ function applyEffect(state: ProgramState, effect: ChangeEffect): void {
   }
   const w = (state.barbell[effect.id] ??= {})
   if (effect.field === 'slot') w.slots = { ...(w.slots ?? {}), [effect.slotKey]: effect.value }
-  else if (effect.field === 'S1') w.s1Base = effect.value
+  else if (effect.field === 'S1') {
+    // Pin the jump first: moving the base must not quietly change how fast it climbs.
+    if (w.s1Base) w.s1Step = s1StepOf(w)
+    w.s1Base = effect.value
+  } else if (effect.field === 'step') w.s1Step = effect.value
   else if (effect.field === 'S2') w.s2 = effect.value
   else w.maint = effect.value
 }
@@ -965,6 +960,7 @@ function describeEffect(effect: ChangeEffect): string {
     const [type, reps] = effect.slotKey.split(':')
     return `${type} ×${reps} → ${effect.value}`
   }
+  if (effect.field === 'step') return `Weekly jump → ${effect.value}`
   return `${effect.field === 'S1' ? 'S1 base' : effect.field === 'S2' ? 'S2' : 'Maintenance'} → ${effect.value}`
 }
 
@@ -1016,6 +1012,7 @@ function storedValueFor(state: ProgramState, effect: ChangeEffect): number | und
   if (!w) return undefined
   if (effect.field === 'slot') return w.slots?.[effect.slotKey]
   if (effect.field === 'S1') return w.s1Base
+  if (effect.field === 'step') return s1StepOf(w)
   if (effect.field === 'S2') return w.s2
   return w.maint
 }
@@ -1089,12 +1086,73 @@ export function peekNext(state: ProgramState) {
   return { ...next, dayLabel, title: dayTitle(next.block, dayLabel) }
 }
 
+/**
+ * A session's barbell lifts, each marked with how it went against what the card
+ * asked for. Worked out once, when it is logged: the weight that was asked for
+ * is gone from the program as soon as it changes.
+ */
+function judged(state: ProgramState, logged: LoggedExercise[]): LoggedExercise[] {
+  const today = getPrescription(state).exercises
+  return logged.map((entry, i) => {
+    if (entry.kind !== 'barbell') return entry
+    const reps = slotTargetOf(state.block, currentDayLabel(state), logged, i)
+    const ex = today.find((e) => e.id === entry.id && e.type === entry.type && e.sets[0]?.reps === reps)
+    if (!ex || reps === undefined) return entry
+    const asked = ex.sets[0].weight
+    // Either side of an S1 weight that can't be loaded is doing what it said.
+    const near = asked === null ? [] : [asked, ...(ex.type === 'S1' ? (ex.fitOptions ?? []) : [])]
+    return { ...entry, outcome: outcomeOf(entry, reps, near) }
+  })
+}
+
+/** What finishing today leaves unsaid by its proposals: which lifts stay put, and what the next block lacks. */
+export function finishNotes(state: ProgramState, logged: LoggedExercise[]): string[] {
+  return state.mainPaused ? [] : barbellProposals(state, judged(state, logged), stepPosition(state)).notes
+}
+
 // First weight actually logged on a completed set.
 function loggedWeightOf(entry: LoggedExercise): number | undefined {
   for (const s of entry.sets) {
     if (s.done && s.weight && s.weight > 0) return s.weight
   }
   return undefined
+}
+
+/** The weight an accessory was done at, for offering to remember it. */
+function accessoryWeightOf(entry: LoggedExercise): number | undefined {
+  return accessoryDef(entry.id)?.feelerFirst ? topSetOf(entry)?.weight : loggedWeightOf(entry)
+}
+
+/**
+ * The set an accessory is judged on. That is the first one, except on a movement
+ * whose first set is a light feeler: there it is the first at the day's heaviest
+ * weight. Judging the feeler earned reps, and saved a weight, nobody had worked at.
+ */
+function topSetOf(entry: LoggedExercise): LoggedSet | undefined {
+  if (!accessoryDef(entry.id)?.feelerFirst) return entry.sets[0]
+  const done = entry.sets.filter((s) => s.done)
+  const heaviest = Math.max(0, ...done.map((s) => s.weight ?? 0))
+  return done.find((s) => (s.weight ?? 0) === heaviest) ?? entry.sets[0]
+}
+
+/**
+ * What an accessory's push day earned, or null. Reps count only at the weight on
+ * file or above: 25 with a lighter dumbbell says nothing about the next one up.
+ * With no weight on file, the jump counts from the one that was lifted.
+ */
+function accessoryEarned(
+  state: ProgramState,
+  entry: LoggedExercise,
+): { reps: number; from: number; jump: number | null } | null {
+  const def = accessoryDef(entry.id)
+  const st = state.accessories[entry.id]
+  const top = topSetOf(entry)
+  if (!def || !st || def.pushDay !== currentDayLabel(state) || !top?.done) return null
+  if ((top.reps ?? 0) < st.topReps + 1) return null
+  if (st.weight > 0 && top.weight !== undefined && top.weight < loadableDumbbell(state, st.weight)) return null
+  const from = st.weight > 0 ? st.weight : (top.weight ?? 0)
+  const reps = earnedTopReps(st.topReps, top.reps)
+  return { reps, from, jump: reps >= def.threshold ? jumpFrom(state, entry.id, from) : null }
 }
 
 // The rep target a logged top set earns: at least the +1 push, or more if the
@@ -1124,7 +1182,6 @@ function tookTheFit(today: PrescribedExercise[], entry: LoggedExercise, w: numbe
 }
 
 export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): Proposal[] {
-  const label = currentDayLabel(state)
   const today = getPrescription(state).exercises
   const proposals: Proposal[] = []
 
@@ -1151,12 +1208,9 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       if (!def || !st) continue
 
       // Log a different dumbbell than the program has stored? Offer to save it.
-      const loggedW = loggedWeightOf(entry)
-      const thresholdHit =
-        def.pushDay === label &&
-        entry.sets[0]?.done &&
-        earnedTopReps(st.topReps, entry.sets[0]?.reps) >= def.threshold &&
-        jumpFrom(state, entry.id, st.weight) !== null
+      const loggedW = accessoryWeightOf(entry)
+      const earned = accessoryEarned(state, entry)
+      const thresholdHit = !!earned && earned.jump !== null
       // Lifting the closest dumbbell you own to a weight you don't is doing what
       // the card said, not a new number to remember.
       const asSuggested = st.weight > 0 && loggedW === loadableDumbbell(state, st.weight)
@@ -1168,28 +1222,22 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
         })
       }
 
-      if (def.pushDay !== label) continue
-      const top = entry.sets[0]
-      const pushedTarget = st.topReps + 1
-      if (top?.done && (top.reps ?? 0) >= pushedTarget) {
-        const earned = earnedTopReps(st.topReps, top.reps)
-        // No jump to make: it is off the table, so reps carry on climbing
-        // instead. Without this the threshold branch is the only one that ever
-        // fires once you reach it, and declining it just freezes the rep target.
-        const jump = jumpFrom(state, entry.id, st.weight)
-        if (earned >= def.threshold && jump !== null) {
-          proposals.push({
-            id: `threshold:${entry.id}`,
-            kind: 'accessory-threshold',
-            label: `${def.name}: threshold hit — weight ${st.weight} → ${jump}, top reps reset to ${def.resetTopReps}`,
-          })
-        } else {
-          proposals.push({
-            id: `push:${entry.id}`,
-            kind: 'accessory-push',
-            label: `${def.name}: top-set reps ${st.topReps} → ${earned} for the rest of the cycle`,
-          })
-        }
+      if (!earned) continue
+      // No jump to make: it is off the table, so reps carry on climbing
+      // instead. Without this the threshold branch is the only one that ever
+      // fires once you reach it, and declining it just freezes the rep target.
+      if (earned.jump !== null) {
+        proposals.push({
+          id: `threshold:${entry.id}`,
+          kind: 'accessory-threshold',
+          label: `${def.name}: threshold hit — weight ${earned.from} → ${earned.jump}, top reps reset to ${def.resetTopReps}`,
+        })
+      } else {
+        proposals.push({
+          id: `push:${entry.id}`,
+          kind: 'accessory-push',
+          label: `${def.name}: top-set reps ${st.topReps} → ${earned.reps} for the rest of the cycle`,
+        })
       }
     } else if (entry.kind === 'barbell') {
       const w = loggedWeightOf(entry)
@@ -1198,7 +1246,14 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
       if (tookTheFit(today, entry, w)) continue
       if (entry.type === 'S1') {
         // Store the wave's Week-1 base implied by what was lifted this week.
-        const impliedBase = w - S1_WEEKLY_JUMP * (state.week - 1)
+        // Short of its reps, the weight wasn't managed, so it isn't one to build
+        // on. barbellProposals has the answer to that. In Week 4 there is no
+        // next week to lower, so a lighter weight is still worth saving.
+        const s1 = today.find((ex) => ex.id === entry.id && ex.type === 'S1')?.sets[0]
+        const cameUpShort = entry.sets.some((x) => x.done && x.reps !== undefined && x.reps < (s1?.reps ?? 0))
+        const asked = s1?.weight
+        if (cameUpShort && !(state.week === 4 && asked && w < asked)) continue
+        const impliedBase = w - s1StepOf(stored) * (state.week - 1)
         if (stored.s1Base !== impliedBase) {
           proposals.push({
             id: `w:S1:${entry.id}`,
@@ -1253,19 +1308,16 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
 
   proposals.push(...ladderProposals(state, logged))
 
-  const next = stepPosition(state)
-  if (next.monthRolled) {
-    for (const lift of s1LiftsOf(state.block)) {
-      const base = state.barbell[lift]?.s1Base
-      if (base && base > 0) {
-        proposals.push({
-          id: `s1:${lift}`,
-          kind: 's1-monthly-bump',
-          label: `${lift}: S1 base ${base} → ${base + S1_MONTHLY_JUMP} for Month ${next.month} (monthly reset)`,
-        })
-      }
-    }
-  }
+  // Lifting something else today already offers to save that number, and two
+  // offers for one weight would leave whichever landed last.
+  const saving = new Set(proposals.filter((p) => p.kind === 'weight-update').map((p) => p.id))
+  const savedAs = (e: ChangeEffect) =>
+    e.target !== 'barbell' ? '' : e.field === 'slot' ? `w:slot:${e.id}:${e.slotKey}` : `w:${e.field}:${e.id}`
+  proposals.push(
+    ...barbellProposals(state, judged(state, logged), stepPosition(state)).proposals.filter(
+      (p) => !p.effect || !saving.has(savedAs(p.effect)),
+    ),
+  )
 
   // A lift can fill several slots in one day; one proposal per change.
   // A suggestion already queued for a later date is not offered again — but
@@ -1293,6 +1345,10 @@ function ladderProposals(state: ProgramState, logged: LoggedExercise[]): Proposa
   for (const entry of logged) {
     if (entry.kind !== 'fpp') continue
     if (state.fpp.mode !== 'ladder' || !state.fpp.table) continue
+    // A finished run waits for a retest, however many sessions go by first.
+    if (isRunComplete(state.fpp)) continue
+    // Nothing ticked is a day without pull-ups, not a ladder that was too hard.
+    if (entry.sets.length && entry.sets.every((s) => !s.done)) continue
     const everyRung = entry.sets.every((s) => s.done)
     if (everyRung) {
       out.push({
@@ -1390,7 +1446,11 @@ export function completeDay(
   const route = (id: string, effect: ChangeEffect) => {
     const schedule = schedules[id]
     if (schedule === undefined) return
-    next.pending = (next.pending ?? []).filter((c) => c.id !== id)
+    // A change to the same number that lands with the next session is already
+    // counted in this one, so leaving it queued would undo what was accepted.
+    next.pending = (next.pending ?? []).filter(
+      (c) => c.id !== id && !(sameField(c.effect, effect) && dueNext(state, c, stepPosition(state))),
+    )
     if (schedule === 'now') return applyEffect(next, effect)
     const { steps, due } = resolveSchedule(state, schedule)
     next.pending.push({
@@ -1420,7 +1480,7 @@ export function completeDay(
     week: state.week,
     dayLabel: label,
     title: dayTitle(state.block, label),
-    exercises: logged,
+    exercises: judged(state, logged),
   }
   next.history.push(log)
 
@@ -1435,25 +1495,20 @@ export function completeDay(
       // runs, so it is applied on any day; only the rep push below waits for the
       // push day. Read before the threshold bump, which is figured from whatever
       // the working weight becomes.
-      const savedW = accepted.has(`w:${entry.id}`) ? loggedWeightOf(entry) : undefined
+      const savedW = accepted.has(`w:${entry.id}`) ? accessoryWeightOf(entry) : undefined
       if (savedW !== undefined) route(`w:${entry.id}`, { target: 'accessory', id: entry.id, weight: savedW })
-      if (def.pushDay !== label) continue
-      const top = entry.sets[0]
-      const pushedTarget = st.topReps + 1
-      if (top?.done && (top.reps ?? 0) >= pushedTarget) {
-        const earned = earnedTopReps(st.topReps, top.reps)
-        // Same gate as proposeChanges — no jump to make means reps, never weight.
-        const jump = jumpFrom(state, entry.id, state.accessories[entry.id].weight)
-        if (earned >= def.threshold && jump !== null) {
-          route(`threshold:${entry.id}`, {
-            target: 'accessory',
-            id: entry.id,
-            weight: jump,
-            topReps: def.resetTopReps,
-          })
-        } else {
-          route(`push:${entry.id}`, { target: 'accessory', id: entry.id, topReps: earned })
-        }
+      const earned = accessoryEarned(state, entry)
+      if (!earned) continue
+      // Same gate as proposeChanges — no jump to make means reps, never weight.
+      if (earned.jump !== null) {
+        route(`threshold:${entry.id}`, {
+          target: 'accessory',
+          id: entry.id,
+          weight: earned.jump,
+          topReps: def.resetTopReps,
+        })
+      } else {
+        route(`push:${entry.id}`, { target: 'accessory', id: entry.id, topReps: earned.reps })
       }
     } else if (entry.kind === 'barbell') {
       const w = loggedWeightOf(entry)
@@ -1463,7 +1518,7 @@ export function completeDay(
           target: 'barbell',
           id: entry.id,
           field: 'S1',
-          value: w - S1_WEEKLY_JUMP * (state.week - 1),
+          value: w - s1StepOf(state.barbell[entry.id] ?? {}) * (state.week - 1),
         })
       } else if (entry.type && hasMultipleSchemes(state.block, entry.id, entry.type)) {
         const reps = slotRepsOf(entry)
@@ -1520,17 +1575,7 @@ export function completeDay(
   next.week = pos.week
   next.dayIx = pos.dayIx
   next.seq = (state.seq ?? 0) + 1
-  if (pos.monthRolled) {
-    // Monthly reset: next month Week 1 = prev Week 1 + 5 — per-lift, if accepted.
-    for (const lift of s1LiftsOf(next.block)) {
-      // Read after this session's immediate changes: saving a heavier Week-4
-      // base and then rolling the month should compound, as it always has.
-      const base = next.barbell[lift]?.s1Base
-      if (base && base > 0) {
-        route(`s1:${lift}`, { target: 'barbell', id: lift, field: 'S1', value: base + S1_MONTHLY_JUMP })
-      }
-    }
-  }
+  for (const p of proposals) if (p.effect) route(p.id, p.effect)
 
   // Anything scheduled for the day just reached lands before its prescription
   // is read, so the new numbers are what you see when you open the session.

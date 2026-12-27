@@ -17,6 +17,13 @@ Classic is one switch away in Settings while it is tried out. Questions the tria
 If it stays, Classic can go, but Plain mode and Windows 98 depend on it. Decide what happens to those
 first.
 
+**The barbell progression rules** (raises earned monthly, missed reps lower the weight, jumps sized to the
+lift) are from 27 December 2026 and haven't been through a real month yet. Watch for:
+
+- **Is an all-reps month too strict for S2?** One skipped or missed set holds the raise for a month.
+- **Are the jump sizes right?** The 150 and 300 lb lines are a judgement from typical percentages per RPE,
+  not measured on these lifts.
+
 ## Known problems
 
 - **Changes made without signal can be lost.** They are kept on the device, but if the app is closed or

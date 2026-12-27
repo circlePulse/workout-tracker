@@ -9,6 +9,7 @@ import {
   s1LiftsOf,
   writeWeight,
 } from '../engine/engine'
+import { s1StepOf } from '../engine/progression'
 import { FPP_MAX_SUPPORTED, FPP_MIN_MAX, cyclesDone, setFppMode, startLadder } from '../engine/fpp'
 import NumField from '../components/NumField'
 import { BackIcon, CheckIcon, PencilIcon } from '../components/Icons'
@@ -233,15 +234,17 @@ export default function SettingsView({
       <div className="card">
         <h3>Barbell weights</h3>
         <div className="note">
-          S1 base = Week 1 weight of the current month's wave (the app adds +5/week and +5/month).
-          S2 and maintenance are fixed weights. If a lift stalls: raise S2 by 5–10 and restart
-          the wave from a lighter S1 base — edit both here.
+          S1 base = Week 1 weight of the current month's wave, which climbs each week by the jump
+          shown. A month with every rep made offers a raise for S1 and S2. Maintenance stays put.
         </div>
         {allWeightFields().map(({ exercise, fields: weightFields }) => (
           <div className="settingsrow" key={exercise}>
             <span>
               {exercise}
               {s1Lifts.has(exercise) ? ' ★' : ''}
+              {!!draft.barbell[exercise]?.s1Base && (
+                <div className="note">+{s1StepOf(draft.barbell[exercise])} lb a week</div>
+              )}
             </span>
             <div className="fields">
               {weightFields.map((field) => (
