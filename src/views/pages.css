@@ -50,11 +50,13 @@
   background: #000;
 }
 
+/* Set in from the card by its 4px top padding on every side, with a corner that
+   much tighter. Run out to the card's edges, it left slivers of grey showing. */
 .wk-page .wk-row.on {
-  margin: 0 -14px;
-  width: calc(100% + 28px);
-  padding-left: 14px;
-  padding-right: 14px;
+  margin: 0 -10px;
+  width: calc(100% + 20px);
+  padding-left: 10px;
+  padding-right: 10px;
   border-color: transparent;
   border-radius: 14px;
   background: var(--lit);
@@ -311,6 +313,12 @@
   background: #e4e4e4;
 }
 
+/* A name belongs to the choices under it, not halfway up to the last ones. */
+.wk .wk-row:has(+ .wk-pick) {
+  min-height: 0;
+  padding: 12px 0 0;
+}
+
 /* ---------- with room for two columns ---------- */
 
 .wk-page.wide .wk-pagehead {
@@ -329,6 +337,15 @@
 .wk-page .wk-split.narrow {
   grid-template-columns: 290px minmax(0, 1fr);
   gap: 0 32px;
+}
+
+/* Level with the cards beside it, which sit under a 20px label. */
+.wk-page .wk-split.narrow h3.wk-label {
+  line-height: 20px;
+}
+
+.wk-page .wk-split.narrow > :first-child {
+  margin-top: 20px;
 }
 
 .wk-page.wide .wk-weeks,
@@ -394,7 +411,7 @@
 }
 
 [data-win98] .wk-page button.wk-row.on {
-  padding: 7px 14px;
+  padding: 7px 10px;
   border-radius: 0;
   background: #000080;
   color: #fff;
