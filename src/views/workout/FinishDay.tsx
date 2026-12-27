@@ -96,6 +96,8 @@ export default function FinishDay({
   const saves = proposals.filter((p) => p.kind === 'weight-update')
   const ups = proposals.filter((p) => !isLadder(p) && !downs.includes(p) && !saves.includes(p))
   const taken = ups.filter((p) => whenOf(p) !== 'no')
+  // A weekly jump can be resized downwards, and that isn't an increase.
+  const word = ups.some((p) => p.kind === 's1-step') ? 'change' : 'increase'
 
   const missed: Missed[] = []
   if (pulls.done < pulls.total) {
@@ -256,7 +258,8 @@ export default function FinishDay({
                   <button className="wk-row" aria-expanded={open} onClick={() => setOpen(!open)}>
                     <span>
                       <b>
-                        {taken.length === 0 ? 'No increases' : `${taken.length} ${taken.length === 1 ? 'increase' : 'increases'}`}
+                        {taken.length || 'No'} {word}
+                        {taken.length === 1 ? '' : 's'}
                       </b>
                       {!open && <small>{taken.map((p) => p.change.name).join(', ')}</small>}
                     </span>
