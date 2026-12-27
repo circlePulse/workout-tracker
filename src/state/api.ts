@@ -27,20 +27,33 @@ function absorbRenewal(response: Response) {
   if (renewed) setToken(renewed)
 }
 
+// On weak signal a request can hang for minutes without failing, and nothing
+// else is sent while one is out. Long enough for the whole program to go up on a
+// slow connection.
+export const REQUEST_TIMEOUT_MS = 20_000
+
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const token = getToken()
   let response: Response
+  const abort = new AbortController()
+  const timeout = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS)
   try {
-    response = await fetch(path, {
+    const answer = await fetch(path, {
       ...init,
+      signal: abort.signal,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init.headers ?? {}),
       },
     })
+    // Read here so that a connection lost halfway through the answer counts as
+    // being offline too, and is inside the time limit.
+    response = new Response(await answer.text(), { status: answer.status, headers: answer.headers })
   } catch {
     throw new OfflineError('network unreachable')
+  } finally {
+    clearTimeout(timeout)
   }
   absorbRenewal(response)
   if (response.status === 401) {
