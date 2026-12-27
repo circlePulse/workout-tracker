@@ -24,10 +24,13 @@ function relativeTime(ts: number): string {
 export default function SyncBar({
   status,
   lastSyncedAt,
+  notKept,
   onSync,
 }: {
   status: SyncStatus
   lastSyncedAt: number | null
+  /** This device's storage is full, so unsent changes last only while the app is open. */
+  notKept: boolean
   onSync: () => void
 }) {
   // The relative time goes stale on its own, so re-render it periodically.
@@ -42,7 +45,7 @@ export default function SyncBar({
   return (
     <div className={`syncbar ${status}`}>
       <span>
-        {LABEL[status]}
+        {notKept && status !== 'synced' ? 'Not saved. This device’s storage is full, so keep the app open' : LABEL[status]}
         {status === 'synced' && lastSyncedAt ? ` · ${relativeTime(lastSyncedAt)}` : ''}
       </span>
       <button onClick={onSync} disabled={busy}>
