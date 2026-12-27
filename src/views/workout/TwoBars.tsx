@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { stepKey, type Block, type Lift } from '../../engine/session'
 import type { Step } from '../../engine/superset'
-import { AllDone, LoadPicture, Pips, PullUps, Under, Undo, numbersText } from './parts'
+import { LoadPicture, Pips, PullUps, Under, Undo, numbersText } from './parts'
 import { Icon } from './pictures'
 import type { Session } from './useSession'
 
@@ -20,7 +20,7 @@ export interface Opens {
  * the next lift otherwise, and nothing on it said which. A lift on its own
  * takes the bigger half and the smaller one says what to set up next.
  */
-export default function TwoBars({ s, open, ask }: { s: Session; open: Opens; ask: React.ReactNode }) {
+export default function TwoBars({ s, open, ask, done }: { s: Session; open: Opens; ask: React.ReactNode; done: React.ReactNode }) {
   const block = s.onBlock
   // What comes after this block, going round to anything skipped earlier.
   const at = block ? s.blocks.indexOf(block) : -1
@@ -43,7 +43,7 @@ export default function TwoBars({ s, open, ask }: { s: Session; open: Opens; ask
       </div>
       {ask}
       {!block ? (
-        <AllDone s={s} onFinish={open.finish} />
+        done
       ) : (
         <div className={`wk-halves${block.length === 1 ? ' solo' : ''}`}>
           {block.map((lift) => (

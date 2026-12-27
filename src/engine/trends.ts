@@ -7,13 +7,11 @@
 // coordinates is arithmetic, and arithmetic that decides what a graph claims is
 // worth testing.
 
-import { s1LiftsOf } from './program'
-import type { LoggedExercise, ProgramState } from './types'
+import type { ProgramState } from './types'
 
 export interface SeriesPoint {
   t: number // timestamp — display only, as everywhere else
   v: number
-  label?: string // annotation, e.g. which lift set a PR
 }
 
 export interface Series {
@@ -23,85 +21,7 @@ export interface Series {
   points: SeriesPoint[]
 }
 
-// ---------- helpers ----------
-
-function maxDoneWeight(entry: LoggedExercise): number | undefined {
-  let best: number | undefined
-  for (const set of entry.sets) {
-    // A weight that didn't move for one rep isn't a record.
-    if (!set.done || !set.weight || set.weight <= 0 || set.reps === 0) continue
-    if (best === undefined || set.weight > best) best = set.weight
-  }
-  return best
-}
-
-function findBarbell(session: ProgramState['history'][number], lift: string, type: 'S1' | 'S2') {
-  return session.exercises.find((e) => e.kind === 'barbell' && e.id === lift && e.type === type)
-}
-
-// ---------- 1. S1–S2 gap ----------
-
-/**
- * The top set climbs +5/week while the working weight stays put until you
- * intervene, so this gap widens by design. A gap that has grown unusually wide
- * is the shape that precedes a stall — it leads the actual failure.
- *
- * One series per S1 lift of the given block: three in Block A (OHP, Deadlift,
- * Row), two in Block B (Bench, Squat).
- */
-export function s1GapSeries(state: ProgramState, block = state.block): Series[] {
-  return s1LiftsOf(block).map((lift) => {
-    const points: SeriesPoint[] = []
-    for (const session of state.history) {
-      if (session.block !== block) continue
-      const s1 = findBarbell(session, lift, 'S1')
-      const s2 = findBarbell(session, lift, 'S2')
-      if (!s1 || !s2) continue
-      const top = maxDoneWeight(s1)
-      const working = maxDoneWeight(s2)
-      if (top === undefined || working === undefined) continue
-      points.push({ t: session.ts, v: top - working })
-    }
-    return { id: `s1gap:${lift}`, label: lift, unit: 'lb', points }
-  })
-}
-
-// ---------- 2. PR timeline ----------
-
-/**
- * A point each time a barbell lift exceeds its own previous best. The first
- * appearance of a lift sets a baseline rather than scoring a PR, so day one
- * doesn't erupt in dots that mean nothing.
- *
- * Returned grouped by lift, because these are unrelated events at very
- * different loads — a single series would draw a line between a deadlift PR and
- * an OHP PR and imply a relationship that isn't there.
- */
-export function prSeries(state: ProgramState): Series[] {
-  const best = new Map<string, number>()
-  const byLift = new Map<string, SeriesPoint[]>()
-  for (const session of state.history) {
-    for (const entry of session.exercises) {
-      if (entry.kind !== 'barbell') continue
-      const weight = maxDoneWeight(entry)
-      if (weight === undefined) continue
-      const previous = best.get(entry.id)
-      if (previous === undefined) {
-        best.set(entry.id, weight)
-        continue
-      }
-      if (weight > previous) {
-        best.set(entry.id, weight)
-        const points = byLift.get(entry.id) ?? []
-        points.push({ t: session.ts, v: weight, label: entry.id })
-        byLift.set(entry.id, points)
-      }
-    }
-  }
-  return [...byLift].map(([lift, points]) => ({ id: `pr:${lift}`, label: lift, unit: 'lb', points }))
-}
-
-// ---------- 3. Cumulative tonnage ----------
+// ---------- Cumulative tonnage ----------
 
 /** Every completed weighted set, weight × reps, accumulated. Holds and bodyweight work contribute nothing. */
 export function tonnageSeries(state: ProgramState): Series {
@@ -139,7 +59,7 @@ export function tonnageComparison(totalLbs: number): string | null {
   return `≈ ${rounded} × ${reference.name}`
 }
 
-// ---------- 4. Time under tension ----------
+// ---------- Time under tension ----------
 
 /**
  * Accumulated seconds of deadhangs, planks and carries. Uses the prescribed
@@ -169,17 +89,6 @@ export function formatDuration(seconds: number): string {
   return `${(minutes / 60).toFixed(1)} hr`
 }
 
-/**
- * Axis labels pick one unit from the largest value and stick to it. Formatting
- * each tick independently produces an axis reading "33 min, 1.1 hr, 1.7 hr",
- * which asks the reader to convert mid-glance.
- */
-export function durationAxisFormatter(maxSeconds: number): (v: number) => string {
-  if (maxSeconds >= 3600) return (v) => `${(v / 3600).toFixed(1)}h`
-  if (maxSeconds >= 60) return (v) => `${Math.round(v / 60)}m`
-  return (v) => `${Math.round(v)}s`
-}
-
 // ---------- chart geometry ----------
 
 export interface Tick {
@@ -191,7 +100,7 @@ export interface PlottedSeries {
   id: string
   label: string
   path: string
-  dots: { x: number; y: number; v: number; t: number; label?: string }[]
+  dots: { x: number; y: number; v: number; t: number }[]
 }
 
 export interface ChartPlot {
@@ -278,7 +187,7 @@ export function plot(series: Series[], options: PlotOptions = {}): ChartPlot {
 
   const plotted: PlottedSeries[] = series.map((s) => {
     const sorted = [...s.points].sort((a, b) => a.t - b.t)
-    const dots = sorted.map((p) => ({ x: x(p.t), y: y(p.v), v: p.v, t: p.t, label: p.label }))
+    const dots = sorted.map((p) => ({ x: x(p.t), y: y(p.v), v: p.v, t: p.t }))
     const path = dots.map((d, i) => `${i === 0 ? 'M' : 'L'}${d.x.toFixed(2)} ${d.y.toFixed(2)}`).join(' ')
     return { id: s.id, label: s.label, path, dots }
   })

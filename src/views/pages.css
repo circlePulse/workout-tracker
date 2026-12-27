@@ -1,0 +1,441 @@
+/*
+ * Progress and Settings. They share the workout screen's rows and cards (see
+ * workout.css), so the app stops changing style between one tab and the next.
+ */
+
+.wk.wk-page {
+  --ground: var(--bg);
+  padding-bottom: 12px;
+}
+
+.wk-page h2 {
+  font-size: 30px;
+  line-height: 1.15;
+  padding: 4px;
+}
+
+.wk-page > p,
+.wk-page > div > p {
+  padding: 0 4px;
+  color: #c4c4c4;
+}
+
+.wk-page h3.wk-label {
+  text-transform: none;
+}
+
+.wk-page .wk-back {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: -8px;
+}
+
+.wk-page .wk-back h2 {
+  font-size: 26px;
+}
+
+.wk-page .wk-toworkout {
+  width: 100%;
+  min-height: 50px;
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.wk-page .wk-pick {
+  background: var(--half);
+}
+
+.wk-page .wk-card .wk-pick {
+  background: #000;
+}
+
+.wk-page .wk-row.on {
+  margin: 0 -14px;
+  width: calc(100% + 28px);
+  padding-left: 14px;
+  padding-right: 14px;
+  border-color: transparent;
+  border-radius: 14px;
+  background: var(--lit);
+  color: var(--on-lit);
+  --muted: #555;
+}
+
+.wk-page .wk-row.on + .wk-row {
+  border-color: transparent;
+}
+
+.wk-page .wk-more {
+  justify-content: center;
+  width: 100%;
+  min-height: 50px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.wk-page .wk-row.wk-more {
+  flex: none;
+}
+
+/* ---------- progress ---------- */
+
+.wk-page .wk-liftrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 84px;
+}
+
+.wk-page .wk-spark {
+  width: 76px;
+  height: 30px;
+}
+
+/* A small phone gives the line's room to the name. */
+@media (max-width: 359px) {
+  .wk-page .wk-liftrow {
+    grid-template-columns: minmax(0, 1fr) 84px;
+  }
+
+  .wk-page .wk-liftrow .wk-spark {
+    display: none;
+  }
+}
+
+.wk-page .wk-stats {
+  display: flex;
+  gap: 28px;
+  padding: 6px 4px 10px;
+  line-height: 1.3;
+}
+
+.wk-page .wk-stats b {
+  display: block;
+  font: 600 32px/1.15 var(--head);
+  white-space: nowrap;
+}
+
+.wk-page .wk-stats span {
+  color: var(--muted);
+}
+
+/* Room for two lines, so reading along the chart doesn't move it. */
+.wk-page p.wk-read {
+  min-height: 48px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.wk-page .wk-chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.wk-page .wk-chart text {
+  font: 500 13px var(--body);
+  fill: var(--muted);
+}
+
+.wk-page .wk-chart text.name {
+  font-weight: 600;
+  fill: var(--text);
+}
+
+.wk-page .wk-did {
+  flex: 1;
+  text-align: right;
+}
+
+.wk-page .wk-session + .wk-session {
+  border-top: 1px solid var(--rule);
+}
+
+.wk-page dl {
+  margin: 0;
+  padding: 0 0 12px;
+}
+
+.wk-page dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 3px 0;
+}
+
+.wk-page dt {
+  font: 700 17px/1.35 var(--cond);
+}
+
+.wk-page dd {
+  margin: 0;
+  text-align: right;
+}
+
+/* ---------- settings ---------- */
+
+.wk .wk-stepper {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.wk .wk-stepper .wk-nudge {
+  width: 44px;
+  height: 44px;
+}
+
+.wk .wk-stepper input,
+.wk input.wk-extra {
+  width: 66px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  font: 600 23px var(--head);
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.wk input.wk-extra {
+  background: var(--raised);
+  font-size: 18px;
+}
+
+.wk .wk-stepper input:focus {
+  background: var(--raised);
+}
+
+.wk .wk-switch {
+  position: relative;
+  flex: none;
+  width: 54px;
+  height: 32px;
+  border-radius: 16px;
+  background: #4a4a4a;
+}
+
+.wk .wk-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.wk [aria-checked='true'] .wk-switch {
+  background: var(--red);
+}
+
+.wk [aria-checked='true'] .wk-switch::after {
+  left: 25px;
+}
+
+.wk .wk-radio {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+}
+
+.wk [aria-checked='true'] .wk-radio {
+  border: 8px solid var(--red);
+  background: #fff;
+}
+
+.wk .wk-swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+
+.wk .wk-chips {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+  padding: 10px 0;
+}
+
+.wk .wk-chips button {
+  min-height: 46px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font: 600 18px var(--head);
+  color: #c4c4c4;
+}
+
+.wk .wk-chips button[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
+
+.wk .wk-row b.wk-plate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.wk .wk-card p.wk-sum {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+.wk .wk-toast {
+  position: fixed;
+  z-index: 30;
+  top: calc(10px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 6px 5px 18px;
+  border-radius: 14px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.wk .wk-toast button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #e4e4e4;
+}
+
+/* ---------- with room for two columns ---------- */
+
+.wk-page.wide .wk-pagehead {
+  display: grid;
+  grid-template-columns: 1fr 260px;
+  align-items: center;
+}
+
+.wk-page .wk-split {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 0 40px;
+  align-items: start;
+}
+
+.wk-page .wk-split.narrow {
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 0 32px;
+}
+
+.wk-page.wide .wk-weeks,
+.wk-page .wk-pagecols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 20px;
+  align-items: start;
+}
+
+.wk-page .wk-pagecols h3.wk-label {
+  padding-top: 0;
+}
+
+.wk-page .wk-pagecols section + section h3.wk-label {
+  padding-top: 18px;
+}
+
+.wk-page.wide .wk-toworkout {
+  width: auto;
+  padding: 0 24px;
+}
+
+/* ---------- Windows 98 ---------- */
+
+/* The costume's silver and black text, on the same layout. */
+[data-win98] .wk.wk-page,
+[data-win98] .wk.wk-over {
+  --half: var(--w98-face);
+  --raised: #fff;
+  --rule: #9a9a9a;
+  --edge: #555;
+  --muted: #333;
+  --ground: var(--w98-face);
+}
+
+[data-win98] .wk-page h2,
+[data-win98] .wk-page > p,
+[data-win98] .wk-page > div > p,
+[data-win98] .wk-page h3.wk-label,
+[data-win98] .wk-page .wk-round,
+[data-win98] .wk-page .wk-stats,
+[data-win98] .wk-page .wk-stats span,
+[data-win98] .wk-page p.wk-read {
+  color: #fff;
+}
+
+[data-win98] .wk-page .wk-card {
+  border-radius: 0;
+  box-shadow: var(--w98-raise);
+}
+
+[data-win98] .wk-page .wk-chart {
+  background: var(--w98-face);
+}
+
+/* A row is part of its panel, not a button of its own. */
+[data-win98] .wk-page button.wk-row,
+[data-win98] .wk-page .wk-round {
+  padding: 7px 0;
+  background: none;
+  box-shadow: none;
+}
+
+[data-win98] .wk-page button.wk-row.on {
+  padding: 7px 14px;
+  border-radius: 0;
+  background: #000080;
+  color: #fff;
+  --muted: #fff;
+}
+
+[data-win98] .wk-page .wk-row.on .wk-spark {
+  --text: #fff;
+  --red: #fff !important;
+}
+
+[data-win98] .wk-page .wk-pick,
+[data-win98] .wk-page .wk-card .wk-pick {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+[data-win98] .wk .wk-pick button,
+[data-win98] .wk .wk-chips button {
+  border: 0;
+  border-radius: 0;
+  background: var(--w98-face);
+  color: #000;
+}
+
+[data-win98] .wk .wk-pick button[aria-pressed='true'],
+[data-win98] .wk .wk-chips button[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: var(--w98-sink);
+  font-weight: 700;
+}
+
+[data-win98] .wk .wk-stepper .wk-nudge,
+[data-win98] .wk div.wk-row > button {
+  border-radius: 0;
+}
+
+[data-win98] .wk .wk-stepper input,
+[data-win98] .wk input.wk-extra {
+  border-radius: 0;
+  font-size: 15px;
+  text-align: center;
+}

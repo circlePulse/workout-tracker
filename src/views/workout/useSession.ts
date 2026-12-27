@@ -83,6 +83,14 @@ export function useSession({
     go({ lift: liftOf(s).id, log: here.log.filter((k) => k !== stepKey(s)) })
   }
 
+  /** Ticks these sets as asked, or unticks them, without moving to another lift. */
+  const setDone = (steps: Step[], done: boolean) =>
+    change((set, x) => {
+      if (!steps.some((s) => same(s, x))) return set
+      return done ? { ...fillBlanks(set, asked(x)), done } : { ...set, done }
+    })
+  const setRungs = (next: Record<number, boolean>) => commit(draft, next)
+
   const setSingles = (n: number) => commit(draft, rungs, Math.max(0, n))
   const addSingle = () => {
     setSingles(singles + 1)
@@ -173,6 +181,7 @@ export function useSession({
 
   return {
     state,
+    dayKey,
     rx,
     draft,
     rungs,
@@ -206,6 +215,8 @@ export function useSession({
     addSingle,
     setSingles,
     toggleRung,
+    setDone,
+    setRungs,
     nextRung,
   }
 }

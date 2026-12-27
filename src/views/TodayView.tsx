@@ -4,12 +4,20 @@ import ClassicToday from './classic/ClassicToday'
 import Workout from './workout/Workout'
 import type { Place } from './workout/useSession'
 
+/** Takes back finishing a day, with every tick and everything it changed. */
+export interface Reopen {
+  title: string
+  undo: () => void
+}
+
 /** What either workout screen is given. */
 export interface TodayProps {
   state: ProgramState
   onComplete: (logged: LoggedExercise[], accepted: Acceptance) => void
   /** Logs the pull-ups alone and leaves the lifting session where it is. */
   onPullUpsOnly: (logged: LoggedExercise[], accepted: Acceptance) => void
+  /** The day that was just finished, until something is ticked in the next one. */
+  reopen: Reopen | null
   onDraftChange: (draft: SessionDraft) => void
   onStateChange: (s: ProgramState) => void
   /** Leaves for My weights in Settings, to come back to where you were. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { generateTestState } from './testData'
-import { prSeries, s1GapSeries, tonnageSeries } from './trends'
+import { liftHistories } from './lifts'
+import { tonnageSeries } from './trends'
 import { DAY_SEQUENCE } from './program'
 
 describe('generated test data', () => {
@@ -33,8 +34,7 @@ describe('generated test data', () => {
   })
 
   it('gives every chart something to draw', () => {
-    expect(s1GapSeries(state).every((s) => s.points.length > 0)).toBe(true)
-    expect(prSeries(state).length).toBeGreaterThan(0)
+    expect(liftHistories(state).map((l) => l.kind)).toEqual(expect.arrayContaining(['barbell', 'accessory', 'hold', 'pull-ups']))
     expect(tonnageSeries(state).points.at(-1)!.v).toBeGreaterThan(0)
     expect(state.fppLog.length).toBeGreaterThan(0)
   })

@@ -30,6 +30,9 @@ import type {
  * was raised every month regardless, and the working sets never moved at all.
  */
 
+/** A weight as the finish screen says it. */
+export const lb = (w: number | undefined): string => (w ? `${w} lb` : 'Not set')
+
 // ---------- how big a jump ----------
 
 /**
@@ -190,6 +193,12 @@ export function barbellProposals(
         id: `miss:S1:${entry.id}`,
         kind: 'barbell-miss',
         label: `${entry.id}: top set missed — S1 base ${weight ?? '—'} → ${base}, so next week is ${base + step * week}`,
+        change: {
+          name: nameOf(slot),
+          from: lb(from + step * (week - 1)),
+          to: lb(base + step * week),
+          note: 'Today’s set was missed',
+        },
         effect: effectFor(slot, base),
       })
       return
@@ -207,6 +216,7 @@ export function barbellProposals(
       id: `miss:${slot.slotKey ?? slot.type}:${entry.id}`,
       kind: 'barbell-miss',
       label: `${nameOf(slot)}: missed two sessions running — ${weight} → ${lower}`,
+      change: { name: nameOf(slot), from: lb(weight), to: lb(lower), note: 'Missed two sessions running' },
       effect: effectFor(slot, lower),
     })
   })
@@ -220,6 +230,7 @@ export function barbellProposals(
       id: `step:${lift}`,
       kind: 's1-step',
       label: `${lift}: weekly jump ${step} → ${better} lb, to suit its weight`,
+      change: { name: `${lift} weekly jump`, from: lb(step), to: lb(better), note: 'To suit its weight' },
       effect: { target: 'barbell', id: lift, field: 'step', value: better },
     })
   }
@@ -254,6 +265,7 @@ export function barbellProposals(
             id: `s1:${slot.exercise}`,
             kind: 's1-monthly-bump',
             label: `${slot.exercise}: S1 base ${weight} → ${to} for Month ${next.month} (monthly reset)`,
+            change: { name: nameOf(slot), from: lb(weight), to: lb(to), note: `Week 1 of Month ${next.month}` },
             effect: effectFor(slot, to),
           })
         } else held.push(nameOf(slot))
@@ -274,6 +286,7 @@ export function barbellProposals(
         id: `raise:${slot.slotKey ?? slot.type}:${slot.exercise}`,
         kind: 's2-monthly-raise',
         label: `${nameOf(slot)}: every rep made this month — ${weight} → ${to}`,
+        change: { name: nameOf(slot), from: lb(weight), to: lb(to), note: 'Every rep made this month' },
         effect: effectFor(slot, to),
       })
     }

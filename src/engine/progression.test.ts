@@ -13,7 +13,6 @@ import {
 import { cyclesDone } from './fpp'
 import { DAY_SEQUENCE } from './program'
 import { outcomeOf, s1StepOf, stepFor } from './progression'
-import { prSeries } from './trends'
 import type { DayLabel, LoggedExercise, LoggedSet, PrescribedExercise, ProgramState, SetType } from './types'
 
 type Change = (ex: PrescribedExercise, set: LoggedSet, i: number) => Partial<LoggedSet>
@@ -354,12 +353,4 @@ describe('the pull-up ladder', () => {
   it('never counts fewer than no cycles', () => {
     expect(cyclesDone(on({ day: 1, startDay: 7 }).fpp)).toBe(0)
   })
-})
-
-it('does not call a weight that got no reps a record', () => {
-  let s = blockB()
-  s = day(s, undefined, [])
-  s.dayIx = 0
-  s = day(s, only('Bench Press', 'S1', { weight: 300, reps: 0 }), [])
-  expect(prSeries(s).find((x) => x.label === 'Bench Press')).toBeUndefined()
 })

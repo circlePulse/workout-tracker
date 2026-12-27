@@ -766,12 +766,6 @@ input[type='checkbox']:checked {
        third column and being pushed out to the right by space-between. */
     flex-wrap: wrap;
   }
-
-  /* Under the inputs it describes, which are right-aligned at this width. In
-     the narrow layout everything stacks left, so this only applies here. */
-  .rowpending {
-    justify-content: flex-end;
-  }
 }
 
 .settingsrow .fields label {
@@ -786,69 +780,12 @@ input[type='checkbox']:checked {
 
 .settingsrow input { width: 64px; }
 
-/* Sits in the same row as the number fields and labels itself the same way, so
-   it reads as one more setting rather than a stray checkbox. */
-.holdfield input[type='checkbox'] {
-  width: 22px;
-  align-self: center;
-}
-
-/* A queued edit sits under the row it will change, so the number in the box and
-   the number replacing it are read together. Full width, because the row turns
-   into a two-column layout above 430px and this belongs under both halves. */
-.rowpending {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  /* Its own full-width line under the inputs, in both row and column layouts. */
-  flex: 0 0 100%;
-  margin-top: -2px;
-}
-
-.pendingchip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 9px;
-  border: 1px solid var(--red);
-  background: transparent;
-  color: var(--text);
-  font-size: 11px;
-  line-height: 1.4;
-  cursor: pointer;
-}
-
-.pendingchip:hover,
-.pendingchip:focus-visible {
-  background: color-mix(in srgb, var(--red) 16%, transparent);
-}
-
-/* The pencil says where this came from: you, not the program. */
-.pendingchip .icon {
-  color: var(--red);
-  margin: 0;
-  vertical-align: 0;
-}
-
-.pendingchip b {
-  font-family: var(--cond);
-  font-weight: 700;
-  letter-spacing: 0.8px;
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Apply-now and discard sit apart from the save/close pair: they end the
    change rather than adjust it. */
 .dialogextra {
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line-dim);
-}
-
-.pendingwhen {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- charts ---------- */
@@ -859,26 +796,6 @@ input[type='checkbox']:checked {
   margin-top: 12px;
   display: block;
   overflow: visible;
-}
-
-.chartgrid {
-  stroke: var(--line-dim);
-  stroke-width: 1;
-}
-
-.charttick {
-  fill: var(--muted);
-  font-family: var(--body);
-  font-size: 11px;
-}
-
-.chartempty {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 28px 0;
-  text-align: center;
-  border-top: 1px solid var(--line-dim);
-  margin-top: 12px;
 }
 
 /* Card-level save. Red because it is the one control in the card that changes
@@ -913,28 +830,6 @@ input[type='checkbox']:checked {
   flex-shrink: 0;
 }
 
-.updatebtn {
-  display: block;
-  width: 100%;
-  margin-top: 14px;
-  padding: 11px;
-  background: var(--red);
-  border-color: var(--red);
-  color: var(--on-accent);
-  font-family: var(--head);
-  font-weight: 600;
-  font-size: 13px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-}
-
-/* Saving leaves the boxes reading exactly what they read a moment ago, so
-   without this the button looks inert. It flashes to the foreground colour and
-   settles back into the accent over about a second and a half. */
-.updatebtn.saved {
-  animation: savedflash 1.6s ease-out;
-}
-
 @keyframes savedflash {
   0%,
   25% {
@@ -950,12 +845,6 @@ input[type='checkbox']:checked {
 }
 
 /* The label still changes to "Saved", so the confirmation survives without it. */
-@media (prefers-reduced-motion: reduce) {
-  .updatebtn.saved {
-    animation: none;
-  }
-}
-
 input.invalid {
   border-color: var(--red);
 }
@@ -965,84 +854,6 @@ input.invalid {
   font-size: 12px;
   letter-spacing: 0.5px;
   margin-top: 12px;
-}
-
-.blocktoggle {
-  display: flex;
-  flex-shrink: 0;
-}
-
-.blocktoggle button {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  padding: 4px 8px;
-  color: var(--muted);
-  border-color: var(--line-dim);
-  border-left-width: 0;
-}
-
-.blocktoggle button:first-child {
-  border-left-width: 1px;
-}
-
-.blocktoggle button.on {
-  color: var(--red);
-  border-color: var(--red);
-  border-left-width: 1px;
-}
-
-.chartlegend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
-  font-size: 11px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.chartlegend span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.chartlegend i {
-  width: 12px;
-  height: 2px;
-  display: inline-block;
-}
-
-.statline {
-  font-family: var(--head);
-  font-weight: 700;
-  font-size: 28px;
-  margin-top: 10px;
-  letter-spacing: 0.5px;
-}
-
-.statline small {
-  font-family: var(--body);
-  font-weight: 400;
-  font-size: 12px;
-  color: var(--muted);
-  letter-spacing: 0.5px;
-  margin-left: 4px;
-  text-transform: uppercase;
-}
-
-.histrow {
-  padding: 8px 0;
-  border-top: 1px solid var(--line-dim);
-  font-size: 14px;
-}
-
-.histrow .when {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.5px;
 }
 
 .setupwrap {
@@ -1290,107 +1101,6 @@ button .icon {
   font-size: 12px;
   line-height: 1.5;
   color: var(--muted);
-}
-
-/* Three tiles rather than a dropdown: the choice is the colour, so the colour
-   has to be the thing you pick. The small square inside each swatch is the
-   text colour that accent uses, which is the part that isn't obvious. */
-.accentpicker {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  margin-top: 12px;
-}
-
-.accentopt {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-  text-align: left;
-  padding: 11px;
-  border-color: var(--line-dim);
-}
-
-.accentopt.on {
-  border-color: var(--red);
-  box-shadow: inset 0 0 0 1px var(--red);
-}
-
-.accentopt .note {
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.accentswatch {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  width: 100%;
-  height: 34px;
-  padding: 4px;
-  margin-bottom: 3px;
-}
-
-/* The on-accent colour, shown on the accent — which is exactly the pairing
-   being judged. */
-.accentswatch span {
-  width: 10px;
-  height: 10px;
-}
-
-.accentname {
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 1.3px;
-  text-transform: uppercase;
-}
-
-/* Deliberately quiet and last in the card — it is a curiosity, not a feature. */
-.plainrow {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line-dim);
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 13px;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.plainrow .note {
-  display: block;
-  margin-top: 3px;
-  font-family: var(--body);
-  font-weight: 400;
-  font-size: 11px;
-  letter-spacing: 0;
-  text-transform: none;
-  max-width: 44ch;
-}
-
-.pendingrow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 0;
-  border-top: 1px solid var(--line-dim);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.pendingrow:first-of-type {
-  border-top: none;
-}
-
-.pendingrow .cardactions {
-  margin: 0;
 }
 
 .proposalrow:first-of-type {
@@ -1654,68 +1364,6 @@ button .icon {
   flex: 2;
 }
 
-.backlink {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: transparent;
-  border: none;
-  padding: 14px 8px 8px 0;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 16px;
-}
-
-.backlink .icon {
-  margin: 0;
-  color: var(--red);
-}
-
-.weightslabel {
-  margin-top: 18px;
-  font-family: var(--cond);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.weightslabel + .note {
-  margin-top: 2px;
-}
-
-.weightsbar,
-.weightsother {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-
-.weightsbar .chip {
-  flex: 1;
-}
-
-.weightsbar input,
-.weightsother input {
-  height: 44px;
-}
-
-.weightsother label,
-.weightsbar label {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.weightsother button {
-  height: 44px;
-  padding: 0 16px;
-}
-
 .chip {
   height: 44px;
   padding: 0;
@@ -1730,61 +1378,6 @@ button .icon {
   background: var(--red);
   border-color: var(--red);
   color: var(--on-accent);
-}
-
-.platerow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line-dim);
-}
-
-.platesize {
-  flex: 1;
-  font-family: var(--head);
-  font-weight: 500;
-  font-size: 19px;
-}
-
-.platesize small {
-  font-family: var(--body);
-  font-weight: 400;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.stepbtn {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  font-size: 22px;
-  line-height: 1;
-}
-
-.platecount {
-  width: 24px;
-  text-align: center;
-  font-family: var(--head);
-  font-size: 19px;
-}
-
-.weightssum {
-  margin-top: 12px;
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.weightshint {
-  display: block;
-  color: var(--red);
-}
-
-.dumbbellchips {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 8px;
 }
 
 /* ---------- card grid (single column on phones) ---------- */

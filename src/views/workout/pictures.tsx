@@ -116,6 +116,10 @@ const ICONS = {
   pencil: ['M4 20l1-4L16 5l3 3L8 19z'],
   close: ['M6 6l12 12M18 6L6 18'],
   plus: ['M12 5v14M5 12h14'],
+  down: ['M5 9l7 7 7-7'],
+  up: ['M5 15l7-7 7 7'],
+  next: ['M9 5l7 7-7 7'],
+  back: ['M15 5l-7 7 7 7'],
   tick: ['M4 12.5l5.5 5.5L20 6'],
 }
 

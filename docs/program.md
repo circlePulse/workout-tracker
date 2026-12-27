@@ -194,8 +194,8 @@ full rest between rungs.
   After day 30, take 2–3 days off and retest.
 - **Starting day by tested max**: 3 → 3RM Day 1 · 4 → 3RM Day 5 · 5 → 5RM Day 1, and six days later
   for each extra rep up to 12. Above 12 the original uses other tables, which aren't in the app.
-- **Every rung done** moves the ladder on a day. **Some rungs missed** offers to back off a week, which
-  can be declined. **None done** is a day without pull-ups, and the ladder stays where it is.
+- **Every rung done** moves the ladder on a day. **Some rungs missed** repeats the day, unless you
+  choose to go back a week. **None done** is a day without pull-ups, and the ladder stays where it is.
 - **A finished run waits** for a retest, however many sessions go by first.
 
 **Pull-ups-only days** happen when they happen. Finish with pull-ups done and nothing else ticked,

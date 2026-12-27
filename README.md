@@ -66,11 +66,14 @@ src/engine/      Pure rules. No React, no storage, no clock.
   plates.ts        What your weights can make: loads, nearest fits, plate changes
   superset.ts      Which exercises alternate, in what order, and on which bar
   session.ts       A session as it's worked through: lifts, set order, what's on each bar
-  trends.ts        The numbers behind the charts
+  lifts.ts         The history by lift: bests, lines, and sets in words
+  trends.ts        Totals, and the geometry behind the charts
   testData.ts      The generated sample program
   types.ts         Shared types
-src/views/       Screens: Today, Trends, History, Settings, Setup, Login
+src/views/       Screens: Today, Setup, Login, and the dialogs
   workout/         The workout screen: Two bars (phone) and Whole day (computer)
+  progress/        Every lift's history and chart, and the session log
+  settings/        My weights, Program, Lift numbers, App
   classic/         The previous workout screen, kept behind a switch
 src/components/  Shared pieces and hooks
 src/state/       api.ts (HTTP) · storage.ts (cache, device settings, export) ·

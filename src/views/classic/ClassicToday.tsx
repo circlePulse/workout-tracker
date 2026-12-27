@@ -55,6 +55,7 @@ export default function ClassicToday({
   state,
   onComplete,
   onPullUpsOnly,
+  reopen,
   onDraftChange,
   onStateChange,
   onEditWeights,
@@ -201,6 +202,15 @@ export default function ClassicToday({
         onGraduate={fpp.onGraduate}
         onRetest={fpp.onRetest}
       />
+
+      {reopen && (
+        <div className="card">
+          <div className="note">{reopen.title} is saved.</div>
+          <div className="cardactions">
+            <button onClick={reopen.undo}>Reopen it</button>
+          </div>
+        </div>
+      )}
 
       {/* Asked once, where the answer gets used. Turned down, it stays down, and
           My weights is still there in Settings. */}
