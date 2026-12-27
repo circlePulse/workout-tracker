@@ -139,12 +139,12 @@ Four sets each. *Flat* repeats the same reps; *descending* drops one rep a set.
 
 | Exercise | Scheme | Starts at | Weight goes up at | Reps go up on |
 |---|---|---|---|---|
-| Lateral raises | Flat | 12 | 25 | Session 1 |
+| Lateral raises | Flat | 12 | 20 | Session 1 |
 | Curls | Descending | 8 | 15 | Session 1 |
-| Flyes | Flat | 10 | 30 | Session 1 |
+| Flyes | Flat | 10 | 20 | Session 1 |
 | Calf raises | Flat | 10 | 15 | Session 1 |
-| Wrist extensions | Descending | 8 | 30 | Session 1 |
-| DB overhead tricep extensions | Flat | 10 | 20 | Session 2 |
+| Wrist extensions | Descending | 8 | 20 | Session 1 |
+| DB overhead tricep extensions | Flat | 10 | 15 | Session 2 |
 
 **Double progression.** Each exercise has one push day a week, where the target is one more rep than
 last time. Hit it on the first set and the app offers to keep the new number. The next push day then
@@ -239,8 +239,10 @@ Saving a weight you really lifted is offered either way, because that number is 
   that close the hand, which every deadlift, row, pull-up, hang and carry already loads. Wrist
   extensions stayed at twice a week because nothing else trains that side, and they help keep the
   elbows comfortable. The time went to a third day of curls and a fourth of tricep extensions.
-- **Lateral raises run to 25 and flyes to 30.** Going from 15 to 20 lb on a raise is a third more
-  weight, so the reps have to earn it.
+- **Lateral raises, flyes and wrist extensions move up at 20, tricep extensions at 15.** They ran to 25, 30, 30
+  and 20, because a 5 lb jump on a light dumbbell is a big one and the reps have to earn it. At half speed that
+  meant up to ten months on one dumbbell. The new numbers are about what it takes to still manage the
+  starting reps 5 lb heavier. They are estimates, and assume a tricep dumbbell of 30 lb or more.
 - **Carries lost their exemption.** Short carries used to be forgiven on session 2, when grip is
   already tired. Now a short set is a short set.
 - **Each hold briefly had a target per day.** It was put back to one: it halved progress to solve a

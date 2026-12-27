@@ -240,7 +240,7 @@ describe('double progression', () => {
       const s = advanceTo(completeDay(start(), asPrescribed(start())), 'TUE')
       expect(lat(s).pushReps).toBe(false)
       expect(lat(s).flags.join()).toContain('push next week')
-      const ids = proposeChanges(s, firstSet(s, 25)).map((p) => p.id)
+      const ids = proposeChanges(s, firstSet(s, 20)).map((p) => p.id)
       expect(ids.filter((id) => id.endsWith(':lateral-raises'))).toEqual([])
     })
 
@@ -253,8 +253,8 @@ describe('double progression', () => {
 
     it('gives one rep for extra reps, and the next weight only at the threshold', () => {
       const s = start()
-      expect(completeDay(s, firstSet(s, 20)).accessories['lateral-raises'].topReps).toBe(13)
-      const jumped = completeDay(s, firstSet(s, 25))
+      expect(completeDay(s, firstSet(s, 16)).accessories['lateral-raises'].topReps).toBe(13)
+      const jumped = completeDay(s, firstSet(s, 20))
       expect(jumped.accessories['lateral-raises']).toMatchObject({ weight: 20, topReps: 12 })
       expect(lat(advanceTo(jumped, 'TUE')).pushReps).toBe(false)
     })
@@ -303,7 +303,7 @@ describe('double progression', () => {
   it('threshold hit increases weight and resets reps', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24 // push to 25 = threshold
+    s.accessories['lateral-raises'].topReps = 19 // push to 20 = threshold
     s = completeDay(s, asPrescribed(s)) // TUE push hits 20
     expect(s.accessories['lateral-raises'].weight).toBe(20)
     expect(s.accessories['lateral-raises'].topReps).toBe(12) // reset scheme top
@@ -355,7 +355,7 @@ describe('double progression', () => {
     let s = defaultState('A')
     s.accessories['calf-raises'].holdWeight = true
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24 // at its own threshold
+    s.accessories['lateral-raises'].topReps = 19 // at its own threshold
     const ids = proposeChanges(s, asPrescribed(s)).map((p) => p.id)
     expect(ids).toContain('threshold:lateral-raises')
   })
@@ -372,35 +372,35 @@ describe('double progression', () => {
     }
   })
 
-  it('takes dumbbell flyes to 30', () => {
+  it('takes dumbbell flyes to 20', () => {
     const def = accessoryDef('flyes')!
-    expect(def.threshold).toBe(30)
+    expect(def.threshold).toBe(20)
 
     let s = defaultState('A')
     s.accessories['flyes'].weight = 20
-    s.accessories['flyes'].topReps = 29
+    s.accessories['flyes'].topReps = 19
     const flyes = getPrescription(s).exercises.find((e) => e.id === 'flyes')!
-    expect(flyes.sets.map((x) => x.reps)).toEqual([30, 30, 30, 30])
+    expect(flyes.sets.map((x) => x.reps)).toEqual([20, 20, 20, 20])
 
     s = completeDay(s, asPrescribed(s))
     expect(s.accessories['flyes'].weight).toBe(25)
     expect(s.accessories['flyes'].topReps).toBe(10)
   })
 
-  it('runs lateral raises flat, to 25', () => {
+  it('runs lateral raises flat, to 20', () => {
     // The dumbbell step is 5lb — a third more load on a 15lb raise — so the
     // runway to the jump is long on purpose.
     const def = accessoryDef('lateral-raises')!
     expect(def.scheme).toBe('flat')
-    expect(def.threshold).toBe(25)
+    expect(def.threshold).toBe(20)
 
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24
+    s.accessories['lateral-raises'].topReps = 19
     const lat = getPrescription(s).exercises.find((e) => e.id === 'lateral-raises')!
-    expect(lat.sets.map((x) => x.reps)).toEqual([25, 25, 25, 25])
+    expect(lat.sets.map((x) => x.reps)).toEqual([20, 20, 20, 20])
 
-    // 25 earns the jump; 24 would not have.
+    // 20 earns the jump; 19 would not have.
     s = completeDay(s, asPrescribed(s))
     expect(s.accessories['lateral-raises'].weight).toBe(20)
     expect(s.accessories['lateral-raises'].topReps).toBe(12)
@@ -983,12 +983,12 @@ describe('suggested changes (nothing is forced)', () => {
   it('declined threshold bump keeps weight and reps unchanged', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
-    s.accessories['lateral-raises'].topReps = 24
+    s.accessories['lateral-raises'].topReps = 19
     const logged = asPrescribed(s)
     expect(proposeChanges(s, logged).some((p) => p.id === 'threshold:lateral-raises')).toBe(true)
     s = completeDay(s, logged, [])
     expect(s.accessories['lateral-raises'].weight).toBe(15)
-    expect(s.accessories['lateral-raises'].topReps).toBe(24) // declined, so untouched
+    expect(s.accessories['lateral-raises'].topReps).toBe(19) // declined, so untouched
   })
 
   it('declined hold bump keeps the streak banked and re-proposes next clean session', () => {

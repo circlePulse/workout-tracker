@@ -41,8 +41,8 @@ lift) are from 27 December 2026 and haven't been through a real month yet. Watch
 
 **Half-speed accessories and holds** are from 27 December 2026. Watch for:
 
-- **Is it now too slow for the long rep ranges?** At a rep every two weeks, lateral raises take about six
-  months to go from 12 to 25, and flyes about nine from 10 to 30. Reaching the threshold early skips the wait.
+- **Do the starting reps hold up on a new dumbbell?** If the first weeks fall well short, that exercise moves
+  up too soon. If they are easy, it could move up sooner.
 
 ## Known problems
 

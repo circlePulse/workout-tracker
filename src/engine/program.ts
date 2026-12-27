@@ -250,10 +250,9 @@ export const ACCESSORIES: AccessoryDef[] = [
     dumbbells: 2,
     scheme: 'flat',
     resetTopReps: 12,
-    // A long runway on purpose: the smallest dumbbell step is 5lb, which on a
-    // 15lb raise is a third more load. Banking reps to 25 first is what earns
-    // a jump that size on a small muscle.
-    threshold: 25,
+    // Long enough that the starting reps survive the jump: 5lb on a 15lb raise
+    // is a third more load. 25 was longer than that needs at half speed.
+    threshold: 20,
     pushDay: 'TUE',
   },
   {
@@ -274,9 +273,9 @@ export const ACCESSORIES: AccessoryDef[] = [
     dumbbells: 2,
     scheme: 'flat',
     resetTopReps: 10,
-    threshold: 30,
+    threshold: 20,
     pushDay: 'TUE',
-    note: 'Set ends when shoulder blades roll off the bench or the bottom stretch loses control. Threshold credit requires 30 clean reps.',
+    note: 'Set ends when shoulder blades roll off the bench or the bottom stretch loses control. Threshold credit requires 20 clean reps.',
   },
   {
     id: 'calf-raises',
@@ -295,7 +294,7 @@ export const ACCESSORIES: AccessoryDef[] = [
     dumbbells: 1,
     scheme: 'flat',
     resetTopReps: 10,
-    threshold: 20,
+    threshold: 15,
     // Was FRI, the Arms day. That day is pull-ups only now, so the push moved to
     // the next session tricep extensions run in — still not TUE, where every
     // other accessory pushes.
@@ -310,7 +309,7 @@ export const ACCESSORIES: AccessoryDef[] = [
     dumbbells: 2,
     scheme: 'descending',
     resetTopReps: 8,
-    threshold: 30,
+    threshold: 20,
     pushDay: 'TUE',
     note: 'Palms down.',
   },

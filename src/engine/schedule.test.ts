@@ -318,7 +318,7 @@ describe('flagging queued edits in Settings', () => {
 
   it('does not flag a threshold bump, which is the scheme, not you', () => {
     let s = pushDay()
-    s.accessories['lateral-raises'].topReps = 24 // one push from the threshold
+    s.accessories['lateral-raises'].topReps = 19 // one push from the threshold
     const next = completeDay(s, asPrescribed(s), { 'threshold:lateral-raises': 'next-month' })
     expect(next.pending![0].id).toBe('threshold:lateral-raises')
     expect(next.pending![0].manual).toBeFalsy()

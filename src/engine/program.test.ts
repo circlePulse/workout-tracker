@@ -81,12 +81,12 @@ describe('the program is the one written down', () => {
   it('progresses each accessory at its own reps, on its own day', () => {
     const rows = ACTIVE_ACCESSORIES.map((a) => [a.id, a.sets, a.scheme, a.resetTopReps, a.threshold, a.pushDay, a.dumbbells])
     expect(rows).toEqual([
-      ['lateral-raises', 4, 'flat', 12, 25, 'TUE', 2],
+      ['lateral-raises', 4, 'flat', 12, 20, 'TUE', 2],
       ['curls', 4, 'descending', 8, 15, 'TUE', 2],
-      ['flyes', 4, 'flat', 10, 30, 'TUE', 2],
+      ['flyes', 4, 'flat', 10, 20, 'TUE', 2],
       ['calf-raises', 4, 'flat', 10, 15, 'TUE', 2],
-      ['tricep-ext', 4, 'flat', 10, 20, 'THU', 1],
-      ['wrist-ext', 4, 'descending', 8, 30, 'TUE', 2],
+      ['tricep-ext', 4, 'flat', 10, 15, 'THU', 1],
+      ['wrist-ext', 4, 'descending', 8, 20, 'TUE', 2],
     ])
   })
 
