@@ -63,6 +63,24 @@ describe('the in-progress draft', () => {
     expect(merged[1].sets).toEqual(raises.sets)
   })
 
+  it('works out which slot is which in a session saved before that was recorded', () => {
+    const rdl = (reps: number, sets: number): PrescribedExercise => ({
+      kind: 'barbell',
+      id: 'RDL',
+      name: 'RDL',
+      type: 'S2',
+      sets: Array.from({ length: sets }, () => ({ weight: 100, reps })),
+      flags: [],
+    })
+    const old: LoggedExercise[] = [
+      { kind: 'barbell', id: 'RDL', type: 'S2', sets: [{ weight: 100, reps: 3, done: true }] },
+      { kind: 'barbell', id: 'RDL', type: 'S2', sets: [{ weight: 110, reps: 7, done: true }, { weight: 110, reps: 8, done: false }] },
+    ]
+    const merged = mergeDraft(old, [rdl(3, 1), rdl(8, 2)])
+    expect(merged.map((e) => e.plannedReps)).toEqual([3, 8])
+    expect(merged.map((e) => e.sets)).toEqual(old.map((e) => e.sets))
+  })
+
   it('seeds an untouched exercise from the prescription', () => {
     const merged = mergeDraft([], prescribed)
     expect(merged[0].sets.map((s) => s.reps)).toEqual([12, 11])

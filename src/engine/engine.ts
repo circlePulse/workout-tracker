@@ -387,6 +387,16 @@ export function turnFor(index: number): Turn {
   return index % 2 === 0 ? 'cw' : 'ccw'
 }
 
+/**
+ * Which rep scheme a logged exercise belongs to. The reps typed in stood in for
+ * this once, so an RDL 8 that stopped at 7 was offered as a new ×7 weight that
+ * nothing reads, and an OHP 4 that stopped at 3 overwrote the weight for the 3s.
+ * Older sessions only have the typed reps to go by.
+ */
+function slotRepsOf(entry: LoggedExercise): number | undefined {
+  return entry.plannedReps ?? entry.sets[0]?.reps
+}
+
 // Most recent weight logged at this rep scheme, so the app can suggest
 // something useful before anything is entered in Settings. Matching on reps
 // rather than sets×reps keeps a 3×6 and a 2×6 row sharing one memory while
@@ -400,7 +410,7 @@ export function lastLoggedWeight(
   for (let i = state.history.length - 1; i >= 0; i--) {
     for (const ex of state.history[i].exercises) {
       if (ex.id !== id || ex.type !== type) continue
-      if (ex.sets[0]?.reps !== reps) continue
+      if (slotRepsOf(ex) !== reps) continue
       for (const s of ex.sets) {
         if (s.done && s.weight && s.weight > 0) return s.weight
       }
@@ -1107,7 +1117,7 @@ function tookTheFit(today: PrescribedExercise[], entry: LoggedExercise, w: numbe
   const same = today.filter((ex) => ex.id === entry.id && ex.type === entry.type)
   // A lift can have two slots in one role, told apart by reps. With only one,
   // it is that one however many reps were done.
-  const ex = same.length > 1 ? same.find((e) => e.sets[0]?.reps === entry.sets[0]?.reps) : same[0]
+  const ex = same.length > 1 ? same.find((e) => e.sets[0]?.reps === slotRepsOf(entry)) : same[0]
   // From history there is no number on file yet, so what was lifted is worth saving.
   if (!ex || ex.idealWeight === undefined || ex.weightSource !== 'program') return false
   return ex.type === 'S1' ? !!ex.fitOptions?.includes(w) : ex.sets[0]?.weight === w
@@ -1127,12 +1137,12 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
     if (entry.kind === 'hold') continue
     const w = loggedWeightOf(entry)
     if (w === undefined) continue
-    const key = `${entry.id}:${entry.type ?? ''}:${entry.sets[0]?.reps ?? ''}`
+    const key = `${entry.id}:${entry.type ?? ''}:${slotRepsOf(entry) ?? ''}`
     if (!byRole.has(key)) byRole.set(key, new Set())
     byRole.get(key)!.add(w)
   }
   const ambiguous = (entry: LoggedExercise) =>
-    (byRole.get(`${entry.id}:${entry.type ?? ''}:${entry.sets[0]?.reps ?? ''}`)?.size ?? 0) > 1
+    (byRole.get(`${entry.id}:${entry.type ?? ''}:${slotRepsOf(entry) ?? ''}`)?.size ?? 0) > 1
 
   for (const entry of logged) {
     if (entry.kind === 'accessory') {
@@ -1200,7 +1210,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
         // This lift runs at several rep schemes in this role, so the weight is
         // saved against the scheme. Without this, a bench double and a bench
         // four would take turns overwriting each other every week.
-        const reps = entry.sets[0]?.reps
+        const reps = slotRepsOf(entry)
         if (reps === undefined) continue
         const key = slotKeyFor(entry.type, reps)
         if (stored.slots?.[key] !== w) {
@@ -1456,7 +1466,7 @@ export function completeDay(
           value: w - S1_WEEKLY_JUMP * (state.week - 1),
         })
       } else if (entry.type && hasMultipleSchemes(state.block, entry.id, entry.type)) {
-        const reps = entry.sets[0]?.reps
+        const reps = slotRepsOf(entry)
         if (reps === undefined) continue
         const key = slotKeyFor(entry.type, reps)
         route(`w:slot:${entry.id}:${key}`, {

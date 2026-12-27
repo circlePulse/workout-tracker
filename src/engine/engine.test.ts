@@ -35,6 +35,7 @@ import {
   dayTitle,
 } from './program'
 import { startLadder } from './fpp'
+import { draftFrom } from '../views/draft'
 import type { DayLabel, LoggedExercise, ProgramState } from './types'
 
 // Log "as prescribed" for the current day
@@ -1059,6 +1060,64 @@ describe('lifts run at more than one rep scheme', () => {
     const ids = proposeChanges(s, log).map((p) => p.id)
     expect(ids).toContain('w:slot:RDL:S2:3')
     expect(ids).toContain('w:slot:RDL:S2:8')
+  })
+
+  // The regression: a set was filed under the reps typed in, so one that came up
+  // short looked like a different slot.
+  describe('when a set comes up short', () => {
+    const thursday = (): ProgramState => {
+      const s = defaultState('B')
+      s.dayIx = DAY_SEQUENCE.indexOf('THU')
+      s.barbell.RDL = { maint: 150, slots: { 'MAINT:3': 190, 'MAINT:8': 150 } }
+      s.barbell.OHP = { maint: 80, slots: { 'MAINT:2': 100, 'MAINT:3': 90, 'MAINT:4': 80 } }
+      return s
+    }
+    const logged = (s: ProgramState, id: string, plannedReps: number, weight: number, reps: number) =>
+      draftFrom(getPrescription(s).exercises).map((e) =>
+        e.id === id && e.plannedReps === plannedReps
+          ? { ...e, sets: e.sets.map((set) => ({ ...set, weight, reps, done: true })) }
+          : e,
+      )
+    const saves = (s: ProgramState, log: LoggedExercise[]) =>
+      proposeChanges(s, log).filter((p) => p.kind === 'weight-update').map((p) => p.id)
+
+    it('saves a new weight where the program will read it', () => {
+      const s = thursday()
+      const log = logged(s, 'RDL', 8, 160, 7)
+      expect(saves(s, log)).toEqual(['w:slot:RDL:MAINT:8'])
+      const next = completeDay(s, log)
+      expect(next.barbell.RDL.slots).toEqual({ 'MAINT:3': 190, 'MAINT:8': 160 })
+    })
+
+    it('offers nothing when the weight was the one asked for', () => {
+      const s = thursday()
+      expect(saves(s, logged(s, 'RDL', 8, 150, 7))).toEqual([])
+    })
+
+    it("does not take the 4s stopping at 3 for the 3s' weight", () => {
+      const s = thursday()
+      const log = logged(s, 'OHP', 4, 80, 3)
+      expect(saves(s, log)).toEqual([])
+      expect(completeDay(s, log).barbell.OHP).toEqual(s.barbell.OHP)
+    })
+
+    it('does not muddle a triple with eights that stopped at three', () => {
+      const s = thursday()
+      const log = logged(s, 'RDL', 8, 160, 3).map((e) =>
+        e.plannedReps === 3 ? { ...e, sets: e.sets.map((set) => ({ ...set, weight: 195, done: true })) } : e,
+      )
+      expect(saves(s, log)).toEqual(['w:slot:RDL:MAINT:3', 'w:slot:RDL:MAINT:8'])
+    })
+
+    it('still suggests that weight next time when none is saved', () => {
+      let s = thursday()
+      s.barbell.RDL = {}
+      s = completeDay(s, logged(s, 'RDL', 8, 160, 7), [])
+      s.dayIx = DAY_SEQUENCE.indexOf('THU')
+      const [triple, eights] = getPrescription(s).exercises.filter((e) => e.id === 'RDL')
+      expect(triple.sets[0].weight).toBeNull()
+      expect(eights.sets[0].weight).toBe(160)
+    })
   })
 })
 

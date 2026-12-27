@@ -331,6 +331,12 @@ export interface LoggedExercise {
   kind: 'barbell' | 'accessory' | 'hold' | 'fpp'
   id: string
   type?: SetType
+  /**
+   * The reps a barbell slot asked for, which is what tells two slots of one lift
+   * apart. The reps in the boxes can't: a set of 8 that stopped at 7 is still
+   * the 8s. Absent on sessions logged before this was recorded; see slotRepsOf.
+   */
+  plannedReps?: number
   sets: LoggedSet[]
 }
 

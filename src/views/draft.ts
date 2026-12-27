@@ -11,6 +11,9 @@ export function draftFrom(exercises: PrescribedExercise[]): LoggedExercise[] {
     kind: ex.kind,
     id: ex.id,
     type: ex.type,
+    // Merging a saved draft starts from here too, so a session that was under
+    // way before this was recorded picks it up.
+    ...(ex.kind === 'barbell' ? { plannedReps: ex.sets[0]?.reps } : {}),
     sets: ex.sets.map((s) => ({
       weight: s.weight ?? undefined,
       reps: s.reps,
