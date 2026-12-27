@@ -39,7 +39,7 @@ npm run dev
 |---|---|
 | `npm run dev` | Vite dev server on :5173 (screens only, no API) |
 | `npm run dev:full` | Build, then serve the app, API and a local database on :8788 |
-| `npm test` | Vitest: the program's rules |
+| `npm test` | Vitest: the program's rules, and the workout session |
 | `npm run typecheck` | Type-check the client and the Functions |
 | `npm run build` | Type-check and production build |
 | `npm run db:local` / `db:remote` | Apply `schema.sql` to the local / deployed database |
@@ -84,7 +84,7 @@ next state. Both are pure, and the tests pin the program's tables.
 
 Pushing to `main` deploys. `.github/workflows/deploy.yml` runs the type-check, tests and build first, then
 ships to Cloudflare Pages, so a failing build never reaches the live app. It takes about a minute.
-Nothing runs on pull requests, so run the checks before merging.
+Pull requests run the same checks (`.github/workflows/check.yml`), so a failure shows before merging.
 
 Setting it up from scratch:
 

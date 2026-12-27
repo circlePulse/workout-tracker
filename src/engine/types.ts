@@ -315,7 +315,6 @@ export interface DayPrescription {
   /** 1-based position in the cycle, for "Day 3 of 5". */
   dayNumber: number
   cycleLength: number
-  restNote?: string
   exercises: PrescribedExercise[]
 }
 

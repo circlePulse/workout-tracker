@@ -485,7 +485,7 @@ export function getPrescription(state: ProgramState): DayPrescription {
 
   const exercises: PrescribedExercise[] = []
 
-  // Barbell portion (none on FRI)
+  // Barbell portion
   const day = barbellDayFor(state.block, label)
   if (day) {
     for (const slot of day.slots) {
@@ -943,7 +943,7 @@ export interface PendingNote {
   change: PendingChange
   /** The field and its new value, e.g. "S2 → 185" or "Top set → 45s". */
   what: string
-  /** Where it lands, e.g. "Month 2 · Week 1 · TUE". */
+  /** Where it lands, e.g. "Month 2 · Week 1 · Day 1". */
   when: string
 }
 
@@ -1664,16 +1664,4 @@ export function logFppSingle(state: ProgramState, ts = Date.now()): ProgramState
   const next = structuredClone(state)
   next.fppLog.push({ ts })
   return next
-}
-
-export function undoFppSingle(state: ProgramState): ProgramState {
-  const next = structuredClone(state)
-  next.fppLog.pop()
-  return next
-}
-
-// Device-date grouping is for display only — no program rule depends on it.
-export function fppCountForDate(state: ProgramState, date = new Date()): number {
-  const key = date.toDateString()
-  return state.fppLog.filter((e) => new Date(e.ts).toDateString() === key).length
 }
