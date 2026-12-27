@@ -1,3 +1,6 @@
+// The program itself. docs/program.md is the same rules in words, with the
+// reasons; change them together.
+
 import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef, SupersetPair } from './types'
 
 /**
@@ -50,7 +53,7 @@ export const HOLD_SET_DROP = 5 // seconds dropped per set
 export const HOLD_PROGRESS_INCREMENT = 5 // +5s to every set after 2 clean sessions
 export const HOLD_CLEAN_SESSIONS_REQUIRED = 2
 
-// §2.1 Block A — OHP / Rows / Deadlift focus
+// Block A — OHP / Rows / Deadlift focus
 const BLOCK_A: BarbellDay[] = [
   {
     label: 'TUE',
@@ -104,7 +107,7 @@ const BLOCK_A: BarbellDay[] = [
   },
 ]
 
-// §2.2 Block B — Bench / Squat focus
+// Block B — Bench / Squat focus
 const BLOCK_B: BarbellDay[] = [
   {
     label: 'TUE',
@@ -191,14 +194,14 @@ export const BARBELL_EXERCISES = [
   'Zercher Squat',
 ]
 
-// §2.3 Rack settings
+// Rack settings
 export const RACK_SETTINGS: Record<string, string> = {
   OHP: 'J-cup 21',
   'Bench Press': 'J-cup 13 · Safety 6',
   Squat: 'J-cup 23 · Safety 6',
 }
 
-// §4.2 Weighted accessories — double progression
+// Weighted accessories — double progression
 export const ACCESSORIES: AccessoryDef[] = [
   {
     id: 'lateral-raises',
@@ -285,7 +288,7 @@ export const ACCESSORIES: AccessoryDef[] = [
   },
 ]
 
-// §4.3 Timed holds
+// Timed holds
 export const HOLDS: HoldDef[] = [
   { id: 'deadhangs', name: 'Deadhangs', sets: 4, note: 'Most grip-limited hold — rest fully between sets.' },
   { id: 'plank', name: 'Plank', sets: 4 },
@@ -298,7 +301,7 @@ export const HOLDS: HoldDef[] = [
   },
 ]
 
-// §4.1 Isolation/accessory schedule (ordered; order is meaningful)
+// Isolation/accessory schedule (ordered; order is meaningful)
 //
 // Friday was the Arms day — no barbell work, just these five accessories — so
 // it is the one that went when lifting moved to four sessions. Its accessories

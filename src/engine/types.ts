@@ -24,12 +24,12 @@ export interface BarbellSlot {
 
 export interface BarbellDay {
   label: DayLabel
-  /** The spec's own heading for this day, transcribed. Not displayed. */
+  /** The full heading: everything the day trains. Not displayed. */
   title: string
   /**
    * What the app calls the day. Short on purpose: the cards underneath already
    * list every exercise in the session, so the heading only has to give the day
-   * an identity, and the spec's full heading wrapped to two lines on a phone.
+   * an identity, and the full heading wrapped to two lines on a phone.
    */
   shortTitle: string
   slots: BarbellSlot[]
@@ -99,7 +99,7 @@ export interface HoldState {
 export type FppTable = '3RM' | '5RM'
 
 export interface FppState {
-  mode: 'singles' | 'ladder' // greased singles (§3.4) or the Fighter Pull-up ladder
+  mode: 'singles' | 'ladder' // greased singles or the Fighter Pull-up ladder
   /**
    * Holds the ladder on the day it is on: finishing a session neither moves it
    * on nor backs it off. A ladder rest day still passes, or a paused ladder

@@ -1,0 +1,210 @@
+# The program
+
+What the app prescribes, how it progresses, and why it is built this way. This file and
+`src/engine/program.ts` are the program: there is no other document behind them. The code is what
+runs, so if the two disagree, fix whichever is wrong in the same change.
+
+- [Principles](#principles)
+- [Shape](#shape)
+- [Set roles](#set-roles)
+- [Block A](#block-a--ohp-row-and-deadlift-focus) · [Block B](#block-b--bench-and-squat-focus)
+- [Supersets](#supersets)
+- [Accessories](#accessories)
+- [Timed holds](#timed-holds)
+- [Pull-ups](#pull-ups)
+- [When progression stops](#when-progression-stops)
+- [What was changed, and why](#what-was-changed-and-why)
+
+## Principles
+
+- **A missed day is a pause, not a debt.** The program moves when a session is finished and never
+  because time passed. Being "behind" is what turned one missed session into a missed week.
+- **Moving your own body counts as much as moving a barbell.** Pull-ups are part of every session,
+  count toward the day's total, and have a progression of their own.
+- **Nothing changes without being agreed to.** The program proposes; the lifter accepts, declines or
+  schedules it.
+- **What was actually done is the truth.** A set short of its target is logged short. A tick means
+  "I did this", and the number in the box is the claim.
+- **Fit the program to the week there really is.** Four days, on fixed available days, with every
+  movement kept. When time got short, volume was moved around rather than cut.
+- **Earn big jumps.** Dumbbells go up in steps that are huge for a small muscle, so reps have to
+  climb a long way first.
+- **Heavy work first, grip work last.** Barbell lifts open the session, and anything that tires the
+  grip goes after the work that needs it.
+
+## Shape
+
+| | |
+|---|---|
+| Block | 4 months, then switch to the other block at Month 1 |
+| Month | 4 weeks |
+| Week | 4 sessions, in order |
+
+"Week" and "month" count finished sessions, not dates. Tuesday and Thursday are the fixed rest days,
+because training can't happen on them. They live on the calendar and the app never mentions them.
+
+The code still labels the sessions `TUE`, `THU`, `SAT`, `SUN`. **These are identifiers, not days.**
+`TUE` is session 1, whatever day it is done on. They can't be renamed, because every logged session
+is stored under them.
+
+## Set roles
+
+| Role | What it is | Weight | RPE |
+|---|---|---|---|
+| **S1** | The top set: one heavy double (a triple on rows) | Climbs each week | 6, 7, 8, 9 across Weeks 1–4 |
+| **S2** | Working sets | Fixed until you change it | 6–8 |
+| **MAINT** | Keeps a lift ticking over while the other block focuses on it | Fixed until you change it | — |
+
+**The S1 wave.** This week's top set is `base + 5 × (week − 1)` lb. When a new month starts within a
+block, the app offers to raise each S1 lift's base by 5 lb, so Week 1 is always 5 lb above the last
+Week 1. Switching blocks offers no bump.
+
+**If a lift stalls**, raise its S2 weight by 5–10 lb and restart the wave from a lighter S1 base. The
+warning sign is an unusually wide gap between S1 and S2, which Trends charts for this reason.
+
+**Weights are stored per rep scheme**, not per lift. A heavy RDL triple and its lighter 8s are
+different weights. A 3×6 and a 2×6 are the same weight done more or fewer times.
+
+## Block A — OHP, row and deadlift focus
+
+| Session | Barbell | Then |
+|---|---|---|
+| **1. OHP Focus** (`TUE`) | OHP 1×2 S1, 3×4 S2 · Barbell Row 3×6 S2 · Bench 2×4 maint · Zercher Squat 3×6 S2 | Lateral raises, curls, flyes, calf raises, wrist extensions, tricep extensions |
+| **2. Deadlift Focus** (`THU`) | Deadlift 1×2 S1, 3×4 S2 · OHP 3×4 S2 · Barbell Row 2×6 S2 · Squat 2×4 maint | Lateral raises, tricep extensions, deadhangs, plank, carries |
+| **3. Row Focus** (`SAT`) | Barbell Row 1×3 S1, 3×6 S2 · RDL 1×3 S2, 2×8 S2 · Bench 2×2 maint | Curls, flyes, calf raises, tricep extensions, carries |
+| **4. Working Sets** (`SUN`) | OHP 3×4 S2 · Barbell Row 3×6 S2 · Zercher Squat 3×6 S2 · Bench 2×2 maint | Lateral raises, tricep extensions, plank, deadhangs, curls, wrist extensions |
+
+## Block B — bench and squat focus
+
+| Session | Barbell | Then |
+|---|---|---|
+| **1. Bench Focus** (`TUE`) | Bench 1×2 S1, 3×4 S2 · Zercher Squat 3×6 S2 · Barbell Row 1×3 maint, 2×6 maint | As Block A session 1 |
+| **2. Squat & Bench** (`THU`) | RDL 1×3 maint, 2×8 maint · Squat 2×4 S2 · Bench 4×4 S2 · OHP 3×4 maint | As Block A session 2 |
+| **3. Squat Focus** (`SAT`) | Squat 1×2 S1, 2×4 S2 · Barbell Row 3×6 maint · OHP 1×2 maint, 2×3 maint | As Block A session 3 |
+| **4. Working Sets** (`SUN`) | Bench 3×4 S2 · Deadlift 1×2 maint, 2×4 S2 | As Block A session 4 |
+
+Session 4 is named for having no S1 set: everything is at working weight. It is not called "Volume"
+because in Block B it is the lightest day of the week.
+
+Rack settings: OHP J-cup 21 · Bench J-cup 13, safety 6 · Squat J-cup 23, safety 6.
+
+## Supersets
+
+Any two exercises can alternate. The order is **A top set, then B A B A B A**: the lift that opens
+with a heavy set goes first and gets it done fresh. With no top set, the lift with more sets starts,
+so the two alternate for as long as possible.
+
+Block B's pairs are the ones it is really trained in:
+
+| Session | Pairs |
+|---|---|
+| Bench Focus | Zercher Squat + Barbell Row (bench is done on its own first) |
+| Squat & Bench | RDL + Bench, then Squat + OHP |
+| Squat Focus | Barbell Row + OHP (squat is done on its own first) |
+| Working Sets | Deadlift + Bench |
+
+Block A has none. It hasn't been run with supersets, so its pairs wait to be picked rather than
+guessed. Dumbbell exercises can pair with each other or with a barbell lift.
+
+Pairing changes the order only. Sets, reps and progression are the same either way.
+
+## Accessories
+
+Four sets each. *Flat* repeats the same reps; *descending* drops one rep a set.
+
+| Exercise | Scheme | Starts at | Weight goes up at | Reps go up on |
+|---|---|---|---|---|
+| Lateral raises | Flat | 12 | 25 | Session 1 |
+| Curls | Descending | 8 | 15 | Session 1 |
+| Flyes | Flat | 10 | 30 | Session 1 |
+| Calf raises | Flat | 10 | 15 | Session 1 |
+| Wrist extensions | Descending | 8 | 30 | Session 1 |
+| DB overhead tricep extensions | Flat | 10 | 20 | Session 2 |
+
+**Double progression.** Each exercise has one push day a week, where the target is one more rep than
+last time. Hit it on the first set and the app offers to keep the new number, or a higher one if you
+did more. The other days repeat the current reps. When the first set reaches the threshold, the app
+offers the next dumbbell up and the reps go back to the start.
+
+If you hold an exercise's weight in Settings, or already use your heaviest dumbbells, reps keep
+climbing past the threshold instead.
+
+## Timed holds
+
+Deadhangs, plank and farmer carries: four sets, each 5 seconds shorter than the one before. Two clean
+sessions in a row earn 5 seconds on every set.
+
+- **Clean means every set reached its time.** One short set resets the streak, on every hold and
+  every day. Log the time really held.
+- Rest fully between sets, 2–3 minutes for carries. Don't watch the timer.
+- Carries alternate direction: set 1 clockwise, set 2 counter-clockwise, and so on, so the same
+  shoulder isn't on the inside of every lap.
+
+## Pull-ups
+
+Every session has them, in one of two modes, switched in Settings. Each mode keeps its own place.
+
+**Greased singles.** Single reps spread through the day, never to failure. The goal is 5 unless
+changed. No progression of its own.
+
+**The Fighter Pull-up ladder**, from Pavel's *The Fighter Pullup*. The first rung is all-out, with
+full rest between rungs.
+
+- The **3RM table** is 12 days and leads to the 5RM program. It is irregular in the original (Days 1
+  and 2 are the same). Don't tidy it.
+
+  | Day | Rungs | Day | Rungs |
+  |---|---|---|---|
+  | 1 | 3 2 1 1 | 7 | 4 3 2 1 1 |
+  | 2 | 3 2 1 1 | 8 | 4 3 2 2 1 |
+  | 3 | 3 2 2 1 | 9 | 4 3 3 2 1 |
+  | 4 | 3 3 2 1 | 10 | 4 4 3 2 1 |
+  | 5 | 4 3 2 1 | 11 | 5 4 3 2 1 |
+  | 6 | Rest | 12 | Rest |
+
+- The **5RM program** is five 6-day cycles. A cycle opens with a descending ladder (5 4 3 2 1), adds
+  one rep a day from the last rung upward, and rests on day 6. The next cycle starts one rep higher.
+  After day 30, take 2–3 days off and retest.
+- **Starting day by tested max**: 3 → 3RM Day 1 · 4 → 3RM Day 5 · 5 → 5RM Day 1, and six days later
+  for each extra rep up to 12. Above 12 the original uses other tables, which aren't in the app.
+- **Every rung done** moves the ladder on a day. **Any rung missed** offers to back off a week, which
+  can be declined.
+
+**Pull-ups-only days** happen when they happen. Finish with pull-ups done and nothing else ticked,
+and the app asks if it was only pull-ups today. Say yes and only the pull-ups are logged: the same
+lifting session is still next and nothing else moves.
+
+Push-ups are deliberately not in the app.
+
+## When progression stops
+
+The main program and the ladder can each be paused in Settings.
+
+- **Main program paused**: sessions still come round in order, but the week never turns over. No rep
+  pushes, weight jumps, hold increases or monthly bumps are offered. Hold streaks wait.
+- **Ladder paused**: it stays on its day, neither advancing nor backing off. Its rest days still pass.
+
+Saving a weight you really lifted is offered either way, because that number is yours.
+
+## What was changed, and why
+
+- **Five days became four.** The third session used to be an Arms day with no barbell work, so that is
+  the one that went. Its accessories moved into the other sessions: every movement kept its weekly
+  frequency, none lands twice in a session, and the gaps between heavy days didn't change.
+- **Rest days were in the cycle, then taken out.** Once a missed day slid the cycle against the week,
+  the app put a rest day on a day that was free to train, on top of Tuesday and Thursday.
+- **Pull-ups had their own Friday slot, then lost it.** Days with room for only pull-ups don't arrive
+  on a schedule.
+- **Arm work moved from the forearms to the upper arms.** Wrist curls came out: they train the muscles
+  that close the hand, which every deadlift, row, pull-up, hang and carry already loads. Wrist
+  extensions stayed at twice a week because nothing else trains that side, and they help keep the
+  elbows comfortable. The time went to a third day of curls and a fourth of tricep extensions.
+- **Lateral raises run to 25 and flyes to 30.** Going from 15 to 20 lb on a raise is a third more
+  weight, so the reps have to earn it.
+- **Carries lost their exemption.** Short carries used to be forgiven on session 2, when grip is
+  already tired. Now a short set is a short set.
+- **Each hold briefly had a target per day.** It was put back to one: it halved progress to solve a
+  stall that had never happened.
+- **Order protects the heavy days.** Session 4 comes before Tuesday's rest and session 1 after it, so
+  heavy pressing isn't on back-to-back days while the cycle lines up with the week. If a missed day
+  breaks that, move the position in Settings.

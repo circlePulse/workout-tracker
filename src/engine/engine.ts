@@ -194,7 +194,7 @@ export function normalizeState(raw: ProgramState): ProgramState {
   }
 }
 
-// ---------- S1 wave math (§3.1) ----------
+// ---------- S1 wave math ----------
 
 export function s1Weight(base: number | undefined, week: number): number | null {
   if (base === undefined || base <= 0) return null
@@ -356,7 +356,7 @@ export function s1LiftsOf(block: BlockId): string[] {
   return [...lifts]
 }
 
-// ---------- prescription (§6.1) ----------
+// ---------- prescription ----------
 
 export function currentDayLabel(state: ProgramState): DayLabel {
   return DAY_SEQUENCE[state.dayIx]
@@ -662,7 +662,7 @@ function carryDraft(state: ProgramState, changed: ProgramState): ProgramState {
   return next
 }
 
-// ---------- state advancement (§6.3) ----------
+// ---------- state advancement ----------
 // Nothing is applied silently: completing a day generates Proposals, and only
 // the ones the user accepts are applied. Declined proposals re-appear the next
 // time they are earned (nothing is lost by declining).
@@ -701,7 +701,7 @@ export function advancePosition(p: Position): Position & { monthRolled: boolean;
       week = 1
       month += 1
       if (month > 4) {
-        // Block transition (§1): Month 4 done → other block, Month 1.
+        // Block transition: Month 4 done → other block, Month 1.
         month = 1
         block = block === 'A' ? 'B' : 'A'
         blockSwitched = true
@@ -783,7 +783,7 @@ const SEARCH_LIMIT = MONTH_DAYS * 4 * 2
 
 /**
  * Where a schedule lands, counted in sessions rather than dates — the program
- * advances a day only when one is completed, so "next week" means five more
+ * advances a day only when one is completed, so "next week" is counted in
  * sessions, however long they take to happen.
  */
 export function resolveSchedule(
@@ -1251,7 +1251,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
         proposals.push({
           id: `s1:${lift}`,
           kind: 's1-monthly-bump',
-          label: `${lift}: S1 base ${base} → ${base + S1_MONTHLY_JUMP} for Month ${next.month} (monthly reset, §3.1)`,
+          label: `${lift}: S1 base ${base} → ${base + S1_MONTHLY_JUMP} for Month ${next.month} (monthly reset)`,
         })
       }
     }
@@ -1274,7 +1274,7 @@ export function proposeChanges(state: ProgramState, logged: LoggedExercise[]): P
 /**
  * The pull-up ladder rides along with the session rather than advancing on a
  * button of its own — finishing the day's rungs moves it on, and coming up
- * short is the document's "snag", which backs off a week (§ Fighter Pullup).
+ * short is the document's "snag", which backs off a week.
  * Shared by an ordinary finish and a pull-ups-only one, so a part-done ladder
  * is judged the same way whichever it is.
  */
@@ -1414,7 +1414,7 @@ export function completeDay(
   }
   next.history.push(log)
 
-  // Accessory double progression (§4.2) — only on the exercise's push day, only
+  // Accessory double progression — only on the exercise's push day, only
   // if the logged top set met the pushed target, and only if the user accepted.
   for (const entry of logged) {
     if (entry.kind === 'accessory') {
@@ -1511,7 +1511,7 @@ export function completeDay(
   next.dayIx = pos.dayIx
   next.seq = (state.seq ?? 0) + 1
   if (pos.monthRolled) {
-    // Monthly reset (§3.1): next month Week 1 = prev Week 1 + 5 — per-lift, if accepted.
+    // Monthly reset: next month Week 1 = prev Week 1 + 5 — per-lift, if accepted.
     for (const lift of s1LiftsOf(next.block)) {
       // Read after this session's immediate changes: saving a heavier Week-4
       // base and then rolling the month should compound, as it always has.
@@ -1603,7 +1603,7 @@ export function completePullUpsOnly(
   return next
 }
 
-// ---------- FPP (§3.4) ----------
+// ---------- FPP ----------
 
 export function logFppSingle(state: ProgramState, ts = Date.now()): ProgramState {
   const next = structuredClone(state)

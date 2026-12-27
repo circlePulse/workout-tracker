@@ -89,7 +89,7 @@ function completeWeeks(state: ProgramState, weeks: number): ProgramState {
   return s
 }
 
-describe('S1 wave (§3.1)', () => {
+describe('S1 wave', () => {
   it('computes weekly weight and RPE', () => {
     expect(s1Weight(140, 1)).toBe(140)
     expect(s1Weight(140, 2)).toBe(145)
@@ -150,7 +150,7 @@ describe('sequence pointer', () => {
   })
 
   it('keeps every day name short enough for one line on a phone', () => {
-    // The spec's own headings are kept on BarbellDay.title, and they are what
+    // The full headings are kept on BarbellDay.title, and they are what
     // the heading showed first — "Deadlift Focus + OHP Working" wrapped to two
     // lines at 390px. The cards underneath already list the whole session, so
     // the heading only has to identify the day. This stops it creeping back.
@@ -194,7 +194,7 @@ describe('sequence pointer', () => {
   })
 })
 
-describe('double progression (§4.2)', () => {
+describe('double progression', () => {
   it('pushes reps on TUE and repeats the rest of the week', () => {
     let s = defaultState('A')
     s.accessories['lateral-raises'].weight = 15
@@ -776,7 +776,7 @@ describe('folding back a program saved while holds were per-day', () => {
   })
 })
 
-describe('timed holds (§4.3)', () => {
+describe('timed holds', () => {
   it('descends 5s per set', () => {
     expect(holdSetSeconds(30, 4)).toEqual([30, 25, 20, 15])
   })
@@ -1408,8 +1408,8 @@ describe('pull-ups-only days', () => {
   })
 })
 
-describe('prescription content (§6.1)', () => {
-  it('Block A Tuesday matches the §2.1 table', () => {
+describe('prescription content', () => {
+  it('Block A OHP Focus matches the program', () => {
     const s = defaultState('A')
     s.barbell['OHP'] = { s1Base: 100, s2: 90 }
     const rx = getPrescription(s)
