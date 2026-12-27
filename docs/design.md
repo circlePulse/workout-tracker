@@ -53,6 +53,11 @@ lets you change, apply or drop it.
 
 **Pauses are visible.** Either pause is marked on Today, so it can't be left on by accident.
 
+**Missed barbell reps are proposals too.** A weight that should come down is offered the same way as one
+that should go up, and says why and what next week will be. At a month's end the sheet also names the
+lifts that are staying at the same weight, so a missing raise doesn't look like a fault. The rules are in
+[program.md](program.md#set-roles).
+
 **Pull-ups-only days are offered at the finish** rather than scheduled. The sheet has Cancel, "Finish
 anyway" for the usual finish, and "Pull-ups only". One ticked set of anything else gives the usual
 finish.

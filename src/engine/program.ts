@@ -1,7 +1,7 @@
 // The program itself. docs/program.md is the same rules in words, with the
 // reasons; change them together.
 
-import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef, SupersetPair } from './types'
+import type { AccessoryDef, BarbellDay, BlockId, DayLabel, HoldDef, SetType, SupersetPair } from './types'
 
 /**
  * The cycle, in order: the four lifting days. (Push-ups are deliberately out of
@@ -47,8 +47,8 @@ export function dayTitle(block: BlockId, label: DayLabel): string {
   return barbellDayFor(block, label)?.shortTitle ?? UNTITLED_DAYS[label] ?? label
 }
 
-export const S1_WEEKLY_JUMP = 5 // lbs per week within a month
-export const S1_MONTHLY_JUMP = 5 // Week 1 of next month = prev Week 1 + 5
+export const S1_WEEKLY_JUMP = 5 // what every lift climbed a week before jumps were sized; see stepFor
+export const MONTHLY_RAISE_MAX = 5 // most a base or a working weight goes up at a month's end
 export const HOLD_SET_DROP = 5 // seconds dropped per set
 export const HOLD_PROGRESS_INCREMENT = 5 // +5s to every set after 2 clean sessions
 export const HOLD_CLEAN_SESSIONS_REQUIRED = 2
@@ -165,6 +165,46 @@ export function barbellDayFor(block: BlockId, label: DayLabel): BarbellDay | und
   return BLOCKS[block].find((d) => d.label === label)
 }
 
+// Weights are keyed by rep scheme rather than set count on purpose: Block A
+// rows run 3×6 and 2×6, which is the same load done twice or three times, while
+// RDLs run 1×3 and 2×8, which plainly is not. Reps distinguish the second case
+// without splitting the first.
+export function slotKeyFor(type: SetType, reps: number): string {
+  return `${type}:${reps}`
+}
+
+// exercise -> role -> the distinct rep schemes the block runs it at
+export function schemesFor(block: BlockId): { order: string[]; map: Map<string, Map<SetType, Set<number>>> } {
+  const order: string[] = []
+  const map = new Map<string, Map<SetType, Set<number>>>()
+  for (const day of BLOCKS[block]) {
+    for (const slot of day.slots) {
+      if (!map.has(slot.exercise)) {
+        map.set(slot.exercise, new Map())
+        order.push(slot.exercise)
+      }
+      const byType = map.get(slot.exercise)!
+      if (!byType.has(slot.type)) byType.set(slot.type, new Set())
+      byType.get(slot.type)!.add(slot.reps)
+    }
+  }
+  return { order, map }
+}
+
+/** True when a block runs this lift and role at more than one rep scheme, so one weight can't cover it. */
+export function hasMultipleSchemes(block: BlockId, exercise: string, type: SetType): boolean {
+  return (schemesFor(block).map.get(exercise)?.get(type)?.size ?? 0) > 1
+}
+
+// S1 lifts of a block (used for the monthly base bump)
+export function s1LiftsOf(block: BlockId): string[] {
+  const lifts = new Set<string>()
+  for (const day of BLOCKS[block]) {
+    for (const slot of day.slots) if (slot.type === 'S1') lifts.add(slot.exercise)
+  }
+  return [...lifts]
+}
+
 /**
  * The supersets each session starts out with, keyed `block:day`. These are the
  * pairs Block B is actually trained in. Block A has none until they're picked:
@@ -260,6 +300,7 @@ export const ACCESSORIES: AccessoryDef[] = [
     // the next session tricep extensions run in — still not TUE, where every
     // other accessory pushes.
     pushDay: 'THU',
+    feelerFirst: true,
     note: 'Seated, one DB, two hands. Elbow flare ends the set; upper arms vertical and still. First set light as a feeler; never grind at low reps.',
   },
   {

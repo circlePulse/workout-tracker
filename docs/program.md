@@ -52,15 +52,38 @@ is stored under them.
 | Role | What it is | Weight | RPE |
 |---|---|---|---|
 | **S1** | The top set: one heavy double (a triple on rows) | Climbs each week | 6, 7, 8, 9 across Weeks 1–4 |
-| **S2** | Working sets | Fixed until you change it | 6–8 |
+| **S2** | Working sets | Goes up after a clean month | 6–8 |
 | **MAINT** | Keeps a lift ticking over while the other block focuses on it | Fixed until you change it | — |
 
-**The S1 wave.** This week's top set is `base + 5 × (week − 1)` lb. When a new month starts within a
-block, the app offers to raise each S1 lift's base by 5 lb, so Week 1 is always 5 lb above the last
-Week 1. Switching blocks offers no bump.
+**The S1 wave.** This week's top set is `base + jump × (week − 1)`. The jump suits the lift, so that four
+weeks climb from about RPE 6 to 9 and not past it:
 
-**If a lift stalls**, raise its S2 weight by 5–10 lb and restart the wave from a lighter S1 base. The
-warning sign is an unusually wide gap between S1 and S2, which Trends charts for this reason.
+| S1 base | Jump a week | Raise at a month's end |
+|---|---|---|
+| Under 150 lb | 2.5 lb | 2.5 lb |
+| 150 to 295 lb | 5 lb | 5 lb |
+| 300 lb or more | 10 lb | 5 lb |
+
+A lift that crosses a line is offered its new jump at the end of the month, never in the middle of a wave.
+
+**Going up.** Raises are offered when a new month starts within a block. Switching blocks offers none.
+
+- **S1** goes up if Week 4's top set was made.
+- **S2** goes up if every working set of the month was made at the weight asked for, over at least three
+  of its weeks. It never passes the S1 base, where sets of 4 are already around RPE 8.
+- **MAINT** never goes up by itself.
+
+**Missed reps.** A ticked set with fewer reps than asked is a miss. A set left unticked was skipped: it
+lowers nothing, but the month doesn't earn a raise.
+
+- **S1, Weeks 1–3**: offers to take two jumps off the base, which puts next week one jump under the weight
+  that was missed.
+- **S1, Week 4**: nothing comes down. The base stays the same next month.
+- **S2 and MAINT**: one bad session changes nothing. Missing at the same weight in two sessions running
+  offers 5 lb less (2.5 under 150 lb).
+
+A top set missed at a heavier weight than asked changes nothing. If it was missed at a lighter one, the
+base comes down from that weight instead.
 
 **Weights are stored per rep scheme**, not per lift. A heavy RDL triple and its lighter 8s are
 different weights. A 3×6 and a 2×6 are the same weight done more or fewer times. A set
@@ -124,7 +147,9 @@ Four sets each. *Flat* repeats the same reps; *descending* drops one rep a set.
 
 **Double progression.** Each exercise has one push day a week, where the target is one more rep than
 last time. Hit it on the first set and the app offers to keep the new number, or a higher one if you
-did more. The other days repeat the current reps. When the first set reaches the threshold, the app
+did more. The other days repeat the current reps. Reps count only at the weight on file or above.
+Tricep extensions open with a light feeler, so they are judged on the first set at the day's heaviest
+weight instead. When the first set reaches the threshold, the app
 offers the next dumbbell up and the reps go back to the start.
 
 If you hold an exercise's weight in Settings, or already use your heaviest dumbbells, reps keep
@@ -168,8 +193,9 @@ full rest between rungs.
   After day 30, take 2–3 days off and retest.
 - **Starting day by tested max**: 3 → 3RM Day 1 · 4 → 3RM Day 5 · 5 → 5RM Day 1, and six days later
   for each extra rep up to 12. Above 12 the original uses other tables, which aren't in the app.
-- **Every rung done** moves the ladder on a day. **Any rung missed** offers to back off a week, which
-  can be declined.
+- **Every rung done** moves the ladder on a day. **Some rungs missed** offers to back off a week, which
+  can be declined. **None done** is a day without pull-ups, and the ladder stays where it is.
+- **A finished run waits** for a retest, however many sessions go by first.
 
 **Pull-ups-only days** happen when they happen. Finish with pull-ups done and nothing else ticked,
 and the app asks if it was only pull-ups today. Say yes and only the pull-ups are logged: the same
@@ -182,13 +208,20 @@ Push-ups are deliberately not in the app.
 The main program and the ladder can each be paused in Settings.
 
 - **Main program paused**: sessions still come round in order, but the week never turns over. No rep
-  pushes, weight jumps, hold increases or monthly bumps are offered. Hold streaks wait.
+  pushes, weight changes, hold increases or monthly raises are offered. Hold streaks wait.
 - **Ladder paused**: it stays on its day, neither advancing nor backing off. Its rest days still pass.
 
 Saving a weight you really lifted is offered either way, because that number is yours.
 
 ## What was changed, and why
 
+- **Reps started to count on the barbell.** Top sets used to climb and be raised every month whether or not
+  they were made, and working sets never moved unless edited. The advice for a stall was to raise S2 and
+  watch the S1–S2 gap, but the gap only grew because S2 stood still. Tying S2 to a share of the top set was
+  considered, but several lifts have no top set. Rating every lift's effort was too, but it costs a tap a
+  lift for similar strength gains.
+- **Weekly jumps are sized to the lift.** A flat 5 lb overshot RPE 9 on a light press and fell well short on
+  a heavy deadlift.
 - **Five days became four.** The third session used to be an Arms day with no barbell work, so that is
   the one that went. Its accessories moved into the other sessions: every movement kept its weekly
   frequency, none lands twice in a session, and the gaps between heavy days didn't change.

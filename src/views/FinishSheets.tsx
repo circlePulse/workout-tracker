@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import {
   SCHEDULE_OPTIONS,
   describeDue,
+  finishNotes,
   offersPullUpsOnly,
   peekNext,
   proposeChanges,
@@ -51,6 +52,7 @@ export default function FinishSheets({
   const [when, setWhen] = useState<Record<string, ChangeSchedule>>({})
   const proposals = useMemo(() => proposeChanges(state, [...draft, ...fppEntry]), [state, draft, rungs])
   const pullProposals = useMemo(() => proposePullUpsOnly(state, fppEntry), [state, rungs])
+  const notes = useMemo(() => finishNotes(state, draft), [state, draft])
   const nxt = useMemo(() => peekNext(state), [state])
   const pending = state.pending ?? []
 
@@ -193,6 +195,11 @@ export default function FinishSheets({
             </div>
           )
         })}
+        {notes.map((n) => (
+          <div className="note" key={n}>
+            {n}
+          </div>
+        ))}
         {proposals.length > 0 && (
           <div className="note">
             Uncheck anything you don't want — you decide what sticks. Declined suggestions come

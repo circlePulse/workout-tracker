@@ -127,8 +127,8 @@ export default function FppCard({
             </div>
           ) : (
             <div className="note">
-              Tick each rung as you do it. The ladder moves on when you complete the session — and
-              backs off a week if the day was left unfinished.
+              Tick each rung as you do it. Finish them all and the ladder moves on. Finish some and
+              it offers to back off a week. Do none and it stays where it is.
             </div>
           )}
         </>

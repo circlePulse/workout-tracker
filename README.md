@@ -53,7 +53,8 @@ database. It needs no Cloudflare account, only a `.dev.vars` file (gitignored) h
 ```
 src/engine/      Pure rules. No React, no storage, no clock.
   program.ts       The program as data: sessions, accessories, schedule, superset pairs
-  engine.ts        Prescription, progression, proposals, migrations
+  engine.ts        Prescription, proposals, migrations
+  progression.ts   How the barbell lifts go up, stay put or come down
   fpp.ts           Fighter Pull-up ladder
   plates.ts        What your weights can make: loads, nearest fits, plate changes
   superset.ts      Which exercises alternate, in what order, and on which bar
