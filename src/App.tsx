@@ -30,6 +30,7 @@ export default function App() {
     logout,
     resolveConflict,
     syncNow,
+    retry,
     resetAll,
     testing,
     enableTestData,
@@ -97,6 +98,20 @@ export default function App() {
       <div className="setupwrap">
         <h1>Workout Tracker</h1>
         <p className="note">Loading your program…</p>
+      </div>
+    )
+  }
+
+  // Not Setup: a program that couldn't be fetched is not the same as not having
+  // one, and setting up again here would end in replacing the real one.
+  if (!state && status !== 'synced') {
+    return (
+      <div className="setupwrap">
+        <h1>Workout Tracker</h1>
+        <p className="note">Couldn’t reach the server, and there’s no copy of your program on this device.</p>
+        <button className="primary" onClick={() => void retry()}>
+          Try again
+        </button>
       </div>
     )
   }
