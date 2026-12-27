@@ -47,6 +47,8 @@ export interface AccessoryDef {
   pushDay: DayLabel // TUE for all except tricep ext (THU)
   /** How many dumbbells it takes, for saying which to pick up. */
   dumbbells: 1 | 2
+  /** The first set is a light feeler, so progress is judged on the sets after it. */
+  feelerFirst?: boolean
   note?: string
 }
 
@@ -67,6 +69,8 @@ export interface HoldDef {
 
 export interface BarbellWeights {
   s1Base?: number // Week-1 weight of the current month's wave
+  /** What the wave adds each week. Absent means the one that suits the base; see s1StepOf. */
+  s1Step?: number
   s2?: number
   maint?: number
   /**
@@ -159,7 +163,7 @@ export type ChangeSchedule =
  */
 export type ChangeEffect =
   | { target: 'accessory'; id: string; weight?: number; topReps?: number }
-  | { target: 'barbell'; id: string; field: 'S1' | 'S2' | 'MAINT'; value: number }
+  | { target: 'barbell'; id: string; field: 'S1' | 'S2' | 'MAINT' | 'step'; value: number }
   | { target: 'barbell'; id: string; field: 'slot'; slotKey: string; value: number }
   | { target: 'hold'; id: string; topSeconds: number }
 
@@ -237,6 +241,8 @@ export interface ProgramState {
    * lifting days. See SEQUENCE_BY_VERSION.
    */
   scheduleVersion?: number
+  /** Set once a program knows about jumps sized to each lift; see keepOldJumps. */
+  sizedJumps?: boolean
   /**
    * Holds the main program where it is. Days still cycle — finish one and the
    * next comes up — but the week never turns over, so the S1 wave stays on the
@@ -312,6 +318,13 @@ export interface DayPrescription {
   exercises: PrescribedExercise[]
 }
 
+/**
+ * missed: a set at the weight asked for came up short of its reps.
+ * light: every rep, but at less than was asked. partial: a set left unticked, or
+ * short at a heavier weight than asked. skipped: nothing ticked.
+ */
+export type Outcome = 'made' | 'missed' | 'light' | 'partial' | 'skipped'
+
 export interface LoggedSet {
   weight?: number
   reps?: number
@@ -336,6 +349,8 @@ export interface LoggedExercise {
    * the 8s. Absent on sessions logged before this was recorded; see slotRepsOf.
    */
   plannedReps?: number
+  /** How a barbell slot went against what was asked. Absent on older sessions. */
+  outcome?: Outcome
   sets: LoggedSet[]
 }
 

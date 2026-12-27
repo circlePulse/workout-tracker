@@ -10,6 +10,7 @@ import {
 } from '../engine/engine'
 import { accessoryDef, holdDef } from '../engine/program'
 import NumField from '../components/NumField'
+import { s1StepOf } from '../engine/progression'
 import type {
   ChangeEffect,
   ChangeSchedule,
@@ -88,7 +89,7 @@ export function fieldsFor(state: ProgramState, ex: PrescribedExercise): Field[] 
       key: 'weight',
       label: isS1 ? 'S1 base' : `${field.label} weight`,
       hint: isS1
-        ? 'The wave’s Week-1 weight. Each week adds 5 to it, each month another 5.'
+        ? `The wave’s Week-1 weight. Each week adds ${s1StepOf(state.barbell[ex.id] ?? {})} to it.`
         : field.slotKey
           ? 'This rep scheme only — the same lift at other reps keeps its own weight.'
           : undefined,

@@ -28,7 +28,8 @@ export interface Series {
 function maxDoneWeight(entry: LoggedExercise): number | undefined {
   let best: number | undefined
   for (const set of entry.sets) {
-    if (!set.done || !set.weight || set.weight <= 0) continue
+    // A weight that didn't move for one rep isn't a record.
+    if (!set.done || !set.weight || set.weight <= 0 || set.reps === 0) continue
     if (best === undefined || set.weight > best) best = set.weight
   }
   return best

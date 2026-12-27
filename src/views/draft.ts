@@ -1,4 +1,4 @@
-import { pullUpSets, todaysLadder } from '../engine/fpp'
+import { isRunComplete, pullUpSets, todaysLadder } from '../engine/fpp'
 import type { LoggedExercise, LoggedSet, PrescribedExercise, PrescribedSet, ProgramState } from '../engine/types'
 
 /**
@@ -70,7 +70,8 @@ export function mergeDraft(saved: LoggedExercise[], exercises: PrescribedExercis
 
 /** The ladder as a logged entry, so it rides along with everything else. */
 export function ladderEntry(state: ProgramState, rungs: Record<number, boolean>): LoggedExercise[] {
-  if (state.fpp.mode !== 'ladder' || !state.fpp.table) return []
+  // A finished run has no rungs on its card, so there is nothing to log.
+  if (state.fpp.mode !== 'ladder' || !state.fpp.table || isRunComplete(state.fpp)) return []
   const ladder = todaysLadder(state.fpp)
   return [
     {
