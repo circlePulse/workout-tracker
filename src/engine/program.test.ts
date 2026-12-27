@@ -9,10 +9,11 @@ import {
   HOLD_CLEAN_SESSIONS_REQUIRED,
   HOLD_PROGRESS_INCREMENT,
   HOLD_SET_DROP,
+  MONTHLY_RAISE_MAX,
   RACK_SETTINGS,
-  S1_MONTHLY_JUMP,
   S1_WEEKLY_JUMP,
 } from './program'
+import { stepFor } from './progression'
 import type { BlockId } from './types'
 
 /**
@@ -102,10 +103,18 @@ describe('the program is the one written down', () => {
     ])
   })
 
+  it('sizes the weekly jump to the lift', () => {
+    expect([145, 147.5, 150, 295, 297.5, 300].map(stepFor)).toEqual([2.5, 2.5, 5, 5, 5, 10])
+  })
+
+  it('judges only tricep extensions past a light first set', () => {
+    expect(ACCESSORIES.filter((a) => a.feelerFirst).map((a) => a.id)).toEqual(['tricep-ext'])
+  })
+
   it('jumps by the amounts written down', () => {
-    expect({ S1_WEEKLY_JUMP, S1_MONTHLY_JUMP, HOLD_SET_DROP, HOLD_PROGRESS_INCREMENT, HOLD_CLEAN_SESSIONS_REQUIRED }).toEqual({
+    expect({ S1_WEEKLY_JUMP, MONTHLY_RAISE_MAX, HOLD_SET_DROP, HOLD_PROGRESS_INCREMENT, HOLD_CLEAN_SESSIONS_REQUIRED }).toEqual({
       S1_WEEKLY_JUMP: 5,
-      S1_MONTHLY_JUMP: 5,
+      MONTHLY_RAISE_MAX: 5,
       HOLD_SET_DROP: 5,
       HOLD_PROGRESS_INCREMENT: 5,
       HOLD_CLEAN_SESSIONS_REQUIRED: 2,
