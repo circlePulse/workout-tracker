@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import EditExerciseDialog from '../EditExerciseDialog'
 import FppCard from '../FppCard'
-import type { TodayProps } from '../TodayView'
+import type { Bars, TodayProps } from '../TodayView'
 import FinishDay, { FinishDialog } from './FinishDay'
 import { Ask } from './parts'
 import { DaySheet, LiftSheet, Sheet } from './sheets'
@@ -21,7 +21,10 @@ export default function Workout({
   wide,
   place,
   onPlace,
-  syncBar,
+  sync,
+  trouble,
+  barSlot,
+  onGo,
   state,
   onComplete,
   onPullUpsOnly,
@@ -34,9 +37,7 @@ export default function Workout({
   wide: boolean
   place: Place | null
   onPlace: (p: Place) => void
-  /** Shown in the phone's menu, where the page has no room for it. */
-  syncBar: React.ReactNode
-}) {
+} & Bars) {
   const s = useSession({ state, place, onPlace, onDraftChange, onStateChange })
   const [open, setOpen] = useState<Open | null>(null)
   const close = useCallback(() => setOpen(null), [])
@@ -56,7 +57,7 @@ export default function Workout({
 
   return (
     <>
-      {wide ? <WholeDay s={s} open={opens} ask={ask} onEditWeights={onEditWeights} /> : <TwoBars s={s} open={opens} ask={ask} done={open?.sheet !== 'finish' && finishDay} />}
+      {wide ? <WholeDay s={s} open={opens} ask={ask} barSlot={barSlot} /> : <TwoBars s={s} open={opens} ask={ask} done={open?.sheet !== 'finish' && finishDay} trouble={trouble} />}
 
       <div className={`wk wk-over${wide ? ' wide' : ''}`}>
         {lift && (
@@ -79,7 +80,8 @@ export default function Workout({
             onEditWeights={onEditWeights}
             onFinish={opens.finish}
             onClose={close}
-            foot={syncBar}
+            foot={sync}
+            onGo={onGo}
           />
         )}
         {open?.sheet === 'pull-ups' && (

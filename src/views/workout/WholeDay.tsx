@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
 import NumField from '../../components/NumField'
 import { stepKey, type Lift } from '../../engine/session'
 import type { Step } from '../../engine/superset'
-import { PullUps, Under, Undo } from './parts'
+import { Paused, PullUps, Under, Undo } from './parts'
 import { BarPicture, Icon } from './pictures'
 import type { Opens } from './TwoBars'
 import type { Session } from './useSession'
@@ -16,12 +17,12 @@ export default function WholeDay({
   s,
   open,
   ask,
-  onEditWeights,
+  barSlot,
 }: {
   s: Session
   open: Opens
   ask: React.ReactNode
-  onEditWeights: () => void
+  barSlot: HTMLElement | null
 }) {
   const { rx, counts, now, onBlock } = s
   const columns = Math.max(...s.lifts.map((l) => l.steps.length))
@@ -135,23 +136,28 @@ export default function WholeDay({
 
   return (
     <div className="wk wk-desk">
-      <div className="wk-bar">
-        <div>
-          <h2>{rx.title}</h2>
-          <p>
-            Day {rx.dayNumber} of {rx.cycleLength} · Block {rx.block} · Month {rx.month} · Week {rx.week}
-            {s.state.mainPaused && ' · Progression paused'}
-          </p>
-        </div>
-        <Undo s={s} />
-        <PullUps s={s} onOpen={open.pullUps} />
-        <button className="wk-plain" onClick={onEditWeights}>
-          My weights
-        </button>
-        <button className="wk-main" onClick={open.finish}>
-          Finish day ({counts.done}/{counts.total})
-        </button>
-      </div>
+      {/* In the bar at the top, so the first lift starts right under it. */}
+      {barSlot &&
+        createPortal(
+          <>
+            <div className="nb-day">
+              <h2>{rx.title}</h2>
+              <p>
+                Week {rx.week}, day {rx.dayNumber}
+              </p>
+            </div>
+            <Undo s={s} />
+            <PullUps s={s} onOpen={open.pullUps} />
+            <button className="wk-main" onClick={open.finish}>
+              Finish day{' '}
+              <small>
+                {counts.done}/{counts.total}
+              </small>
+            </button>
+          </>,
+          barSlot,
+        )}
+      <Paused s={s} />
       {ask}
       <table className="wk-table" ref={table}>
         <colgroup>

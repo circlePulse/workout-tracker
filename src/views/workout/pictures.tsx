@@ -110,6 +110,8 @@ export function TurnPicture({ turn }: { turn: Turn }) {
   )
 }
 
+const CLOUD = 'M7 18.5a4.5 4.5 0 0 1-.6-8.95A6 6 0 0 1 18 10.6a4 4 0 0 1-.5 7.9z'
+
 const ICONS = {
   undo: ['M9 14 4 9l5-5', 'M4 9h10a6 6 0 0 1 0 12h-3'],
   menu: ['M4 6h16M4 12h16M4 18h16'],
@@ -121,6 +123,12 @@ const ICONS = {
   next: ['M9 5l7 7-7 7'],
   back: ['M15 5l-7 7 7 7'],
   tick: ['M4 12.5l5.5 5.5L20 6'],
+  today: ['M7 12h10M7 5.5v13M17 5.5v13M3 9v6M21 9v6'],
+  progress: ['M3 17.5 9 11.5l4 4 8-9M15.5 6.5H21V12'],
+  settings: ['M3 7h9.5M17.5 7H21M3 17h3.5M11.5 17H21', 'M15 4.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z', 'M9 14.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z'],
+  synced: [CLOUD, 'M9 14l2.2 2.2L15 12.2'],
+  saving: [CLOUD, 'M8.8 14.2h.01M12 14.2h.01M15.2 14.2h.01'],
+  unsynced: [CLOUD, 'M12 11.5v2.4M12 16.2h.01'],
 }
 
 export function Icon({ name }: { name: keyof typeof ICONS }) {

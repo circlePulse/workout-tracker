@@ -73,37 +73,6 @@
   opacity: 0.3;
 }
 
-.wk .wk-pull {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-  font-size: 15px;
-  white-space: nowrap;
-  flex: none;
-}
-
-.wk .wk-pull .wk-icon {
-  width: 20px;
-  height: 20px;
-  margin-right: -6px;
-  color: var(--red);
-}
-
-.wk .wk-rung {
-  line-height: 1.1;
-}
-
-.wk .wk-rung small {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-}
-
 .wk .wk-main {
   background: var(--red);
   color: var(--on-accent);
@@ -172,7 +141,7 @@
 /* ---------- two bars ---------- */
 
 /* The workout is the screen here, so the page gives up its margins and its own
-   scrolling, and the tab bar takes a row instead of floating over the bottom. */
+   scrolling, and the bottom bar takes a row instead of floating over the lifts. */
 #root:has(> .wk-phone) {
   max-width: none;
   height: 100vh;
@@ -182,44 +151,12 @@
   flex-direction: column;
 }
 
-#root:has(> .wk-phone) > .tabs {
-  position: static;
-  order: 2;
-  flex: none;
-}
-
-#root:has(> .wk-phone) > .topbar {
-  padding: 0 12px;
-}
-
 .wk.wk-phone {
+  padding-top: 8px;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-}
-
-.wk .wk-top {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 52px;
-  padding: 4px 8px;
-  flex: none;
-}
-
-.wk .wk-top h2 {
-  flex: 1;
-  min-width: 0;
-  font-size: 18px;
-  line-height: 1.1;
-}
-
-.wk .wk-top h2 small {
-  display: block;
-  font: 600 13px/1.3 var(--body);
-  text-transform: none;
-  color: var(--say);
 }
 
 .wk .wk-halves {
@@ -442,46 +379,6 @@
 }
 
 /* ---------- whole day ---------- */
-
-.wk .wk-bar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 0;
-  background: var(--bg);
-}
-
-.wk .wk-bar > div {
-  flex: 1;
-}
-
-.wk .wk-bar h2 {
-  font-size: 26px;
-  line-height: 1.1;
-}
-
-.wk .wk-bar p {
-  color: var(--muted);
-  font-size: 14px;
-}
-
-.wk .wk-bar .wk-main,
-.wk .wk-bar .wk-plain {
-  min-height: 44px;
-  padding: 0 16px;
-  white-space: nowrap;
-}
-
-.wk .wk-bar .wk-main {
-  border-radius: 8px;
-}
-
-.wk .wk-plain {
-  font-weight: 600;
-}
 
 .wk.wk-desk .wk-ask {
   margin: 4px 0 10px;
@@ -708,10 +605,6 @@
 
   .wk .wk-tick {
     width: 34px;
-  }
-
-  .wk .wk-bar h2 {
-    font-size: 22px;
   }
 }
 
@@ -1027,17 +920,6 @@
 
 .wk .fpprungs button:not(.rung) {
   padding: 0 14px;
-}
-
-.wk .sheet .syncbar {
-  margin-top: 14px;
-}
-
-.wk .sheet .syncbar button {
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 8px;
-  background: var(--raised);
 }
 
 /* ---------- rows and cards, for finishing, Progress and Settings ---------- */

@@ -193,6 +193,7 @@ export function DaySheet({
   onFinish,
   onClose,
   foot,
+  onGo,
 }: {
   s: Session
   onLift: (lift: Lift) => void
@@ -201,6 +202,7 @@ export function DaySheet({
   onFinish: () => void
   onClose: () => void
   foot?: React.ReactNode
+  onGo: (tab: 'progress' | 'settings') => void
 }) {
   const { rx, counts } = s
   const item = (lift: Lift) => {
@@ -227,6 +229,10 @@ export function DaySheet({
         Day {rx.dayNumber} of {rx.cycleLength} · Block {rx.block} · Month {rx.month} · Week {rx.week} · {counts.done} of{' '}
         {counts.total} sets
       </p>
+      <div className="nb-go">
+        <button onClick={() => onGo('progress')}>Progress</button>
+        <button onClick={() => onGo('settings')}>Settings</button>
+      </div>
       <button className="wk-item" onClick={onPullUps}>
         <b>Pull-ups</b>
         <small>{s.state.fpp.mode === 'singles' ? 'Singles through the day' : 'Ladder'}</small>

@@ -28,6 +28,18 @@ export interface TodayProps {
   }
 }
 
+/** What the workout screen takes over from the app's own bars. */
+export interface Bars {
+  /** How syncing is going, for the phone's menu. */
+  sync: React.ReactNode
+  /** The phone's warning, which sits between the lifts and the bottom bar. */
+  trouble: React.ReactNode
+  /** Where the computer's bar keeps the day's title and buttons. */
+  barSlot: HTMLElement | null
+  /** The phone's menu holds the way to the other tabs during a workout. */
+  onGo: (tab: 'progress' | 'settings') => void
+}
+
 /**
  * Today, on whichever screen was chosen. Both read and write the same draft, so
  * they can be swapped halfway through a workout.
@@ -37,18 +49,20 @@ export default function TodayView({
   wide,
   place,
   onPlace,
-  syncBar,
+  sync,
+  trouble,
+  barSlot,
+  onGo,
   ...props
 }: TodayProps & {
   classic: boolean
   wide: boolean
   place: Place | null
   onPlace: (p: Place) => void
-  syncBar: React.ReactNode
-}) {
+} & Bars) {
   // This view is mounted only while the Today tab is showing, so the screen
   // stays awake for exactly as long as the workout is in front of you.
   useWakeLock()
   if (classic) return <ClassicToday {...props} />
-  return <Workout {...props} wide={wide} place={place} onPlace={onPlace} syncBar={syncBar} />
+  return <Workout {...props} wide={wide} place={place} onPlace={onPlace} sync={sync} trouble={trouble} barSlot={barSlot} onGo={onGo} />
 }

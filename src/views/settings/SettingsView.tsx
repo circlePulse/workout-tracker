@@ -70,6 +70,7 @@ export default function SettingsView({
   onChange,
   onBackToWorkout,
   wide,
+  sync,
   ...app
 }: AppProps & {
   state: ProgramState
@@ -77,6 +78,8 @@ export default function SettingsView({
   /** Present only when the workout sent you here for My weights. */
   onBackToWorkout?: () => void
   wide: boolean
+  /** How syncing is going, for a phone, where the bars only say when it isn't. */
+  sync: React.ReactNode
 }) {
   const [page, setPage] = useState<Page | null>(onBackToWorkout ? 'gear' : null)
   const [pendingId, setPendingId] = useState<string | null>(null)
@@ -159,7 +162,10 @@ export default function SettingsView({
         </>
       ) : (
         <>
-          <h2>Settings</h2>
+          <div className="wk-titlerow">
+            <h2>Settings</h2>
+            {sync}
+          </div>
           <div className="wk-card">{list}</div>
         </>
       )}

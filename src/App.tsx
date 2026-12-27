@@ -11,12 +11,11 @@ import SettingsView from './views/settings/SettingsView'
 import ProgressView from './views/progress/ProgressView'
 import LoginView from './views/LoginView'
 import ConflictDialog from './components/ConflictDialog'
+import { BottomTabs, SyncButton, SyncTrouble, TopBar, useSteadyStatus, type Tab } from './components/Bars'
 import SyncBar from './components/SyncBar'
 import TestDataBanner from './components/TestDataBanner'
 import { useWide } from './components/useWide'
 import type { Place } from './views/workout/useSession'
-
-type Tab = 'today' | 'progress' | 'settings'
 
 export default function App() {
   const {
@@ -90,7 +89,11 @@ export default function App() {
   // Plain mode has no stylesheet to lay two bars out with, and Windows 98 is a
   // costume cut for cards, so both of them keep the cards.
   const cards = classic || plain || win98
+  // Those two also keep the old bars, which they were drawn on.
+  const oldBars = plain || win98
   const wide = useWide()
+  const steady = useSteadyStatus(status)
+  const [barSlot, setBarSlot] = useState<HTMLElement | null>(null)
   // Kept here so it outlives a trip to Settings in the middle of a workout.
   const [place, setPlace] = useState<Place | null>(null)
   // The program either side of finishing a day, so a finish can be taken back.
@@ -152,41 +155,49 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  // On a phone the workout takes the whole screen and the sync line moves into
-  // its menu, unless something is wrong with it.
+  const syncing = { status: steady, notKept, onSync: () => void syncNow() }
+  // Test data never syncs, so there is nothing to say about it.
+  const sync = !testing && !oldBars && <SyncButton {...syncing} />
+  const trouble = !testing && !oldBars && <SyncTrouble {...syncing} wide={wide} />
+  // The phone's workout fills the screen and has a bottom bar of its own.
   const fullScreen = tab === 'today' && !cards && !wide
-  const syncBar = !testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} notKept={notKept} onSync={() => void syncNow()} />
 
   return (
     <>
       {testing && <TestDataBanner onRevert={revertTestData} />}
 
-      <nav className="tabs">
-        <span className="brand">
-          <img src={mark} alt="" />
-          Workout Tracker
-        </span>
-        <button className={tab === 'today' ? 'active' : ''} onClick={() => go('today')}>
-          Today
-        </button>
-        <button className={tab === 'progress' ? 'active' : ''} onClick={() => go('progress')}>
-          Progress
-        </button>
-        <button className={tab === 'settings' ? 'active' : ''} onClick={() => go('settings')}>
-          Settings
-        </button>
-      </nav>
-
-      {/* Phones get the mark alone, sharing this line with the sync status so it
-          costs no height. Desktop carries the full lockup in the nav instead. */}
-      {(!fullScreen || status === 'offline' || status === 'error' || notKept) && (
-        <div className="topbar">
-          <div className="brandmobile">
-            <img src={mark} alt="Workout Tracker" />
+      {oldBars ? (
+        <>
+          <nav className="tabs">
+            <span className="brand">
+              <img src={mark} alt="" />
+              Workout Tracker
+            </span>
+            <button className={tab === 'today' ? 'active' : ''} onClick={() => go('today')}>
+              Today
+            </button>
+            <button className={tab === 'progress' ? 'active' : ''} onClick={() => go('progress')}>
+              Progress
+            </button>
+            <button className={tab === 'settings' ? 'active' : ''} onClick={() => go('settings')}>
+              Settings
+            </button>
+          </nav>
+          <div className="topbar">
+            <div className="brandmobile">
+              <img src={mark} alt="Workout Tracker" />
+            </div>
+            {!testing && <SyncBar status={status} lastSyncedAt={lastSyncedAt} notKept={notKept} onSync={() => void syncNow()} />}
           </div>
-          {syncBar}
-        </div>
+        </>
+      ) : (
+        wide && (
+          <TopBar mark={mark} tab={tab} go={go} slot={setBarSlot}>
+            {sync}
+          </TopBar>
+        )
       )}
+      {!fullScreen && trouble}
 
       {tab === 'today' && (
         <TodayView
@@ -194,7 +205,10 @@ export default function App() {
           wide={wide}
           place={place}
           onPlace={setPlace}
-          syncBar={syncBar}
+          sync={sync}
+          trouble={trouble}
+          barSlot={barSlot}
+          onGo={go}
           state={state}
           onComplete={handleComplete}
           onPullUpsOnly={handlePullUpsOnly}
@@ -216,6 +230,7 @@ export default function App() {
           state={state}
           onChange={setState}
           wide={wide}
+          sync={sync}
           onBackToWorkout={detourFrom !== null ? backToWorkout : undefined}
           onReset={resetAll}
           onLogout={logout}
@@ -229,6 +244,8 @@ export default function App() {
           onClassic={setClassic}
         />
       )}
+
+      {!oldBars && !wide && !fullScreen && <BottomTabs tab={tab} go={go} />}
 
       {conflict && realState && (
         <ConflictDialog mine={realState} server={conflict.serverState} onChoose={resolveConflict} />

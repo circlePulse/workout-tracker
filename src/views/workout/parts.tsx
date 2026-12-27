@@ -83,59 +83,69 @@ export function LoadPicture({ s, step }: { s: Session; step: Step }) {
   return null
 }
 
-export function PullUps({ s, onOpen }: { s: Session; onOpen: () => void }) {
+/** The most dots that still read at a glance. A bigger goal is written out. */
+const MOST_DOTS = 6
+
+/**
+ * Pull-ups, on one line: the name is what to do now, and the dots say how far
+ * along you are, as they do for a lift's sets. One tap ticks it. Opening the
+ * ladder, ticking and closing again was three taps, for something done five
+ * times in a session. `cell` is how it's drawn in the phone's bottom bar.
+ */
+export function PullUps({ s, onOpen, cell = false }: { s: Session; onOpen: () => void; cell?: boolean }) {
   const { done, total } = s.counts.pulls
   const single = s.state.fpp.mode === 'singles'
   // Extra singles past the goal count too, but by then a stray tap is likelier
   // than a sixth pull-up, so it opens the counter instead of adding one.
   const adds = single && s.singles < total
   const shown = single ? s.singles : done
-  if (total === 0) {
-    return (
-      <button className="wk-pull" onClick={onOpen}>
-        Pull-ups
-      </button>
-    )
-  }
-  // The ladder's rungs are different sizes, so it says how many to do now. One
-  // tap ticks the rung: opening the ladder, ticking and closing again was three,
-  // for something done five times in a session.
   const rung = s.nextRung
-  if (rung) {
-    return (
-      <button
-        className="wk-pull"
-        onClick={() => s.toggleRung(rung.index)}
-        aria-label={`${rung.reps} pull-ups, rung ${rung.index + 1} of ${total}, done`}
-      >
-        <span className="wk-rung">
-          {rung.reps} pull-up{rung.reps === 1 ? '' : 's'}
-          <small>
-            {done} of {total} done
-          </small>
-        </span>
-        <Icon name="plus" />
-      </button>
+  const name = rung ? `${rung.reps} pull-up${rung.reps === 1 ? '' : 's'}` : adds ? '1 pull-up' : 'Pull-ups'
+  const progress =
+    total === 0 ? (
+      cell && <Icon name="up" />
+    ) : total > MOST_DOTS ? (
+      <span className="nb-count">
+        {shown}/{total}
+      </span>
+    ) : (
+      <span className="nb-pips">
+        {Array.from({ length: total }, (_, i) => (
+          <i key={i} className={i < shown ? 'on' : i === shown ? 'next' : undefined} />
+        ))}
+      </span>
     )
-  }
   return (
     <button
-      className="wk-pull"
-      onClick={adds ? s.addSingle : onOpen}
-      aria-label={`Pull-ups, ${shown} of ${total}. ${adds ? 'Add one' : 'Open'}`}
+      className={cell ? 'nb-cell' : 'nb-do'}
+      onClick={rung ? () => s.toggleRung(rung.index) : adds ? s.addSingle : onOpen}
+      aria-label={
+        rung
+          ? `${name}, rung ${rung.index + 1} of ${total}, done`
+          : total === 0
+            ? 'Pull-ups'
+            : `Pull-ups, ${shown} of ${total}. ${adds ? 'Add one' : 'Open'}`
+      }
     >
-      Pull-ups {shown}/{total}
-      {(adds || shown >= total) && <Icon name={adds ? 'plus' : 'tick'} />}
+      {cell && progress}
+      <span>{name}</span>
+      {!cell && progress}
     </button>
   )
 }
 
-export function Undo({ s }: { s: Session }) {
+export function Undo({ s, cell = false }: { s: Session; cell?: boolean }) {
   return (
-    <button className="wk-round" aria-label="Undo" title="Undo" disabled={!s.canUndo} onClick={s.undo}>
+    <button className={cell ? 'nb-cell' : 'nb-do icon'} aria-label="Undo" title="Undo" disabled={!s.canUndo} onClick={s.undo}>
       <Icon name="undo" />
+      {cell && <span>Undo</span>}
     </button>
   )
+}
+
+/** Pauses are always marked, so one can't be left on by accident. */
+export function Paused({ s }: { s: Session }) {
+  return s.state.mainPaused ? <p className="nb-paused">Progression paused</p> : null
 }
 
 /** The one thing worth asking for before starting, if there is one. */

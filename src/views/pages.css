@@ -24,6 +24,14 @@
   text-transform: none;
 }
 
+.wk-page .wk-titlerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 4px;
+}
+
 .wk-page .wk-back {
   display: flex;
   align-items: center;
