@@ -5,6 +5,7 @@ the principles, how each part works, and what was tried and dropped.
 
 - [Principles](#principles)
 - [How it behaves](#how-it-behaves)
+- [The bars](#the-bars)
 - [The workout screen](#the-workout-screen)
 - [Finishing a day](#finishing-a-day)
 - [Progress](#progress)
@@ -71,6 +72,27 @@ and is only judged when the set is ticked or the form is submitted.
 **The screen stays awake on Today**, because unlocking a phone with chalky hands to tick a box is the
 friction the app exists to remove. The browser drops the lock whenever the page is hidden, so it is
 taken again on return. Where the browser doesn't support it, nothing changes.
+
+## The bars
+
+**During a workout, the bar holds the workout.** On a computer, the day's title, Undo, pull-ups and Finish day
+sit in the top bar beside the tabs, so the first lift starts right under it. On a phone there is no top bar.
+The bottom one holds Undo, the day's menu and pull-ups, where a thumb reaches, and the way to Progress and
+Settings is in the menu. Everywhere else a phone has the usual three tabs. Leaving mid-workout costs one more
+tap, for bigger lifts and no tab to hit by mistake.
+
+**Each kind of thing has one look.** Places to go have no box, and the current one is white. Things to do share
+one shape, height and grey, and only Finish day is red. Status is an icon and a word. Every label is one line.
+
+**Pull-ups say what to do now**, such as "3 pull-ups", with a dot for each rung. A goal over 6 singles is
+written as a number instead.
+
+**Sync is one button**, which says how it's going and syncs when pressed. A phone keeps it in Settings and the
+day's menu. When something is wrong a phone gets a line above the bottom bar, and it stays until a sync gets
+through. The app tries again every few seconds without signal, and a line that came and went with each try
+would resize the lifts under your thumb.
+
+**Plain mode and Windows 98 keep the old bars**, which they were drawn on.
 
 ## The workout screen
 
@@ -259,6 +281,8 @@ What was tried in the training itself is in
 | Rounding a typed weight to one the plates can make | It would log a weight that was never lifted |
 | Trends and History as two tabs | Neither could show how one lift was going |
 | One long Settings page of cards, each with an Update button | Hard to find things in, and it lost and mixed up edits |
+| A bar of tabs with sync on a row of its own | Three rows on a computer before the first lift |
+| Pills, circles and rounded rectangles together in the bars | Read as clutter, worst with two lines in one pill |
 | "Edit my weights" on every card | Repeated. It's in the menu and in each lift's sheet |
 
 **A program builder** was designed but not built: a way to make your own programs, with blocks and text

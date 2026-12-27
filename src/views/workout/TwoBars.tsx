@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { stepKey, type Block, type Lift } from '../../engine/session'
 import type { Step } from '../../engine/superset'
-import { LoadPicture, Pips, PullUps, Under, Undo, numbersText } from './parts'
+import { LoadPicture, Paused, Pips, PullUps, Under, Undo, numbersText } from './parts'
 import { Icon } from './pictures'
 import type { Session } from './useSession'
 
@@ -20,7 +20,7 @@ export interface Opens {
  * the next lift otherwise, and nothing on it said which. A lift on its own
  * takes the bigger half and the smaller one says what to set up next.
  */
-export default function TwoBars({ s, open, ask, done }: { s: Session; open: Opens; ask: React.ReactNode; done: React.ReactNode }) {
+export default function TwoBars({ s, open, ask, done, trouble }: { s: Session; open: Opens; ask: React.ReactNode; done: React.ReactNode; trouble: React.ReactNode }) {
   const block = s.onBlock
   // What comes after this block, going round to anything skipped earlier.
   const at = block ? s.blocks.indexOf(block) : -1
@@ -30,17 +30,7 @@ export default function TwoBars({ s, open, ask, done }: { s: Session; open: Open
 
   return (
     <div className="wk wk-phone">
-      <div className="wk-top">
-        <Undo s={s} />
-        <h2>
-          {s.rx.title}
-          {s.state.mainPaused && <small>Progression paused</small>}
-        </h2>
-        <PullUps s={s} onOpen={open.pullUps} />
-        <button className="wk-round" aria-label="The whole day" onClick={open.menu}>
-          <Icon name="menu" />
-        </button>
-      </div>
+      <Paused s={s} />
       {ask}
       {!block ? (
         done
@@ -67,6 +57,16 @@ export default function TwoBars({ s, open, ask, done }: { s: Session; open: Open
         </div>
       )}
       <Strip s={s} on={block} open={open} />
+      {trouble}
+      {/* The workout's own buttons, where a thumb reaches. The tabs are in the day's menu. */}
+      <footer className="nb-foot">
+        <Undo s={s} cell />
+        <button className="nb-cell" aria-label={`${s.rx.title}, the whole day`} onClick={open.menu}>
+          <Icon name="menu" />
+          <span>{s.rx.title}</span>
+        </button>
+        <PullUps s={s} onOpen={open.pullUps} cell />
+      </footer>
     </div>
   )
 }
@@ -148,7 +148,12 @@ function Strip({ s, on, open }: { s: Session; on: Block | null; open: Opens }) {
   const lit = useRef<HTMLButtonElement>(null)
   const which = on ? s.blocks.indexOf(on) : -1
   useLayoutEffect(() => {
-    if (strip.current && lit.current) strip.current.scrollLeft = lit.current.offsetLeft - 8
+    const line = () => {
+      if (strip.current && lit.current) strip.current.scrollLeft = lit.current.offsetLeft - 8
+    }
+    line()
+    // The names change width once their font is in, which left the first one cut off.
+    void document.fonts?.ready.then(line)
   }, [which])
   return (
     <div className="wk-strip" ref={strip}>
