@@ -162,7 +162,7 @@ damaged file used to be saved, and then crashed the app on every device.
 **Only this device:** the Classic switch and Windows 98 are stored locally. The accent colour and plain
 mode sync.
 
-**Changing the shape of the data** goes through `normalizeState` in `engine.ts`, which fills in fields
+**Changing the shape of the data** goes through `normalizeState` in `src/engine/state.ts`, which fills in fields
 missing from older saves. Changing the sequence of sessions also needs a new `SCHEDULE_VERSION`:
 positions are stored as an index, so they are translated through the sequence they were saved against,
 and a session in progress moves with its position. Labels and accessory ids are never renamed or

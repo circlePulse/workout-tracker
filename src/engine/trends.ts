@@ -7,7 +7,7 @@
 // coordinates is arithmetic, and arithmetic that decides what a graph claims is
 // worth testing.
 
-import { s1LiftsOf } from './engine'
+import { s1LiftsOf } from './program'
 import type { LoggedExercise, ProgramState } from './types'
 
 export interface SeriesPoint {

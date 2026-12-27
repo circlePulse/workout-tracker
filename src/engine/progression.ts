@@ -8,7 +8,8 @@ import {
   s1LiftsOf,
   slotKeyFor,
 } from './program'
-import type { Position, Proposal } from './engine'
+import type { Position } from './position'
+import type { Proposal } from './proposals'
 import type {
   BarbellWeights,
   BlockId,
