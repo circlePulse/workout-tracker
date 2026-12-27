@@ -1886,12 +1886,6 @@ button .icon {
   }
 }
 
-.restnote {
-  color: var(--muted);
-  font-size: 13px;
-  margin: 4px 2px 12px;
-}
-
 .wizwrap {
   max-width: 720px;
   margin: 0 auto;

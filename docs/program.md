@@ -2,7 +2,8 @@
 
 What the app prescribes, how it progresses, and why it is built this way. This file and
 `src/engine/program.ts` are the program: there is no other document behind them. The code is what
-runs, so if the two disagree, fix whichever is wrong in the same change.
+runs, so if the two disagree, fix whichever is wrong in the same change. `src/engine/program.test.ts`
+holds the same numbers a third time, so none of them can change by accident.
 
 - [Principles](#principles)
 - [Shape](#shape)
