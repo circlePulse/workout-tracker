@@ -10,6 +10,7 @@ import {
 } from '../engine/engine'
 import { accessoryDef, holdDef } from '../engine/program'
 import NumField from '../components/NumField'
+import { useDialog } from '../components/useDialog'
 import { s1StepOf } from '../engine/progression'
 import type {
   ChangeEffect,
@@ -117,6 +118,7 @@ export default function EditExerciseDialog({
   onChange: (s: ProgramState) => void
   onClose: () => void
 }) {
+  const dialog = useDialog(onClose)
   const fields = fieldsFor(state, ex)
   const [values, setValues] = useState<Record<string, number | undefined>>({})
   const [schedule, setSchedule] = useState<ChangeSchedule>('next-session')
@@ -146,7 +148,7 @@ export default function EditExerciseDialog({
 
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={`Change ${ex.name}`} ref={dialog} tabIndex={-1} onClick={(e) => e.stopPropagation()}>
         <h3>Change {ex.name}</h3>
         <div className="note">
           Sets what the program suggests from a later session on. Today's workout is left exactly

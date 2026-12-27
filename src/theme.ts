@@ -616,6 +616,7 @@ const WIN98_CSS = `
 [data-win98] .tabs button {
   border: none;
   margin: 0;
+  min-height: 0;
   padding: 7px 14px;
   font-size: 12px;
   color: #000;
