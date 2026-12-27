@@ -1,5 +1,6 @@
 import { normalizeState } from '../engine/engine'
 import type { ProgramState } from '../engine/types'
+import { programFrom } from './importCheck'
 
 // The server is the system of record. This is a local cache so the app opens
 // instantly and keeps working with no signal in a gym. Losing it costs nothing
@@ -40,16 +41,29 @@ export function readCache(): CachedState | null {
   }
 }
 
-export function writeCache(state: ProgramState, version: number, unsent: boolean) {
+/** Returns false when this device wouldn't keep it, so the app can say so. */
+export function writeCache(state: ProgramState, version: number, unsent: boolean): boolean {
+  let was: string | null = null
   try {
+    was = localStorage.getItem(UNSENT_KEY)
     // Marked before the change goes in and cleared after, so being cut off
     // halfway can only cause a needless save, never a lost one.
     if (unsent) localStorage.setItem(UNSENT_KEY, '1')
     localStorage.setItem(CACHE_KEY, JSON.stringify(state))
     localStorage.setItem(VERSION_KEY, String(version))
     if (!unsent) localStorage.setItem(UNSENT_KEY, '0')
+    return true
   } catch {
-    // Storage full or blocked — the server still has the data, so carry on.
+    // Storage full or blocked. The copy from before is still there, so the mark
+    // has to go back to describing that one.
+    try {
+      if (!unsent) localStorage.setItem(UNSENT_KEY, '0')
+      else if (was === null) localStorage.removeItem(UNSENT_KEY)
+      else localStorage.setItem(UNSENT_KEY, was)
+    } catch {
+      // Blocked outright, so nothing was kept to describe.
+    }
+    return false
   }
 }
 
@@ -205,11 +219,5 @@ export function exportJson(state: ProgramState) {
 }
 
 export function importJson(file: File): Promise<ProgramState> {
-  return file.text().then((text) => {
-    const parsed = JSON.parse(text) as ProgramState
-    if (!parsed.block || !parsed.barbell || !parsed.accessories) {
-      throw new Error('Not a valid workout-tracker export')
-    }
-    return normalizeState(parsed)
-  })
+  return file.text().then(programFrom)
 }

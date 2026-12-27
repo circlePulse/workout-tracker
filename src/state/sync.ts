@@ -9,7 +9,10 @@ export type { Conflict, SyncStatus } from './syncStore'
 /** The program and its syncing, with test data laid over the top while it's on. */
 export function useSyncedState() {
   const [store] = useState(() => createSyncStore())
-  const { state, status, authed, conflict, lastSyncedAt } = useSyncExternalStore(store.subscribe, store.getSnapshot)
+  const { state, status, authed, conflict, lastSyncedAt, notKept } = useSyncExternalStore(
+    store.subscribe,
+    store.getSnapshot,
+  )
   // While this holds a program, the app shows it instead of the real one and
   // nothing done to it syncs. The real state stays in the store untouched, so
   // reverting is just dropping this.
@@ -18,8 +21,11 @@ export function useSyncedState() {
   useEffect(() => {
     void requestPersistentStorage()
     void store.open()
+    const moved = () => (document.visibilityState === 'hidden' ? store.hidden() : store.shown())
     window.addEventListener('online', store.online)
+    document.addEventListener('visibilitychange', moved)
     return () => {
+      document.removeEventListener('visibilitychange', moved)
       window.removeEventListener('online', store.online)
       store.close()
     }
@@ -66,6 +72,8 @@ export function useSyncedState() {
 
   return {
     state: testState ?? state,
+    /** The program that syncs, whatever is on screen. */
+    realState: state,
     testing: testState !== null,
     enableTestData,
     revertTestData,
@@ -73,6 +81,8 @@ export function useSyncedState() {
     authed,
     conflict,
     lastSyncedAt,
+    notKept,
+    hasUnsent: store.hasUnsent,
     setState,
     login: store.login,
     logout: store.logout,

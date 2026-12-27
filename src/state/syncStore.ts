@@ -15,7 +15,8 @@ export const PUSH_DEBOUNCE_MS = 1200
 export const RETRY_MS = 5_000
 
 export interface Conflict {
-  serverState: ProgramState
+  /** Null when the program was erased from another device. */
+  serverState: ProgramState | null
   serverVersion: number
 }
 
@@ -25,6 +26,8 @@ export interface SyncSnapshot {
   status: SyncStatus
   conflict: Conflict | null
   lastSyncedAt: number | null
+  /** Unsent changes this device couldn't store, so they exist only while the app is open. */
+  notKept: boolean
 }
 
 export type SyncApi = Pick<
@@ -48,6 +51,7 @@ export function createSyncStore(api: SyncApi = realApi) {
     status: 'loading',
     conflict: null,
     lastSyncedAt: null,
+    notKept: false,
   }
   const listeners = new Set<() => void>()
   const set = (patch: Partial<SyncSnapshot>) => {
@@ -85,21 +89,32 @@ export function createSyncStore(api: SyncApi = realApi) {
     else set({ status: 'error' })
   }
 
+  const keep = (state: ProgramState, holdsUnsent: boolean) => {
+    const kept = writeCache(state, version, holdsUnsent)
+    if (snapshot.notKept !== (holdsUnsent && !kept)) set({ notKept: holdsUnsent && !kept })
+  }
+
   /** The server has `sent`. Anything changed since then is still to go. */
   const confirmed = (sent: ProgramState, at: number) => {
     version = at
     if (unsent === sent) unsent = null
     // The newest state, not the one just sent: writing that put an older copy
     // over sets ticked while the save was on its way.
-    if (snapshot.state) writeCache(snapshot.state, version, unsent !== null)
+    if (snapshot.state) keep(snapshot.state, unsent !== null)
     forgetSent()
     set({ lastSyncedAt: Date.now(), status: unsent ? 'saving' : 'synced' })
+  }
+
+  const forgetAll = () => {
+    clearCache()
+    version = 0
+    unsent = null
   }
 
   const adopt = (state: ProgramState, at: number) => {
     version = at
     unsent = null
-    writeCache(state, at, false)
+    keep(state, false)
     forgetSent()
     set({ state, lastSyncedAt: Date.now(), status: 'synced' })
   }
@@ -120,15 +135,15 @@ export function createSyncStore(api: SyncApi = realApi) {
       if (result.ok) {
         confirmed(sending, result.version)
       } else if (!result.conflict.state) {
-        // Nothing there to clash with.
-        version = 0
+        // Erased from another device. Sending ours would quietly undo that.
+        set({ status: 'conflict', conflict: { serverState: null, serverVersion: 0 } })
       } else if (readSent().includes(fingerprint(result.conflict.state))) {
         // The "other device" is this one: an earlier save landed and we never
         // heard. Asking which copy to keep would be asking about our own.
         const landed = fingerprint(result.conflict.state) === fingerprint(sending)
         version = result.conflict.version
         if (landed) confirmed(sending, version)
-        else if (snapshot.state) writeCache(snapshot.state, version, true)
+        else if (snapshot.state) keep(snapshot.state, true)
       } else {
         set({
           status: 'conflict',
@@ -152,7 +167,7 @@ export function createSyncStore(api: SyncApi = realApi) {
 
   const hold = (state: ProgramState) => {
     unsent = state
-    writeCache(state, version, true)
+    keep(state, true)
   }
 
   /**
@@ -182,6 +197,10 @@ export function createSyncStore(api: SyncApi = realApi) {
           return
         }
         adopt(incoming, remote.version)
+      } else if (snapshot.state && version > 0) {
+        // This device has synced before, so the program was erased since. It
+        // could also be the server's mistake and this the last copy, so ask.
+        set({ status: 'conflict', conflict: { serverState: null, serverVersion: 0 } })
       } else if (opening && snapshot.state) {
         // Server is empty but this device has data: the migration path from the
         // localStorage-only build. Send it up rather than discarding it.
@@ -221,6 +240,7 @@ export function createSyncStore(api: SyncApi = realApi) {
 
   return {
     getSnapshot: () => snapshot,
+    hasUnsent: () => unsent !== null,
     subscribe: (listener: () => void) => {
       listeners.add(listener)
       return () => {
@@ -236,6 +256,16 @@ export function createSyncStore(api: SyncApi = realApi) {
     online: () => {
       if (unsent) void push()
       else if (snapshot.authed && !snapshot.state && snapshot.status === 'error') void open()
+    },
+    /** Put away: send now, because iOS may close the app before the usual second is up. */
+    hidden: () => void push(),
+    /**
+     * Back on screen. A computer left open for days used to go on showing an old
+     * program until a tick on it clashed with the phone's.
+     */
+    shown: () => {
+      if (unsent) void push()
+      else if (snapshot.authed && snapshot.state && !snapshot.conflict && snapshot.status !== 'loading') void pull(null)
     },
     setState: (next: ProgramState) => {
       hold(next)
@@ -261,10 +291,8 @@ export function createSyncStore(api: SyncApi = realApi) {
     logout: () => {
       restart()
       api.setToken(null)
-      clearCache()
-      version = 0
-      unsent = null
-      set({ authed: false, state: null, conflict: null, status: 'synced' })
+      forgetAll()
+      set({ authed: false, state: null, conflict: null, status: 'synced', notKept: false })
     },
     /**
      * Erases the program everywhere. The server row goes first: clearing only the
@@ -277,10 +305,8 @@ export function createSyncStore(api: SyncApi = realApi) {
       try {
         await api.resetState()
         if (mine !== run) return false
-        clearCache()
-        version = 0
-        unsent = null
-        set({ state: null, conflict: null, lastSyncedAt: Date.now(), status: 'synced' })
+        forgetAll()
+        set({ state: null, conflict: null, lastSyncedAt: Date.now(), status: 'synced', notKept: false })
         return true
       } catch (error) {
         if (mine === run) {
@@ -297,7 +323,11 @@ export function createSyncStore(api: SyncApi = realApi) {
       const { conflict, state } = snapshot
       if (!conflict) return
       set({ conflict: null })
-      if (choice === 'server') {
+      if (choice === 'server' && !conflict.serverState) {
+        restart()
+        forgetAll()
+        set({ state: null, status: 'synced', notKept: false })
+      } else if (choice === 'server' && conflict.serverState) {
         adopt(conflict.serverState, conflict.serverVersion)
       } else if (state) {
         version = conflict.serverVersion

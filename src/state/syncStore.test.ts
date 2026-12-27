@@ -36,8 +36,8 @@ function fakeServer(start: ProgramState | null) {
   }
   const read = () => ({ state: row.state ? (JSON.parse(row.state) as ProgramState) : null, version: row.version })
   const write = (state: ProgramState, version: number): PushResult => {
-    if (row.state && version !== row.version) return { ok: false, conflict: read() }
-    row.version = row.state ? row.version + 1 : 1
+    if (row.state ? version !== row.version : version !== 0) return { ok: false, conflict: read() }
+    row.version = row.state ? row.version + 1 : Date.now()
     row.state = JSON.stringify(state)
     return { ok: true, version: row.version }
   }
@@ -254,6 +254,104 @@ describe('a save whose answer is lost', () => {
     await settle()
     expect(after.getSnapshot().conflict).toBeNull()
     expect(server.goal()).toBe(3)
+  })
+})
+
+describe('a program erased from another device', () => {
+  const erasedElsewhere = async () => {
+    const server = fakeServer(program(1))
+    const app = await openApp(server)
+    await server.api.resetState()
+    return { server, app }
+  }
+
+  it('is not brought back by a change here without asking', async () => {
+    const { server, app } = await erasedElsewhere()
+    app.setState(program(2))
+    await settle()
+    expect(server.goal()).toBeNull()
+    expect(app.getSnapshot().conflict).toEqual({ serverState: null, serverVersion: 0 })
+    app.resolveConflict('mine')
+    await settle()
+    expect(server.goal()).toBe(2)
+  })
+
+  it('is not brought back by reopening, and can be erased here too', async () => {
+    const { server, app } = await erasedElsewhere()
+    app.close()
+    const again = await openApp(server)
+    expect(again.getSnapshot().status).toBe('conflict')
+    again.resolveConflict('server')
+    await settle()
+    expect(server.goal()).toBeNull()
+    expect(again.getSnapshot()).toMatchObject({ state: null, status: 'synced' })
+  })
+
+  it('is not mistaken for the one set up after it', async () => {
+    const { server, app } = await erasedElsewhere()
+    server.otherDevice(9)
+    app.setState(program(2))
+    await settle()
+    expect(server.goal()).toBe(9)
+    expect(app.getSnapshot().status).toBe('conflict')
+  })
+})
+
+describe('when this device has no room', () => {
+  const fill = () => {
+    const real = localStorage.setItem
+    localStorage.setItem = (k, v) => {
+      if (v.length > 20) throw new Error('full')
+      real(k, v)
+    }
+    return () => (localStorage.setItem = real)
+  }
+
+  it('says unsent changes are not kept, until they are sent', async () => {
+    const server = fakeServer(program(1))
+    const app = await openApp(server)
+    fill()
+    server.net.up = false
+    app.setState(program(2))
+    await settle()
+    expect(app.getSnapshot().notKept).toBe(true)
+    server.net.up = true
+    await settle()
+    expect(server.goal()).toBe(2)
+    expect(app.getSnapshot().notKept).toBe(false)
+  })
+
+  it('does not send the older copy it still has as if it were new', async () => {
+    const server = fakeServer(program(1))
+    const app = await openApp(server)
+    const makeRoom = fill()
+    app.setState(program(2))
+    await settle()
+    app.close()
+    makeRoom()
+    const again = await openApp(server)
+    expect(again.getSnapshot().conflict).toBeNull()
+    expect(goal(again)).toBe(2)
+  })
+})
+
+describe('leaving and coming back', () => {
+  it('sends straight away when the app is put away', async () => {
+    const server = fakeServer(program(1))
+    const app = await openApp(server)
+    app.setState(program(2))
+    app.hidden()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(server.goal()).toBe(2)
+  })
+
+  it('picks up what another device did when it is shown again', async () => {
+    const server = fakeServer(program(1))
+    const app = await openApp(server)
+    server.otherDevice(9)
+    app.shown()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(goal(app)).toBe(9)
   })
 })
 
