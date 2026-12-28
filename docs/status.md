@@ -12,6 +12,7 @@ Classic is one switch away in Settings while it is tried out. Questions the tria
   and OHP has more sets. That order was a guess.
 - **Do stray taps log sets by accident?** Half the screen is a button. If it keeps happening, make the
   tap area smaller.
+- **Does the movement get in the way mid-workout?** The tick, slide and vibration came on 27 December 2026.
 - **Is lighting a dark half before logging it better?** It used to log straight away in a superset, and only
   move there otherwise.
 - **Does it hold up on a real iPhone?** It was tested in Chrome at phone sizes, not in Safari. That goes

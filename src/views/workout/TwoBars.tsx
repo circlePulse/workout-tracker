@@ -1,6 +1,8 @@
-import { useLayoutEffect, useRef } from 'react'
-import { stepKey, type Block, type Lift } from '../../engine/session'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { buzz, feltBySwitch } from '../../components/haptics'
+import { type Block, type Lift } from '../../engine/session'
 import type { Step } from '../../engine/superset'
+import { useMotion } from './motion'
 import { LoadPicture, Paused, Pips, PullUps, Under, Undo, numbersText } from './parts'
 import { Icon } from './pictures'
 import type { Session } from './useSession'
@@ -21,6 +23,7 @@ export interface Opens {
  * takes the bigger half and the smaller one says what to set up next.
  */
 export default function TwoBars({ s, open, ask, done, trouble }: { s: Session; open: Opens; ask: React.ReactNode; done: React.ReactNode; trouble: React.ReactNode }) {
+  const root = useMotion('phone')
   const block = s.onBlock
   // What comes after this block, going round to anything skipped earlier.
   const at = block ? s.blocks.indexOf(block) : -1
@@ -29,7 +32,7 @@ export default function TwoBars({ s, open, ask, done, trouble }: { s: Session; o
     .find((l) => s.current(l) !== null)
 
   return (
-    <div className="wk wk-phone">
+    <div className="wk wk-phone" ref={root}>
       <Paused s={s} />
       {ask}
       {!block ? (
@@ -81,7 +84,7 @@ function Half({ s, lift, role, onEdit }: { s: Session; lift: Lift; role: 'lit' |
 
   // A double tap is one set, not two. Nobody finishes a second one that fast.
   const lastTap = useRef(-Infinity)
-  const tap = (e: React.MouseEvent) => {
+  const tap = (e: { timeStamp: number }) => {
     if (!step || e.timeStamp - lastTap.current < 400) return
     lastTap.current = e.timeStamp
     if (role !== 'lit') s.jump(lift)
@@ -91,16 +94,19 @@ function Half({ s, lift, role, onEdit }: { s: Session; lift: Lift; role: 'lit' |
 
   return (
     <section className={`wk-half ${role}`}>
-      {role === 'lit' && <i className="wk-flash" key={stepKey(shown)} />}
       {step && (
         <button
           className="wk-hit"
-          onClick={tap}
+          onClick={(e) => {
+            buzz()
+            tap(e)
+          }}
           aria-label={
             role !== 'lit' ? `Go to ${lift.name}` : unknown ? `Set a weight for ${lift.name}` : `${lift.name}, ${numbersText(s, step)}, done`
           }
         />
       )}
+      {step && feltBySwitch && <Switch onFlip={tap} />}
       <div className="wk-halfin">
         <header>
           <div>
@@ -142,18 +148,40 @@ function Half({ s, lift, role, onEdit }: { s: Session; lift: Lift; role: 'lit' |
   )
 }
 
+/** Takes the tap for the button under it, so that an iPhone taps back. */
+function Switch({ onFlip }: { onFlip: (e: Event) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  const flip = useRef(onFlip)
+  useEffect(() => {
+    flip.current = onFlip
+  })
+  // Its own listener, because React's onChange for a checkbox is really a click,
+  // and a switch can also be dragged.
+  useEffect(() => {
+    const input = ref.current!
+    const changed = (e: Event) => flip.current(e)
+    input.addEventListener('change', changed)
+    return () => input.removeEventListener('change', changed)
+  }, [])
+  return <input ref={ref} type="checkbox" {...{ switch: '' }} className="wk-feel" tabIndex={-1} aria-hidden="true" />
+}
+
 /** The day's lifts along the bottom, for jumping about. */
 function Strip({ s, on, open }: { s: Session; on: Block | null; open: Opens }) {
   const strip = useRef<HTMLDivElement>(null)
   const lit = useRef<HTMLButtonElement>(null)
   const which = on ? s.blocks.indexOf(on) : -1
+  const opened = useRef(false)
   useLayoutEffect(() => {
-    const line = () => {
-      if (strip.current && lit.current) strip.current.scrollLeft = lit.current.offsetLeft - 8
+    const line = (behavior: ScrollBehavior = 'auto') => {
+      if (strip.current && lit.current) strip.current.scrollTo?.({ left: lit.current.offsetLeft - 8, behavior })
     }
-    line()
+    const glide = opened.current && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    line(glide ? 'smooth' : 'auto')
+    if (opened.current) return
+    opened.current = true
     // The names change width once their font is in, which left the first one cut off.
-    void document.fonts?.ready.then(line)
+    void document.fonts?.ready.then(() => line())
   }, [which])
   return (
     <div className="wk-strip" ref={strip}>

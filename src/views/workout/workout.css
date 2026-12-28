@@ -157,6 +157,9 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  /* Lifts slide in and out past the edges. */
+  position: relative;
+  overflow: hidden;
 }
 
 .wk .wk-halves {
@@ -189,19 +192,58 @@
   color: var(--on-lit);
 }
 
-/* A blink each time there's a new set to do, so a tap is seen to have landed. */
-.wk .wk-flash {
+/* What motion.ts plays over the lifts. None of it can take a tap. */
+.wk .wk-light {
   position: absolute;
   inset: 0;
-  background: #777;
-  opacity: 0;
-  animation: wk-flash 0.25s ease-out;
+  background: var(--lit);
+  pointer-events: none;
 }
 
-@keyframes wk-flash {
-  from {
-    opacity: 1;
-  }
+.wk .wk-bigtick {
+  position: absolute;
+  pointer-events: none;
+  overflow: visible;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wk .wk-oldnum {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.wk .wk-halves.wk-leaving {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wk .wk-outline {
+  position: fixed;
+  z-index: 5;
+  box-sizing: border-box;
+  border: 2px solid var(--lit);
+  border-radius: 9px;
+  pointer-events: none;
+}
+
+/* Lies over the button on an iPhone. See haptics.ts. This exact mix, with the
+   app's own checkbox styling, is what was felt on a real one. Not quite invisible, since
+   nothing fully transparent is sure to be drawn, or to tap back. */
+.wk .wk-feel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0.001;
+  touch-action: manipulation;
 }
 
 /* The whole half is the button. The words sit over it and let taps through. */
@@ -218,8 +260,19 @@
 
 /* A shade of its own colour under the finger. In the accent, every set logged
    flashed half the screen red. */
-.wk .wk-hit:active {
+.wk .wk-hit:active,
+.wk .wk-half:has(> .wk-feel:active) > .wk-hit {
   background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+/* And it gives a little. */
+.wk .wk-halfin {
+  transition: transform 0.16s ease-out;
+}
+
+.wk .wk-half:has(> .wk-hit:active, > .wk-feel:active) > .wk-halfin {
+  transform: scale(0.965);
+  transition-duration: 0.08s;
 }
 
 .wk .wk-halfin {
@@ -260,6 +313,7 @@
 }
 
 .wk .wk-mid {
+  position: relative;
   /* Takes what the header and footer leave, so a note that needs two lines
      makes the bar smaller rather than printing over it. */
   flex: 1;
@@ -1058,7 +1112,7 @@
   height: 100vh;
   height: 100dvh;
   max-height: none;
-  padding: 14px 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 12px calc(10px + var(--home-bar));
   border-radius: 0;
   background: #000;
   overflow: hidden;
@@ -1159,6 +1213,14 @@
 @media (prefers-reduced-motion: reduce) {
   .wk * {
     animation: none !important;
+  }
+
+  .wk .wk-halfin {
+    transition: none;
+  }
+
+  .wk .wk-half > .wk-halfin {
+    transform: none !important;
   }
 }
 

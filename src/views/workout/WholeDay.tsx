@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import NumField from '../../components/NumField'
 import { stepKey, type Lift } from '../../engine/session'
 import type { Step } from '../../engine/superset'
+import { useMotion } from './motion'
 import { Paused, PullUps, Under, Undo } from './parts'
 import { BarPicture, Icon } from './pictures'
 import type { Opens } from './TwoBars'
@@ -26,6 +27,7 @@ export default function WholeDay({
 }) {
   const { rx, counts, now, onBlock } = s
   const columns = Math.max(...s.lifts.map((l) => l.steps.length))
+  const root = useMotion('desk')
   const table = useRef<HTMLTableElement>(null)
 
   // After Enter, focus goes to the same box of the next set, once ticking this
@@ -135,7 +137,7 @@ export default function WholeDay({
   }
 
   return (
-    <div className="wk wk-desk">
+    <div className="wk wk-desk" ref={root}>
       {/* In the bar at the top, so the first lift starts right under it. */}
       {barSlot &&
         createPortal(
