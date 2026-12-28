@@ -17,6 +17,28 @@
   --cond: 'Barlow Condensed', sans-serif;
   --body: 'Barlow', sans-serif;
   color-scheme: dark;
+  /* What the bottom bars leave free for the line an iPhone draws across the
+     bottom of an app opened from the Home Screen. */
+  --home-bar: 0px;
+}
+
+/* A fixed size, not env(safe-area-inset-bottom). That stays 0 until the page
+   asks for the whole screen with viewport-fit=cover, and on iOS 26 and 27 doing
+   so in a Home Screen app can cut off the top or bottom of the page. Only
+   iPhones and iPads have -webkit-touch-callout, and a phone short enough to have
+   a Home button has no line to clear. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (min-height: 700px) {
+    :root {
+      --home-bar: 24px;
+    }
+  }
+
+  @media (display-mode: standalone) and (orientation: landscape) and (min-width: 700px) {
+    :root {
+      --home-bar: 16px;
+    }
+  }
 }
 
 * {
@@ -483,7 +505,7 @@ input[type='checkbox']:checked {
 
 .completebar {
   position: fixed;
-  bottom: 57px;
+  bottom: calc(57px + var(--home-bar));
   left: 0;
   right: 0;
   display: flex;
@@ -504,6 +526,7 @@ input[type='checkbox']:checked {
   left: 0;
   right: 0;
   display: flex;
+  padding-bottom: var(--home-bar);
   background: var(--bg);
   border-top: 1px solid var(--line);
   z-index: 20;

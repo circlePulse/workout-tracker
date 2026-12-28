@@ -131,7 +131,8 @@
   right: 0;
   bottom: 0;
   z-index: 20;
-  height: 60px;
+  height: calc(60px + var(--home-bar));
+  padding-bottom: var(--home-bar);
   border-top: 1px solid var(--rule);
 }
 
@@ -180,7 +181,7 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 60px;
+  bottom: calc(60px + var(--home-bar));
   z-index: 20;
   border-top: 1px solid var(--rule);
 }
@@ -190,11 +191,11 @@
 }
 
 #root:has(> .nb-foot) .completebar {
-  bottom: 60px;
+  bottom: calc(60px + var(--home-bar));
 }
 
 #root:has(> .nb-trouble) .completebar {
-  bottom: 112px;
+  bottom: calc(112px + var(--home-bar));
 }
 
 /* The test data banner sticks to the top too. Its margins were set for a page

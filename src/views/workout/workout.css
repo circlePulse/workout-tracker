@@ -1112,7 +1112,7 @@
   height: 100vh;
   height: 100dvh;
   max-height: none;
-  padding: 14px 12px calc(10px + env(safe-area-inset-bottom));
+  padding: 14px 12px calc(10px + var(--home-bar));
   border-radius: 0;
   background: #000;
   overflow: hidden;

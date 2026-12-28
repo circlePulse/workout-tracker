@@ -268,6 +268,8 @@ per device. Changing `TOKEN_SIGNING_KEY` logs every device out.
   the next pair comes in from the side it's on in the row of names. Undo plays it backwards. On a
   computer the white box glides to the next set. Fades alone, the slide alone and the tick alone were
   tried as prototypes first, and a grey blink before that.
+- Opened from an iPhone's Home Screen, the bottom bar leaves 24px under its buttons for the line iOS draws there
+  (`--home-bar` in `index.css`, which says why it's a fixed size).
 - Tapping either half of the phone screen can be felt. On an iPhone that takes one of its own switches, unseen,
   over the button (`haptics.ts`). It follows the phone's System Haptics setting.
 - **Plain mode** switches the app's stylesheet off. **Windows 98** is a costume over it. Both are extras:
